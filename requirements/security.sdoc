@@ -42,3 +42,28 @@ the person agrees) and emptying a form after a successful request
 (data-reset-on-success) shall be done by a script file of the application and keep
 working in what HTMX swaps into the page.
 <<<
+
+[REQUIREMENT]
+UID: SEC-0004
+TITLE: What is read from the data folder is shown as text
+STATEMENT: >>>
+Every value read from the data folder (names, notes, file names, problems) shall
+be shown as text, never as markup, by the one template every page is built with;
+markup comes only from the application's own code and from the sanitiser of
+journal notes. An address taken from the folder shall be followed only when it is
+a page of the application, a relative path, http, https or mailto (and, for a
+picture, a relative path or blob:); any other is replaced by one that goes
+nowhere. A value can not be put in an event handler, in an unquoted attribute or
+between the attributes of a tag.
+<<<
+
+[REQUIREMENT]
+UID: SEC-0005
+TITLE: The remembered folders are not shared with other local pages
+STATEMENT: >>>
+The local server shall listen by default on a port that other common local tools do
+not use (8437), and the Installation guide and the User Manual shall say that the
+folders a browser remembers belong to the address the page is opened from: any page
+served from the same address, and any local file opened by double click when the
+application is opened that way, could ask for them.
+<<<

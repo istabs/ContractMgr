@@ -71,22 +71,22 @@ test('form: refusals with Django\'s and the original\'s messages; nothing writte
   const repo = await world();
   const t = await create(repo), before = snapshot(repo);
   const cases = [
-    [{ state: '' }, 'state', /^This field is required\.$/],
-    [{ state: 'done' }, 'state', /^Select a valid choice\. done is not one of the available choices\.$/],
-    [{ state: 'constructor' }, 'state', /is not one of the available choices/],
-    [{ internal_id: 'x'.repeat(61) }, 'internal_id', /at most 60/],
-    [{ reference: 'x'.repeat(81) }, 'reference', /at most 80/],
-    [{ aka: 'x'.repeat(301) }, 'aka', /at most 300/],
+    [{ state: '' }, 'state', /^Este campo é obrigatório\.$/],
+    [{ state: 'done' }, 'state', /^Selecione uma opção válida\. done não se encontra nas opções disponíveis\.$/],
+    [{ state: 'constructor' }, 'state', /não se encontra nas opções disponíveis/],
+    [{ internal_id: 'x'.repeat(61) }, 'internal_id', /no máximo 60 /],
+    [{ reference: 'x'.repeat(81) }, 'reference', /no máximo 80 /],
+    [{ aka: 'x'.repeat(301) }, 'aka', /no máximo 300 /],
     [{ price_base: '-5' }, 'price_base', /can't be negative/],
-    [{ scope: '1' }, 'scope', /That choice is not one/],
-    [{ tender_type: 'y9' }, 'tender_type', /That choice is not one/],
-    [{ focal_np: 'p9' }, 'focal_np', /That choice is not one/],
-    [{ lots: ['t9'] }, 'lots', /t9 is not one of the available choices/],
-    [{ due_reqs: '2026-13-01' }, 'due_reqs', /Enter a valid date/],
-    [{ real_handover: 'x' }, 'real_handover', /Enter a valid date/],
+    [{ scope: '1' }, 'scope', /Esse valor não se encontra/],
+    [{ tender_type: 'y9' }, 'tender_type', /Esse valor não se encontra/],
+    [{ focal_np: 'p9' }, 'focal_np', /Esse valor não se encontra/],
+    [{ lots: ['t9'] }, 'lots', /t9 não se encontra nas opções disponíveis/],
+    [{ due_reqs: '2026-13-01' }, 'due_reqs', /Introduza uma data válida/],
+    [{ real_handover: 'x' }, 'real_handover', /Introduza uma data válida/],
   ];
   for (const [f, name, re] of cases) await assert.rejects(create(repo, f), formError(name, re), JSON.stringify(f));
-  await assert.rejects(S.save_tender(repo, EDITOR, t.id, { lots: [t.id] }), formError('lots', /is not one of the available/));
+  await assert.rejects(S.save_tender(repo, EDITOR, t.id, { lots: [t.id] }), formError('lots', /não se encontra nas opções disponíveis/));
   await assert.rejects(S.save_tender(repo, VIEWER, null, { state: 'lead' }), refused('Forbidden'));
   await assert.rejects(S.save_tender(repo, EDITOR, 'gone', {}), refused('NotFound'));
   assert.equal(snapshot(repo), before);
@@ -257,7 +257,7 @@ test('archive: a line without states; no change, no line; corrections by an admi
   const u = await S.update_event(repo, ADMIN, t.id, ev.id, { date: '2026-06-01', time: '08:30', author: 'X', text: 'Decidido' });
   assert.deepEqual([u.at, u.author, u.text, u.from_state, u.to_state], ['2026-06-01T07:30:00Z', 'X', 'Decidido', 'lead', 'go']);
   await assert.rejects(S.update_event(repo, EDITOR, t.id, ev.id, { date: '2026-06-01', text: 'x' }), refused('Forbidden'));
-  await assert.rejects(S.update_event(repo, ADMIN, t.id, ev.id, { date: '2026-06-01', text: '' }), formError('text', /required/));
+  await assert.rejects(S.update_event(repo, ADMIN, t.id, ev.id, { date: '2026-06-01', text: '' }), formError('text', /obrigatório/));
   await assert.rejects(S.update_event(repo, ADMIN, t.id, 'nope', { date: '2026-06-01', text: 'x' }), refused('NotFound'));
 });
 
@@ -340,8 +340,8 @@ test('journal: a shared entry is changed, completed, given notes and deleted fro
 test('journal: refusals write nothing; entries and changes of state together, newest first', async () => {
   const repo = await world();
   const t = await create(repo, {}), before = snapshot(repo);
-  await assert.rejects(S.add_journal_entry(repo, EDITOR, t.id, { date: '2026-06-01', description: '  ' }), formError('description', /required/));
-  await assert.rejects(S.add_journal_entry(repo, EDITOR, t.id, { date: '2026-06-01', description: 'x', author: 'p9' }), formError('author', /That choice/));
+  await assert.rejects(S.add_journal_entry(repo, EDITOR, t.id, { date: '2026-06-01', description: '  ' }), formError('description', /obrigatório/));
+  await assert.rejects(S.add_journal_entry(repo, EDITOR, t.id, { date: '2026-06-01', description: 'x', author: 'p9' }), formError('author', /Esse valor/));
   await assert.rejects(S.add_journal_entry(repo, EDITOR, t.id, { date: '2026-06-01', description: 'x', body: 'a'.repeat(100001) }), refused('TendersError', /too long/));
   await assert.rejects(S.add_journal_entry(repo, VIEWER, t.id, { date: '2026-06-01', description: 'x' }), refused('Forbidden'));
   assert.equal(snapshot(repo), before);

@@ -26,3 +26,37 @@ test('the activity report\'s day and the dashboard\'s week number', () => {
   assert.equal(F.week('2027-01-04'), 1);
   assert.equal(F.week('2024-12-30'), 1);
 });
+
+// Django's truncatechars:80 of _by_year.html (Truncator.chars): the expected texts were printed by Django 5 with these
+// inputs. A combining mark is not counted and stays with its letter; the text is put in NFC; Python counts code points.
+// @relation(CTR-0029, scope=function)
+test('truncatechars: over, at and under the length, combining marks, astral characters, empty and blank', () => {
+  const a = (n) => 'a'.repeat(n);
+  assert.equal(F.truncatechars(a(81), 80), a(79) + '…');
+  assert.equal(F.truncatechars(a(80), 80), a(80));
+  assert.equal(F.truncatechars('x\u0301'.repeat(81), 80), 'x\u0301'.repeat(79) + '…');
+  assert.equal(F.truncatechars('x\u0301'.repeat(80), 80), 'x\u0301'.repeat(80));
+  assert.equal(F.truncatechars('😀'.repeat(81), 80), '😀'.repeat(79) + '…');
+  assert.equal(F.truncatechars('', 80), '');
+  assert.equal(F.truncatechars('abc', 80), 'abc');
+  assert.equal(F.truncatechars(' '.repeat(85), 80), ' '.repeat(79) + '…');
+  assert.equal(F.truncatechars('e\u0301', 80), 'é', 'put in NFC even when short');
+  for (const none of [null, undefined]) assert.equal(F.truncatechars(none, 80), '');
+  assert.equal(F.truncatechars('abc', 0), '');
+  assert.equal(F.truncatechars('abc', 1), '…');
+});
+
+// svgnum's svg (f"{x:.1f}" without ".0") and Django's add (int() of both first) of _price_chart.html
+// @relation(CTR-0030, scope=function)
+test('svg and add: one decimal at most, ties to the even digit as Python, add cuts toward zero', () => {
+  assert.equal(F.svg(3), '3');
+  assert.equal(F.svg(108.66593647316539), '108.7');
+  assert.equal(F.svg(12.25), '12.2');
+  assert.equal(F.svg(12.35), '12.3');
+  assert.equal(F.svg(0.04), '0');
+  assert.equal(F.svg(234.0), '234');
+  assert.equal(F.add(12.7, -8), 4);
+  assert.equal(F.add(-0.5, 0), 0);
+  assert.equal(F.add(833.9496, -4), 829);
+  assert.equal(F.add(68, -8), 60);
+});

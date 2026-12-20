@@ -42,3 +42,14 @@ test('refuses other methods, other hosts and broken addresses', async () => {
   assert.equal((await get('/%ZZ')).status, 400);
   assert.equal((await get('/%00')).status, 400);
 });
+
+// Security review of M5: the folders remembered by the browser belong to the address, so the default port is one that
+// other local tools do not use (8000 is Python's and Django's), and a page of another tool never shares it.
+// @relation(SEC-0005, scope=function)
+test('the default port is 8437, not the 8000 other local servers use', () => {
+  const { DEFAULT_PORT, portOf } = require('../serve.js');
+  assert.equal(DEFAULT_PORT, 8437);
+  assert.equal(portOf([], {}), 8437);
+  assert.equal(portOf(['9000'], { PORT: '9100' }), 9000);
+  assert.equal(portOf([], { PORT: '9100' }), 9100);
+});

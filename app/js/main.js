@@ -1,37 +1,447 @@
-// Page wiring of the M0 proof page (DOM only; the logic is in proof.js and storage.js).
+/*
+ * The shell of the application (DOM): opening a data folder, the menubar, the routes, the messages, refreshing on
+ * focus, and the handling of every click and form of the pages by delegation (no inline handler: SEC-0003).
+ * The decisions are in pure modules tested under Node (ui/router, ui/who, ui/errors, ui/table, ui/forms, ui/html,
+ * ui/folders, return-to-core); this file wires them to the page. How a page plugs in: Architecture.md, "How a page
+ * is built".
+ */
 // @relation(STO-0001, scope=file)
 // @relation(STO-0002, scope=file)
+// @relation(STO-0003, scope=file)
+// @relation(STO-0004, scope=file)
+// @relation(STO-0005, scope=file)
+// @relation(STO-0006, scope=file)
+// @relation(STO-0007, scope=file)
+// @relation(STO-0014, scope=file)
+// @relation(UI-0003, scope=file)
+// @relation(UI-0014, scope=file)
+// @relation(UI-0017, scope=file)
+// @relation(SEC-0003, scope=file)
 (function () {
   'use strict';
-  var CM = window.CM;
-  var button = document.getElementById('choose');
-  var status = document.getElementById('status');
-  var content = document.getElementById('content');
+  var CM = window.CM, H = CM.html, html = H.html, R = CM.router, W = CM.who, E = CM.errors, F = CM.forms;
+  var DLG = CM.dialog, DP = CM.detailPanel, FOLDERS = CM.folders, RT = window.ReturnToCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var view = $('view'), messages = $('messages'), banner = $('banner');
 
-  function say(text, tag) {
-    status.textContent = text;
-    status.className = 'msg' + (tag ? ' ' + tag : '');
-    status.hidden = false;
+  var shell = {
+    repo: null, storage: null, folder: null, demo: false, readOnly: false, who: null,
+    route: null, page: null, formState: null, busy: false, dirty: false, panel: null, remembered: null
+  };
+  CM.shell = shell; // for the console and the tests in a browser
+
+  /* ---------------- messages (UI-0003): confirmations become toasts (toast.js), errors stay ---------------- */
+
+  function clearMessages() { messages.textContent = ''; }
+
+  // `tag`: success or info (a toast) or error (stays in the page until the next action); `links`: [{href, label}]
+  function say(text, tag, links) {
+    var el = document.createElement('div');
+    H.put(el, html`<p class="msg ${tag || 'success'}" role="status">${text}${links && links.length ? html` Change it in: ${H.join(links.map(function (l) {
+      return html`<a href="${l.href}">${l.label}</a>`;
+    }), ', ')}` : ''}</p>`);
+    messages.appendChild(el.firstChild);
+    // toast.js turns the confirmations it finds after a swap into toasts (it is the original's, unchanged)
+    messages.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
   }
 
-  document.getElementById('version').textContent = CM.version;
-  if (!CM.storage.canPick) {
-    button.disabled = true;
-    say('This browser cannot open a folder for editing. Use Chrome or Edge.', 'error');
-    return;
+  /* ---------------- the menubar ---------------- */
+
+  function today() { try { return CM.services.common.today(shell.repo); } catch (e) { return null; } }
+
+  // @relation(STO-0007, scope=function)
+  // @relation(STO-0014, scope=function)
+// @relation(STO-0033, scope=file)
+// @relation(STO-0034, scope=file)
+// @relation(STO-0035, scope=file)
+// @relation(UI-0019, scope=file)
+// @relation(UI-0020, scope=file)
+// @relation(UI-0021, scope=file)
+// @relation(UI-0022, scope=file)
+// @relation(SEC-0004, scope=file)
+  function paintBar() {
+    var open = !!shell.repo, nav = $('main-nav'), tenant = $('tenant'), who = $('who'), problems = $('problems-link');
+    nav.hidden = tenant.hidden = who.hidden = !open;
+    problems.hidden = true;
+    if (!open) return;
+    var m = shell.repo.model;
+    tenant.textContent = m.settings.organisation || shell.storage.name;
+    tenant.title = 'Data folder: ' + shell.storage.name;
+    var n = 0;
+    try { n = CM.services.todos.counts(m, today())[0]; } catch (e) { n = 0; }
+    H.put($('nav-todos'), html`Todos${n ? html` <span class="badge">${n}</span>` : ''}`);
+    var count = m.problems.length;
+    if (count) {
+      var errors = m.problems.filter(function (p) { return p.level === 'error'; }).length;
+      problems.hidden = false;
+      problems.className = 'problems-link' + (errors ? ' has-errors' : '');
+      problems.textContent = '⚠ ' + count + (count === 1 ? ' problem' : ' problems');
+      problems.title = errors + (errors === 1 ? ' error, ' : ' errors, ') + (count - errors) + (count - errors === 1 ? ' warning' : ' warnings') + ' in the data folder';
+    }
+    var actor = W.actor(m, shell.who);
+    var options = W.options(m, CM.names.compare_lower_icu);
+    H.put(who, html`<select data-who aria-label="Who am I?" title="Who you are: signs journal entries and changes of state; your role decides what the page shows. Kept in this browser only: it is not a sign-in.">
+<option value=""${H.attr('selected', !actor.person)}>Who am I?</option>
+${options.map(function (o) { return html`<option value="${o.id}"${H.attr('selected', o.id === actor.person)}>${o.label}</option>`; })}
+</select> · ${W.label(actor.role)}${shell.readOnly ? ' · read only' : ''}`);
   }
-  button.addEventListener('click', async function () {
-    content.hidden = true;
+
+  function paintBanner() {
+    if (!shell.repo) { banner.textContent = ''; return; }
+    if (shell.demo) {
+      H.put(banner, html`<p class="banner demo" role="note"><strong>Demonstration.</strong> The example data, in memory: you can change
+them, nothing is saved anywhere, and reloading the page starts again from the example. <a href="${location.pathname}">Leave the demonstration</a></p>`);
+    } else if (shell.readOnly) {
+      H.put(banner, html`<p class="banner read-only" role="note"><strong>Read only.</strong> This browser can't write a folder, so
+"${shell.storage.name}" is open for reading only and no control changes a record. To edit, open it in Chrome or Edge.</p>`);
+    } else banner.textContent = '';
+  }
+
+  /* ---------------- return to the view one came from (UI-0014), with the hash's path and query ---------------- */
+
+  var STACK = 'returnTo';
+  function loadStack() { try { return RT.clean(JSON.parse(sessionStorage.getItem(STACK))); } catch (e) { return []; } }
+  function saveStack(s) { try { sessionStorage.setItem(STACK, JSON.stringify(s)); } catch (e) { /* not kept: links keep their own address */ } }
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function panelUrl() {
+    var p = view.querySelector('#detail-panel');
+    return p && !p.hidden ? p.getAttribute('data-panel-url') || '' : '';
+  }
+
+  // @relation(UI-0014, scope=function)
+  function leaving(a) {
+    var href = a.getAttribute('href') || '';
+    if (href.indexOf('#/') !== 0 || !shell.route) return;
+    var inner = {};
+    view.querySelectorAll('[data-keep-scroll]').forEach(function (box) { inner[box.getAttribute('data-keep-scroll')] = [box.scrollLeft, box.scrollTop]; });
+    saveStack(RT.leave(loadStack(), shell.route.url, window.scrollY, R.parse(href).url, inner, panelUrl()));
+  }
+
+  // After a view is drawn: scroll back to where it was left, point "‹ Back" links at the view to go back to.
+  function arrived(route, isNew) {
+    var stack = loadStack(), back = RT.arrive(stack, route.url);
+    if (back.scroll !== null) {
+      saveStack(back.stack);
+      window.scrollTo(0, back.scroll);
+      view.querySelectorAll('[data-keep-scroll]').forEach(function (box) {
+        var at = back.inner[box.getAttribute('data-keep-scroll')];
+        if (at) { box.scrollLeft = at[0]; box.scrollTop = at[1]; }
+      });
+      if (back.panel && shell.panel) shell.panel.reopen(back.panel);
+      stack = back.stack;
+    } else if (isNew) window.scrollTo(0, 0);
+    view.querySelectorAll('a[data-back], a[data-back-own]').forEach(function (a) {
+      var target = a.hasAttribute('data-back') ? RT.backTarget(stack, route.url) : RT.backTargetOwn(stack, R.parse(a.getAttribute('href')).url);
+      if (target) a.setAttribute('href', '#' + target);
+    });
+  }
+
+  /* ---------------- views ---------------- */
+
+  function pageOf(route) {
+    if (route.name === 'notfound') return CM.pages.notfound;
+    return CM.pages[route.name] || CM.pages.placeholder;
+  }
+
+  // What a page is given (Architecture.md, "How a page is built").
+  function context(route, inPanel) {
+    var m = shell.repo.model, actor = W.actor(m, shell.who);
+    return {
+      repo: shell.repo, model: m, route: route, actor: actor, can: W.permissions(actor, shell.readOnly),
+      readOnly: shell.readOnly, demo: shell.demo, folderName: shell.storage.name, version: CM.version, panel: !!inPanel,
+      form: shell.formState && shell.formState.url === route.url ? shell.formState : null,
+      today: today, href: R.href, withQuery: function (changes, keepPage) { return R.withQuery(route, changes, keepPage); },
+      back: function (fallback) { var t = RT.backTarget(loadStack(), route.url); return t ? '#' + t : fallback; },
+      // the view of page `hash` left last, with its sort, search and page (UI-0014), else `hash` itself
+      backTo: function (hash) { var t = RT.backTargetOwn(loadStack(), R.parse(hash).url); return t ? '#' + t : hash; },
+      run: run, done: done, say: say, go: go, render: rerender
+    };
+  }
+
+  function draw(target, route, inPanel) {
+    var page = pageOf(route), ctx = context(route, inPanel), body;
     try {
-      var storage = await CM.storage.pickFolder();
-      var result = await CM.proof.roundTrip(storage, window.TOML, new Date().toISOString());
-      content.textContent = result.text;
-      content.hidden = false;
-      say(result.ok ? 'Folder "' + storage.name + '": ' + result.file + ' was written and read back.'
-        : 'What was read back from ' + result.file + ' is not what was written.', result.ok ? 'success' : 'error');
+      body = page.render(ctx);
+      document.title = (page.title ? page.title(ctx) : 'ContractMgr') + ' · ' + (shell.repo.model.settings.organisation || shell.storage.name);
+    } catch (e) {
+      console.error(e);
+      body = html`<h1>This page could not be shown</h1><p class="msg error">${e && e.message ? e.message : String(e)}</p>`;
+    }
+    H.put(target, inPanel ? html`${DP.bar('#' + route.url)}${body}` : body);
+    return { page: page, ctx: ctx };
+  }
+
+  // Draw the current route; `isNew`: reached by navigation (scroll to the top, or back to where it was left).
+  function render(isNew) {
+    if (!shell.repo) return;
+    var route = R.parse(location.hash);
+    shell.route = route;
+    var drawn = draw(view, route, false);
+    shell.page = drawn.page;
+    // errors of a refused form that none of its fields shows (errors.leftOver)
+    if (shell.formState && shell.formState.url === route.url && !shell.formState.shown) {
+      shell.formState.shown = true;
+      var left = E.leftOver(shell.formState.errors, shell.formState.fields || []);
+      if (left) say(left, 'error');
+    }
+    shell.panel = DP.wire(view, function (panel, hash) { draw(panel, R.parse(hash), true); });
+    shell.dirty = false;
+    arrived(route, isNew);
+  }
+  function rerender() { render(false); }
+
+  function go(hash) {
+    if (hash === null || hash === undefined) { rerender(); return; }
+    if (location.hash === hash || (hash === '#/' && !location.hash)) rerender(); else location.hash = hash;
+  }
+
+  // After an action that succeeded: a confirmation, and the view to show (null: this one, drawn again).
+  function done(text, hash, tag) {
+    shell.formState = null;
+    shell.dirty = false;
+    if (text) say(text, tag || 'success');
+    paintBar();
+    go(hash === undefined ? null : hash);
+  }
+
+  /* ---------------- running a service: one way to show every refusal (ui/errors.js) ---------------- */
+
+  // The repository with every save forced: "Overwrite" after a conflict (STO-0006).
+  function forcing(repo) {
+    var p = Object.create(repo);
+    p.save = function (changes, opts) { return repo.save(changes, Object.assign({}, opts, { force: true })); };
+    p.refresh = function () { return repo.refresh(); };
+    p.load = function () { return repo.load(); };
+    return p;
+  }
+
+  // `fn(repo)` calls a service; opts {form, values, fields}: the form to show again with the errors of a FormError.
+  // Returns the service's result (true when it gives none), or false when it was refused.
+  // @relation(STO-0006, scope=function)
+  // @relation(UI-0003, scope=function)
+  async function run(fn, opts) {
+    opts = opts || {};
+    if (shell.busy) return false; // a second click while the first runs
+    shell.busy = true;
+    clearMessages();
+    try {
+      var result = await fn(shell.repo);
+      return result === undefined ? true : result;
+    } catch (e) {
+      return await failed(e, fn, opts);
+    } finally {
+      shell.busy = false;
+    }
+  }
+
+  async function failed(e, fn, opts) {
+    var d = E.describe(e, shell.repo.model);
+    if (d.unexpected) console.error(e);
+    if (d.show === 'form' && opts.form) {
+      shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: d.errors, fields: opts.fields || [] };
+      rerender();
+      return false;
+    }
+    if (d.show === 'conflict') {
+      var choice = await DLG.conflict(d.text);
+      if (choice === 'overwrite') {
+        try { var r = await fn(forcing(shell.repo)); return r === undefined ? true : r; } catch (e2) { return await failed(e2, fn, opts); }
+      }
+      if (choice === 'reload') {
+        try { await shell.repo.refresh(); } catch (e3) { say(E.describe(e3).text, 'error'); }
+        shell.formState = null;
+        paintBar();
+        rerender();
+        say('The folder was read again; your change was not saved.', 'info');
+      }
+      return false;
+    }
+    say(d.text, 'error', d.links);
+    if (d.reload) { paintBar(); rerender(); } // the folder was read again, or written in part: show it as it is
+    return false;
+  }
+
+  /* ---------------- refresh when the window gets the focus (STO-0006) ---------------- */
+
+  var refreshing = false;
+  // @relation(STO-0006, scope=function)
+  async function refreshNow() {
+    if (!shell.repo || refreshing || shell.busy || document.querySelector('dialog[open]')) return;
+    refreshing = true;
+    var before = shell.repo.model;
+    try {
+      await shell.repo.refresh();
+      if (shell.repo.model === before) return;
+      paintBar();
+      if (shell.dirty) say('Files of the data folder changed outside the application. The page shows them once this form is saved or left.', 'info');
+      else { rerender(); say('The data folder changed outside the application; the page shows it now.', 'info'); }
+    } catch (e) {
+      say('The data folder could not be read again (' + (e && e.message ? e.message : String(e)) + '). The page shows what it read before.', 'error');
+    } finally {
+      refreshing = false;
+    }
+  }
+  window.addEventListener('focus', refreshNow);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshNow(); });
+
+  /* ---------------- opening a folder (STO-0001, STO-0003, STO-0004, STO-0005) ---------------- */
+
+  function showStart(error) {
+    shell.repo = null; shell.storage = null; shell.route = null;
+    document.body.classList.remove('has-panel');
+    paintBar(); paintBanner(); clearMessages();
+    document.title = 'ContractMgr';
+    var r = shell.remembered;
+    H.put(view, html`<div class="start">
+<h1>ContractMgr</h1>
+<p>Contracts, tenders, their journals and budgets, kept as text files in a folder of your computer: no server and no database.
+Choose the data folder to work with. <span class="muted">Version ${CM.version}.</span></p>
+${error ? html`<p class="msg error">${error}</p>` : ''}
+${r ? html`<p><button type="button" class="default" data-action="reopen-folder">Reopen folder “${r.name}”</button></p>` : ''}
+${CM.storage.canPick
+    ? html`<p><button type="button" data-action="choose-folder">${r ? 'Choose another folder…' : 'Choose a folder…'}</button>
+<span class="muted">The folder is read and written; the browser asks to allow it.</span></p>`
+    : html`<p class="banner read-only">This browser can't write a folder (only Chrome and Edge can), so a folder opens for reading only and no control changes a record.</p>
+<p><label class="button">Open a folder (read only)…<input type="file" webkitdirectory multiple hidden data-change="open-files"></label></p>`}
+<p><a href="?demo">Try it with the example data</a> <span class="muted">(a demonstration in memory: nothing is saved)</span></p>
+</div>`);
+  }
+
+  // @relation(STO-0001, scope=function)
+  async function open(storage, folderKey, opts) {
+    opts = opts || {};
+    var repo = new CM.repo.Repo(storage);
+    try {
+      await repo.load();
+    } catch (e) {
+      showStart('The folder "' + storage.name + '" could not be read: ' + (e && e.message ? e.message : String(e)));
+      return;
+    }
+    shell.repo = repo; shell.storage = storage; shell.folder = folderKey; shell.demo = !!opts.demo; shell.readOnly = !!storage.readOnly;
+    shell.formState = null;
+    try { shell.who = localStorage.getItem(W.key(folderKey)); } catch (e) { shell.who = null; }
+    paintBar(); paintBanner(); clearMessages();
+    render(true);
+  }
+
+  async function chooseFolder() {
+    try {
+      var picked = await FOLDERS.pick();
+      shell.remembered = { key: picked.key, name: picked.handle.name, handle: picked.handle };
+      await open(new CM.storage.FolderStorage(picked.handle), 'folder:' + picked.key);
     } catch (e) {
       if (e && e.name === 'AbortError') return; // the chooser was closed
-      say('Could not use the folder: ' + (e && e.message ? e.message : e), 'error');
+      showStart('Could not use the folder: ' + (e && e.message ? e.message : String(e)));
     }
+  }
+
+  // @relation(STO-0003, scope=function)
+  async function reopenFolder() {
+    var r = shell.remembered;
+    if (!r) return;
+    try {
+      await FOLDERS.reopen(r);
+      await open(new CM.storage.FolderStorage(r.handle), 'folder:' + r.key);
+    } catch (e) {
+      showStart(e && e.message ? e.message : String(e));
+    }
+  }
+
+  // @relation(STO-0004, scope=function)
+  function openFiles(input) {
+    if (!input.files || !input.files.length) return;
+    var storage = new CM.storage.FileListStorage(input.files);
+    open(storage, 'files:' + storage.name);
+  }
+
+  function closeFolder() {
+    if (shell.demo) { location.href = location.pathname; return; }
+    showStart();
+  }
+
+  /* ---------------- events, by delegation (SEC-0003) ---------------- */
+
+  // The page and the context of the element: the side panel draws another route than the view.
+  function owner(el) {
+    var panel = el.closest && el.closest('#detail-panel');
+    var route = panel ? R.parse('#' + panel.getAttribute('data-panel-url')) : shell.route;
+    return { page: pageOf(route), ctx: context(route, !!panel) };
+  }
+
+  var SHELL_ACTIONS = { 'choose-folder': chooseFolder, 'reopen-folder': reopenFolder, 'close-folder': closeFolder };
+
+  document.addEventListener('click', async function (ev) {
+    if (ev.defaultPrevented) return;
+    var a = ev.target.closest && ev.target.closest('a[href]');
+    if (a && !ev.button && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && !a.hasAttribute('data-back') && !a.hasAttribute('data-back-own')) leaving(a);
+    var el = ev.target.closest && ev.target.closest('[data-action]');
+    if (!el || el.tagName === 'INPUT') return;
+    var name = el.getAttribute('data-action');
+    ev.preventDefault();
+    if (el.hasAttribute('data-confirm') && !(await DLG.confirm(el.getAttribute('data-confirm'), { danger: true }))) return;
+    if (Object.prototype.hasOwnProperty.call(SHELL_ACTIONS, name)) { SHELL_ACTIONS[name](); return; }
+    if (!shell.repo) return;
+    var o = owner(el), fn = o.page.actions && Object.prototype.hasOwnProperty.call(o.page.actions, name) ? o.page.actions[name] : null;
+    if (fn) await fn(o.ctx, el, ev);
   });
+
+  document.addEventListener('submit', async function (ev) {
+    var form = ev.target;
+    if (!form || !form.matches || !form.matches('form[data-form]')) return;
+    ev.preventDefault(); // nothing is sent anywhere (the policy forbids it: form-action 'none')
+    if (!shell.repo) return;
+    var name = form.getAttribute('data-form'), o = owner(form), values = F.values(form);
+    if (name === 'table-filter') { go(R.withQuery(o.ctx.route, { q: values.q || '' })); return; }
+    if (form.hasAttribute('data-confirm') && !(await DLG.confirm(form.getAttribute('data-confirm'), { danger: true }))) return;
+    var fn = o.page.forms && Object.prototype.hasOwnProperty.call(o.page.forms, name) ? o.page.forms[name] : null;
+    if (fn) await fn(o.ctx, values, form);
+  });
+
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.matches('select[data-who]')) {
+      // @relation(STO-0007, scope=function)
+      shell.who = t.value || null;
+      try { if (shell.who) localStorage.setItem(W.key(shell.folder), shell.who); else localStorage.removeItem(W.key(shell.folder)); } catch (e) { /* this page only */ }
+      paintBar();
+      rerender();
+    } else if (t.matches('input[data-change="open-files"]')) openFiles(t);
+  });
+
+  document.addEventListener('input', function (ev) {
+    if (ev.target.closest && ev.target.closest('#view form[data-form]:not([data-form="table-filter"])')) shell.dirty = true;
+  });
+
+  window.addEventListener('hashchange', function () {
+    if (!shell.repo) return;
+    clearMessages();
+    if (shell.formState && shell.route && shell.formState.url !== R.parse(location.hash).url) shell.formState = null;
+    document.body.classList.remove('has-panel');
+    render(true);
+  });
+
+  // The menubar's height for what sticks below it (UI-0017), as the original's topbar.js.
+  // @relation(UI-0017, scope=function)
+  (function () {
+    var bar = document.querySelector('header.top');
+    function publish() { document.documentElement.style.setProperty('--top-h', bar.getBoundingClientRect().height + 'px'); }
+    publish();
+    if (window.ResizeObserver) new ResizeObserver(publish).observe(bar); else window.addEventListener('resize', publish);
+  })();
+
+  /* ---------------- start ---------------- */
+
+  (async function start() {
+    var query = new URLSearchParams(location.search);
+    if (query.has('demo')) { await open(CM.storage.demoStorage(CM.exampleData), 'demo', { demo: true }); return; }
+    var list = await FOLDERS.load();
+    shell.remembered = list[0] || null;
+    if (shell.remembered && CM.storage.canPick && (await FOLDERS.permission(shell.remembered)) === 'granted') {
+      await open(new CM.storage.FolderStorage(shell.remembered.handle), 'folder:' + shell.remembered.key);
+      return;
+    }
+    if (!CM.storage.canPick) shell.remembered = null;
+    showStart();
+  })();
 })();

@@ -36,6 +36,9 @@ TITLE: Read-only in browsers that cannot write a folder
 STATEMENT: >>>
 In a browser without the File System Access API the system shall open the data
 folder for reading only, and shall show no control that changes a record.
+(Restated in ContractMgr2, M5: every page says, in a banner, that the folder is
+open for reading only and to use Chrome or Edge to edit; whether a control is
+shown is decided in one place, for every page, whatever the person's role.)
 <<<
 
 [REQUIREMENT]
@@ -44,6 +47,10 @@ TITLE: Demonstration mode
 STATEMENT: >>>
 The system shall offer a demonstration with the example data, which never touches
 a folder of the person.
+(Restated in ContractMgr2, M5: the demonstration opens with the address ?demo;
+the example data are kept in the page's memory and can be changed like a folder,
+nothing is saved anywhere, a reload starts again from the example, and every page
+says so in a banner with a link to leave it.)
 <<<
 
 [REQUIREMENT]
@@ -377,4 +384,79 @@ supplier, a tender holding the one deleted as a lot) is seen. If the folder cann
 be read again, the deletion shall fail and write nothing. A change saved between
 that reading and the deletion's own writing shall make the deletion write nothing
 and ask to try again (STO-0006).
+<<<
+
+[REQUIREMENT]
+UID: STO-0031
+TITLE: Who am I in a folder without roles, and a person without a role
+STATEMENT: >>>
+When settings.toml gives no role to anybody (a new folder, or one never given
+roles), whoever uses the folder shall be an administrator, with or without a
+person chosen in "Who am I?", so that the first roles can be given. When it
+gives at least one role, a person without one, and the page with nobody chosen,
+shall read everything and see no control that changes a record, as a viewer.
+While settings.toml cannot be fully read, the roles that were read apply and
+nobody becomes an administrator for want of roles.
+<<<
+
+[REQUIREMENT]
+UID: STO-0032
+TITLE: Roles always keep an administrator
+STATEMENT: >>>
+Only an administrator shall change the name of the organisation, its time zone
+and the roles of the people, on the Settings page. A change of roles that would
+leave at least one role given and no administrator shall be refused, writing
+nothing, with a message that says to give the role of administrator to someone
+first. Taking every role away is allowed (STO-0031). A role shall be given only
+to a person of the folder, and only as administrator, editor or viewer.
+<<<
+
+[REQUIREMENT]
+UID: STO-0033
+TITLE: The choice of Who am I is kept per folder in the browser
+STATEMENT: >>>
+The person chosen in "Who am I?" shall be remembered by the browser for that data
+folder, never written in the folder, and shall not be taken for another folder,
+even one with the same name, nor for the demonstration. A choice that names
+nobody of the folder (a person deleted, a value written by something else) shall
+count as nobody chosen. The menubar shall show who is chosen and that person's
+role, as the original shows the person signed in.
+<<<
+
+[REQUIREMENT]
+UID: STO-0034
+TITLE: The problems of the folder can be seen from every page
+STATEMENT: >>>
+When the data folder has problems (STO-0014), the menubar of every page shall
+show how many, marked when one is an error, and lead to a page that lists each
+with its level, its file, the place in the file and the message, errors first,
+every value shown as text. The list shall follow the folder as it is read again.
+<<<
+
+[REQUIREMENT]
+UID: STO-0035
+TITLE: A change made elsewhere is shown when the window gets the focus
+STATEMENT: >>>
+When the window gets the focus, or the page becomes visible again, the system
+shall read again what changed in the data folder (STO-0006) and, if anything did,
+draw the current page again and say so with a confirmation that goes away by
+itself; a form being typed in shall not be drawn again, and a message shall say
+that the change shows once the form is saved or left. When the folder cannot be
+read again, a message that stays shall say so and the page shall keep what it
+showed. A save refused because its file changed elsewhere shall ask, in a dialog,
+to reload (the change typed is not saved) or to overwrite.
+<<<
+
+[REQUIREMENT]
+UID: STO-0036
+TITLE: The pages compared side by side with the original's
+STATEMENT: >>>
+A tool shall photograph each page of the original and of the application with the
+same data (the oracle's fixture and the example made from it, STO-0018), the same
+window size, the same day as "today", signed in or chosen as the same
+administrator, in the light and in the dark theme, and show each pair side by
+side, the original on the left, with a figure of the pixels that differ. The tool
+shall never write in the original's folder, shall use a database of its own and
+ports of its own, never port 8000, and shall stop every process it started and
+remove its database when it ends, also when it fails or is interrupted.
 <<<

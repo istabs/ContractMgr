@@ -62,3 +62,27 @@ test('the manifest names icons that exist, one of them maskable', () => {
 test('vendored libraries come with their licence', () => {
   for (const lib of fs.readdirSync(path.join(ROOT, 'vendor'))) assert.ok(fs.existsSync(path.join(ROOT, 'vendor', lib, 'LICENSE')), lib);
 });
+
+test('every module of the pages, the services and the domain is loaded by the page, and in an order that works', () => {
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(dir + '/' + e.name) : [dir + '/' + e.name]);
+  const loaded = scripts.map(([, attrs]) => /src="([^"]+)"/.exec(attrs)[1]);
+  for (const file of ['app/js/ui', 'app/js/services', 'app/js/domain'].flatMap(walk).filter((f) => f.endsWith('.js')))
+    assert.ok(loaded.includes(file), file + ' is not loaded by index.html');
+  const at = (f) => loaded.indexOf(f);
+  // what a module needs comes before it (the wrappers read root.CM.<name> when they run)
+  assert.ok(at('app/js/ui/html.js') < at('app/js/ui/table.js'));
+  assert.ok(at('app/js/services/common.js') < at('app/js/services/settings.js'));
+  assert.ok(at('app/js/services/settings.js') < at('app/js/ui/pages/settings.js'));
+  assert.ok(at('app/js/model.js') < at('app/js/domain/list-orders.js'));
+  assert.ok(loaded.indexOf('app/js/main.js') > Math.max(...loaded.filter((f) => f.startsWith('app/js/ui/')).map(at)), 'the shell comes after every page');
+  assert.ok(!loaded.some((f) => /proof/.test(f)), 'the M0 proof page is gone');
+});
+
+test('the page has the menubar of the original and the places the shell fills', () => {
+  const nav = /<nav class="main-nav" id="main-nav" hidden>([\s\S]*?)<\/nav>/.exec(html)[1];
+  assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]),
+    [['#/', 'Dashboard'], ['#/contracts', 'Contracts'], ['#/tenders', 'Tenders'], ['#/todos', 'Todos'], ['#/settings', 'Settings']]);
+  for (const id of ['tenant', 'who', 'problems-link', 'banner', 'messages', 'view', 'nav-todos']) assert.match(html, new RegExp('id="' + id + '"'), id);
+  assert.match(html, /data-theme-select/);
+});

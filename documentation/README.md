@@ -16,6 +16,7 @@ Start here. A document marked with a milestone is a skeleton that the milestone 
 | [Tenders](Tenders.md) | know how a tender, its workflow, lots, plan and shared journal are kept and changed (its pages: M6, M7) |
 | [Todos](Todos.md) | know how a todo works (its page: M8) |
 | [Scope Tree](Scope%20Tree.md) | know how the scope tree is stored, changed and ordered (its page: M5) |
+| [Visual Comparison](Visual%20Comparison.md) | photograph the original's pages and ContractMgr2's side by side, light and dark |
 
 Outside this folder: `../requirements/*.sdoc` (the requirements), `../uat/uat-checklist.html` (the acceptance tests), `../PLAN.md` (the plan) and `../CLAUDE.md` (the working rules).
 

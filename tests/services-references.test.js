@@ -262,7 +262,7 @@ async function hidden(path, how) {
   await repo.refresh();
   return repo;
 }
-const invalid = (k) => (e) => e.name === 'FormError' && e.errors[k] && /^Select a valid choice/.test(e.errors[k][0]);
+const invalid = (k) => (e) => e.name === 'FormError' && e.errors[k] && /^Selecione uma opção válida/.test(e.errors[k][0]);
 
 test('J: a contract keeps its supplier, manager, scope and tender while their file can\'t be read; another id is still refused', async () => {
   for (const [k, path, stored] of CONTRACT_LINKS) {

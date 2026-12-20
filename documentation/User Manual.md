@@ -1,6 +1,6 @@
 # User manual
 
-ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive; what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
+ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
 
 | Chapters | Milestone |
 |---|---|
@@ -11,6 +11,104 @@ ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is th
 | Budgeting a contract, editing a tender's plan | M7 |
 | Dashboard and reports | M8b |
 
-## Choosing a folder (today)
+## Opening a data folder
 
-Open the page in Chrome or Edge, press **Choose a folder…**, pick an empty folder and allow the browser to save changes. The page writes a small check file there, `contractmgr-proof.toml`, reads it back and shows it. You may delete that file afterwards.
+ContractMgr2 has no sign-in and no server: your organisation's records are text files in a **data folder** on your computer (or in a folder that OneDrive, Dropbox or a similar service keeps in step with other computers). The first page asks which folder to use.
+
+- **Choose a folder…** (Chrome and Edge): pick the data folder and allow the browser to *view and edit* it. An empty folder starts a new organisation.
+- **Reopen folder "name"**: the next time, the last folder you used is offered with one click. If the browser still has your permission it opens by itself; otherwise the click asks for the permission again. **Choose another folder…** picks a different one; the browser remembers each folder you chose, and what you chose in *Who am I?* for each of them.
+- **Open a folder (read only)…** (Safari, Firefox, phones and tablets): these browsers can't write a folder, so the folder opens for **reading only**. A banner says so on every page and no button that changes a record is shown. To edit, open the folder in Chrome or Edge.
+- **Try it with the example data**: a **demonstration** with made-up contracts, tenders and people. You can change anything; nothing is saved anywhere, and reloading the page starts again from the example. A banner says so, with a link to leave it. The address of the demonstration ends in `?demo`.
+
+To use another folder, open **Settings** and press **Close the folder** (or **Leave the demonstration**).
+
+The browser remembers your folders for the address the application was opened from (`http://localhost:8437`, the published site, or a file opened by double click). Other pages served from that same address could ask for them, so open nothing else there, and when the application was opened by double click don't choose "Allow on every visit" (see [Installation](Installation.md)).
+
+Whoever can open the data folder can change anything in it, with this application or with a text editor: the roles below decide what the pages show, they do not protect the files. Keep the folder where only the right people can reach it.
+
+## The menubar
+
+At the top of every page, and always visible while the page scrolls: **ContractMgr** (back to the Dashboard), the name of your organisation, then **Dashboard**, **Contracts**, **Tenders**, **Todos** (with the number of open todos) and **Settings**. Pages that are not ready in this version say *This page arrives in a later version*: keep using ContractMgr for them.
+
+At the right: the number of **problems** found in the folder, if there are any (see below), the **theme**, and **Who am I?** with your role.
+
+Every page has its own address (`…/index.html#/contracts/suppliers?sort=name`), so a page can be reloaded, bookmarked and reached with the browser's Back and Forward, also when `index.html` was opened by double click. An address that is no page shows *Not Found*.
+
+## Who am I? and roles
+
+There is no sign-in. In **Who am I?** at the top right choose yourself among the people of the folder (they are the *People* of Settings). Your choice signs the journal entries you write without an author and the changes of state you make, as your user name did in ContractMgr, and it is remembered by this browser for this folder only (never written in the folder).
+
+Your **role** is shown beside your name and decides which controls you see:
+
+| Role | Can |
+| --- | --- |
+| Administrator | Everything an editor can, and manage the scope tree, procedure types, roles and settings, delete records, and correct a change of state |
+| Editor | Add and change contracts, tenders, journal entries, todos, suppliers, people and titles |
+| Viewer | Read everything |
+
+With nobody chosen, or a person without a role, you read like a viewer. A new folder, where nobody has a role yet, makes **everyone an administrator** until roles are given in Settings, so that the first person can set them up.
+
+## Settings
+
+**Settings** in the menu is shown to everyone. It links to **Scopes**, **Suppliers**, **People** and **Titles**, and shows:
+
+- **Organisation**: its name, shown in the menubar, and its **time zone** (for example `Europe/Lisbon`, the default when it is empty), which decides what "today" is and how times are shown. An administrator changes them and presses **Save**; a time zone that does not exist is refused under its field.
+- **Roles**: each person with their role. An administrator chooses *Administrator*, *Editor*, *Viewer* or *No role* for each and presses **Save roles**. At least one person must stay an administrator while anyone has a role; taking every role away makes everyone an administrator again. A person who has a role can't be deleted from People until the role is taken away here.
+- **Data folder**: its name, whether it is open for reading and writing, for reading only or as the demonstration, its problems and the version of the application; and **Close the folder**.
+
+## Suppliers
+
+**Suppliers** (under *Settings*) are the companies contracts are signed with. The list shows each supplier's **name**, the **group** it is filed under (DGA, DSCI…) and the number of its **contracts** in any state; click the number to see those contracts in the Contracts list. Click anywhere in the first cell of a row to open the supplier's page.
+
+**Sorting.** The list starts in the order of the names (capitals and accents ignored). Click a column header to sort by it (▲ ascending); click it again to reverse it (▼). The small arrows ▴ and ▾ beside each header pick ascending or descending for that column directly; a column already in the sort keeps its place and only changes direction, a new one is added as the next criterion, up to three. With several criteria each header shows its order as a small number; **×** removes one criterion and **Clear sort** removes them all. Empty groups come last whichever way you sort, and the counts sort as numbers. The sort is part of the address, so a reload or **‹ Back** keeps it.
+
+**A supplier's page** shows its name and group and the contracts it won (planned contracts are not included): a table with one block per year, newest first and contracts without a date last, each with the contract number (a link to the contract; an archived one is marked), a short description, the scope, the value and the period, a total for each year and a grand total with the number of contracts. A supplier with none says *No contracts.* Above the table a **chart** shows the average price per month of those contracts over time: each contract is a step from the start to the end of its term (its height is the value divided by the months, so the area is the value; with a plan of execution the step follows the periods), where several are in force together a red line adds their prices, and a dashed line marks today. Hover a step for the details, click it to open the contract. Under the chart: the years covered, the total value and the mean price per month. Contracts without a value or without start and end are not drawn. The contract pages arrive in a later version: until then a contract's link says so.
+
+**Adding and changing** (administrators and editors): **New supplier** on the list, or **Edit** on a row or on the supplier's page. The **name** can't be empty or longer than 200 characters, and must not be the name of another supplier ignoring capitals, extra spaces and the way accents are written; the **group** is optional, up to 100 characters. **Save** shows *Saved 'name'.* and goes back to the list as you left it (its sort and where you were in it). A name that is refused comes back with what you typed and the reason under the field.
+
+**Deleting** (administrators only): **Delete** in the row, or beside **Save** on the Edit page, asks first (*Delete Acme?*, *Delete this record?*). A supplier that contracts use can't be deleted: its Delete in the list is greyed out (*Used by contracts*), and on the Edit page the refusal names those contracts as links (*Change it in: …*), so you can change them and try again. A deletion is also refused while a contract file of the folder can't be read, because it might use the supplier; the message names the files and says to fix them, or to try again in a moment when another program holds them. Otherwise *Deleted 'name'.* appears and the list is shown again.
+
+Viewers see the list and the pages without New, Edit or Delete. The address of a New or Edit page opened by someone whose role can't use it shows *403 Forbidden*: choose yourself in **Who am I?**.
+
+## Problems of the folder
+
+The files of the folder may be changed by other programs or by hand, so the application checks everything it reads. What it can't use is reported, not hidden: when there are problems, the menubar shows **⚠ N problems** (red when one is an error). Click it for the list: each problem with its level, its file, the place in the file and what is wrong.
+
+- An **error** means something was left out (a file that is not valid, a line the application does not understand, a copy left by a synchronisation client such as `suppliers (conflicted copy).toml`). The application does not write that file until it is fixed, and it does not delete a record that such a file might use.
+- A **warning** is a rule the file breaks (a name used twice, a reference to a record that does not exist): the value is kept as written.
+
+Fix the file in a text editor and come back to the page: it reads the folder again by itself.
+
+## Working with others: changes made elsewhere
+
+Several people can use the same folder through a synchronisation service. Each time you come back to the window, the page reads again what changed in the folder and, if anything did, shows it with a short message. If you were typing in a form, the form is left as it is and the message says the change shows once you save or leave it.
+
+When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; make it again), **Overwrite** saves yours over it, **Cancel** does neither.
+
+## Forms and questions
+
+When something you typed is refused (an empty name, a name already in use, a date that does not exist), the form comes back with what you typed and the reason under each field. Other refusals (a record still in use, a file that can't be read) appear as a red message at the top of the page, with links to the records to change first, and stay until your next action.
+
+Before a deletion the page asks in a small window (*Delete this record?*): **OK** deletes, **Cancel** or the Escape key does nothing.
+
+**‹ Back** at the top of a record's page or form goes back to the page you came from, as you left it (its sort, search, page and scroll position).
+
+## Messages
+
+A message that confirms what you just did (*Saved the settings.*) appears as a **toast** in the top right corner and disappears by itself after a few seconds (longer for longer messages). While your pointer is over it, or it has the keyboard focus, it stays; click it, or its ×, to close it at once. Several toasts stack.
+
+A message that says something was **refused** or went wrong is not a toast: it stays in the page, above the page's content, until your next action.
+
+Toasts follow the light or dark theme, and are readable in all of them.
+
+## Dates
+
+Every date is written `YYYY-MM-DD` (for example `2022-01-05`), and a date with a time `YYYY-MM-DD HH:MM`, in every language, in the time zone of the organisation.
+
+## Theme: day, night or system
+
+The selector at the right of the menubar, beside *Who am I?*, chooses how the application looks: **System** (the default) follows the light/dark setting of your computer, **Light** and **Dark** stay as chosen. The choice is kept in your browser, so it applies to every page and the next time you come back, but not to other browsers or computers.
+
+## Install it as an app
+
+Served from a web address (`npm start`, or a published site), ContractMgr2 can be installed so that it opens in its own window with its own icon: in Chrome or Edge use the install button in the address bar (or menu → *Install ContractMgr*); in Safari on a Mac *File → Add to Dock*, on an iPhone or iPad *Share → Add to Home Screen*. The application then opens without the network; your data stay in your data folder, never in the browser.

@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // @relation(STO-0009, scope=file)
-/* Local static server without dependencies: `node serve.js [port]` (default 8000). Serves the application from
+// @relation(SEC-0005, scope=file)
+/* Local static server without dependencies: `node serve.js [port]` (default 8437, or PORT).
+ * The default is a port other local tools do not use: the folders a browser remembers belong to the address, so a page of
+ * another tool served there could reach them (SEC-0005). Serves the application from
  * http://localhost:<port> and opens the browser. NO_OPEN=1 does not open it. */
 'use strict';
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { exec } = require('node:child_process');
@@ -42,10 +45,12 @@ function handle(req, res) {
 }
 
 const createServer = () => http.createServer(handle);
-module.exports = { createServer };
+const DEFAULT_PORT = 8437;
+const portOf = (argv, env) => Number(argv[0] || env.PORT || DEFAULT_PORT);
+module.exports = { createServer, DEFAULT_PORT, portOf };
 
 if (require.main === module) {
-  const port = Number(process.argv[2] || process.env.PORT || 8000);
+  const port = portOf(process.argv.slice(2), process.env);
   createServer().on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use: try `node serve.js <another port>`' : e.message);
     process.exit(1);

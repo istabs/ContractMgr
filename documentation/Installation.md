@@ -10,9 +10,11 @@
 ## Open the application
 
 1. **By double click:** open `index.html` of the project folder in Chrome or Edge.
-2. **From the local server:** in the project folder run `npm start`, or `node serve.js 8080` for another port. It listens on this computer only. Served this way the application also opens offline after the first visit and can be installed from the address bar.
+2. **From the local server:** in the project folder run `npm start` (http://localhost:8437), or `node serve.js 8080` for another port. It listens on this computer only. Served this way the application also opens offline after the first visit and can be installed from the address bar.
 
-At this stage (M0) the page only writes `contractmgr-proof.toml` into the folder you choose and reads it back. Choose an empty folder.
+The folders a browser remembers, and the permission to edit them, belong to the address the application was opened from (SEC-0005). Any other page served from the same address could ask the browser for them, and with "Allow on every visit" it would get them without a question. So the server uses port 8437, which other local tools leave alone: don't serve anything else on the same port. Opened by double click, every HTML file on the computer shares one address in Chrome, so a downloaded HTML file opened the same way could ask for them too: prefer the local server or the published site, and don't allow "on every visit" when opening by double click.
+
+The first page asks for the data folder: **Choose a folder…** (an empty folder starts a new organisation), **Reopen folder** for the last one, or **Try it with the example data** (`index.html?demo`, nothing saved). Safari and Firefox open a folder for reading only. See the [User Manual](User%20Manual.md).
 
 ## Run the tests
 
@@ -44,8 +46,9 @@ It connects with the original's database settings (`DB_HOST`, `DB_USER`...) and 
 
 | What you see | What to do |
 |---|---|
-| The button is disabled | The browser cannot write folders: use Chrome or Edge. |
-| `Port 8000 is in use` | Stop the other program or give another port. |
+| Only **Open a folder (read only)…** is offered | The browser cannot write folders: use Chrome or Edge to edit. |
+| **Reopen folder** asks again for permission | The browser forgets it when it closes; allow *view and edit* again. |
+| `Port 8437 is in use` | Stop the other program or give another port. |
 | The page looks old after an update | Reload once while the server is running. |
 
 Publishing on GitHub Pages is described here when M10 adds it.

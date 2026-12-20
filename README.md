@@ -2,12 +2,12 @@
 
 Public-procurement contract management (scopes, contracts, tenders, journals, todos, dashboard and reports) without an application server or a database. It is a static page; the records are text files in a folder you choose.
 
-**State: skeleton (milestone M0).** The page only checks that the browser can use a folder. The application is built milestone by milestone as described in [PLAN.md](PLAN.md); until then use ContractMgr.
+**State: milestone M5 (in progress).** The page opens a data folder (or the demonstration with `?demo`), shows the menubar, Who am I and roles, Settings and the problems of the folder; the other pages say which milestone brings them. The application is built milestone by milestone as described in [PLAN.md](PLAN.md); until then use ContractMgr.
 
 ## Open it
 
 - Double click `index.html` in Chrome or Edge, or
-- run `npm start` (needs Node 20 or later) and use http://localhost:8000.
+- run `npm start` (needs Node 20 or later) and use http://localhost:8437.
 
 ## Limits and security
 

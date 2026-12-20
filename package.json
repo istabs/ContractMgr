@@ -9,6 +9,7 @@
     "bump": "node tools/bump.js",
     "oracle": "../ContractMgr/code/.venv/bin/python tools/oracle/oracle.py",
     "gen-example": "node tools/gen-example.js",
-    "convert": "node tools/migrate/convert.js"
+    "convert": "node tools/migrate/convert.js",
+    "visual": "node tools/visual/run.js"
   }
 }

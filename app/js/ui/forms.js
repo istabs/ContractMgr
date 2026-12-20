@@ -1,0 +1,103 @@
+/*
+ * Forms as the original's templates draw them (lookup_form.html, _form_actions.html): a <p class="field"> per field
+ * with its label and widget as Django renders them (id "id_<name>", maxlength, required), and, when the service
+ * refused the form (a FormError), "has-error" and a <span class="field-error"> per message under the field, as a
+ * bound Django form shows them. Pure except values(), which reads a form of the page.
+ *
+ *   field(spec, value, errors)     spec: {name, label, type: text|textarea|select|date|number|checkbox, max,
+ *                                  required, options: [{value, label}], help, blank: label of the empty choice}
+ *   form(opts)                     <form class="stack narrow" id="record-form" data-form="..."> with its fields;
+ *                                  opts: {id, name, fields, values, errors, cls}
+ *   actions(opts)                  _form_actions.html: Save, and Delete (administrators, existing records) tied to a
+ *                                  form of its own with data-confirm; opts: {form, canDelete, deleteMessage}
+ *   values(form)                   {name: value} of a form of the page (browser): text as typed, a checkbox
+ *                                  present only when ticked, a multiple select as a list
+ */
+// @relation(UI-0010, scope=file)
+// @relation(SEC-0003, scope=file)
+(function (root, factory) {
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./html.js') : root.CM.html);
+  if (node) module.exports = api;
+  else (root.CM = root.CM || {}).forms = api;
+})(typeof self !== 'undefined' ? self : globalThis, function (H) {
+  'use strict';
+
+  var html = H.html, attr = H.attr;
+  var BLANK = '---------'; // Django's empty choice
+
+  function str(v) { return v === null || v === undefined ? '' : String(v); }
+
+  function widget(spec, value) {
+    var id = 'id_' + spec.name;
+    switch (spec.type) {
+      case 'textarea':
+        return html`<textarea name="${spec.name}" cols="40" rows="10"${attr('maxlength', spec.max)}${attr('required', !!spec.required)} id="${id}">${'\n' + str(value)}</textarea>`;
+      case 'select':
+        return html`<select name="${spec.name}"${attr('required', !!spec.required)} id="${id}">
+${spec.required && !spec.blank ? '' : html`  <option value=""${attr('selected', str(value) === '')}>${spec.blank || BLANK}</option>
+`}${(spec.options || []).map(function (o) { return html`  <option value="${o.value}"${attr('selected', str(o.value) === str(value))}>${o.label}</option>
+`; })}</select>`;
+      case 'checkbox':
+        return html`<input type="checkbox" name="${spec.name}" id="${id}"${attr('checked', !!value)}>`;
+      case 'date':
+        return html`<input type="text" name="${spec.name}" value="${str(value)}" placeholder="YYYY-MM-DD"${attr('required', !!spec.required)} id="${id}">`;
+      case 'number':
+        return html`<input type="number" name="${spec.name}" value="${str(value)}"${attr('min', spec.min)}${attr('max', spec.maxValue)}${attr('required', !!spec.required)} id="${id}">`;
+      default:
+        return html`<input type="text" name="${spec.name}" value="${str(value)}"${attr('maxlength', spec.max)}${attr('required', !!spec.required)} id="${id}">`;
+    }
+  }
+
+  // @relation(UI-0010, scope=function)
+// @relation(UI-0021, scope=file)
+  function field(spec, value, errors) {
+    var list = errors && Object.prototype.hasOwnProperty.call(errors, spec.name) ? errors[spec.name] : [];
+    return html`<p class="field${list.length ? ' has-error' : ''}">
+      <label for="id_${spec.name}">${spec.label}</label>${widget(spec, value)}
+      ${spec.help ? html`<small>${spec.help}</small>` : ''}${list.map(function (e) { return html`<span class="field-error">${e}</span>`; })}
+    </p>`;
+  }
+
+  function form(opts) {
+    var values = opts.values || {}, errors = opts.errors || {};
+    return html`<form method="post" class="${opts.cls || 'stack narrow'}" id="${opts.id || 'record-form'}" data-form="${opts.name}">
+  ${opts.fields.map(function (f) { return field(f, Object.prototype.hasOwnProperty.call(values, f.name) ? values[f.name] : '', errors); })}
+</form>`;
+  }
+
+  // The names of the fields a form shows, for the errors of a FormError that none of them shows (errors.leftOver).
+  function names(fields) { return fields.map(function (f) { return f.name; }); }
+
+  // _form_actions.html. The delete form is tied to the button by the `form` attribute (forms can't be nested); the
+  // shell asks data-confirm before it calls the page (SEC-0003).
+  // @relation(UI-0010, scope=function)
+  // @relation(SEC-0003, scope=function)
+  function actions(opts) {
+    opts = opts || {};
+    return html`<p class="form-actions">
+  <button type="submit" form="${opts.form || 'record-form'}">Save</button>
+  ${opts.canDelete ? html`<button type="submit" form="record-delete-form" class="danger">Delete</button>` : ''}
+</p>
+${opts.canDelete ? html`<form id="record-delete-form" method="post" data-form="delete" data-confirm="${opts.deleteMessage || 'Delete this record?'}"></form>` : ''}`;
+  }
+
+  // Browser: what a form of the page holds.
+  function values(formEl) {
+    var out = {};
+    Array.prototype.forEach.call(formEl.elements, function (el) {
+      if (!el.name || el.disabled) return;
+      if (el.type === 'checkbox') { if (el.checked) out[el.name] = el.value || 'on'; return; }
+      if (el.type === 'radio') { if (el.checked) out[el.name] = el.value; return; }
+      if (el.tagName === 'SELECT' && el.multiple) {
+        out[el.name] = Array.prototype.filter.call(el.options, function (o) { return o.selected; }).map(function (o) { return o.value; });
+        return;
+      }
+      if (el.type === 'submit' || el.type === 'button') return;
+      out[el.name] = el.value;
+    });
+    return out;
+  }
+
+  return { BLANK: BLANK, field: field, form: form, names: names, actions: actions, values: values };
+});

@@ -179,26 +179,26 @@ test('form: refusals name the field with Django\'s and the original\'s messages,
   const c = await create(repo, {});
   const before = snapshot(repo);
   const cases = [
-    [{ aka: 'x'.repeat(301) }, 'aka', /at most 300 characters \(it has 301\)/],
-    [{ tender_ref: 'x'.repeat(201) }, 'tender_ref', /at most 200 characters/],
-    [{ number: 'x'.repeat(61) }, 'number', /at most 60 characters/],
+    [{ aka: 'x'.repeat(301) }, 'aka', /no máximo 300 caracteres \(tem 301\)/],
+    [{ tender_ref: 'x'.repeat(201) }, 'tender_ref', /no máximo 200 caracteres/],
+    [{ number: 'x'.repeat(61) }, 'number', /no máximo 60 caracteres/],
     [{ value: '-1' }, 'value', /^The value can't be negative\.$/],
     [{ value: '1,234' }, 'value', /^At most two decimals\.$/],
     [{ value: 'abc' }, 'value', /^Write the value like 1\.250,50\.$/],
     [{ value: '1234567890123' }, 'value', /too large/],
-    [{ scope: '1' }, 'scope', /^Select a valid choice\. That choice is not one of the available choices\.$/], // not a leaf
-    [{ scope: 'zz' }, 'scope', /That choice is not one/],
-    [{ supplier: '__proto__' }, 'supplier', /That choice is not one/],
-    [{ manager: 'nobody' }, 'manager', /That choice is not one/],
-    [{ tender: 't9' }, 'tender', /That choice is not one/],
-    [{ inherits: ['zz'] }, 'inherits', /^Select a valid choice\. zz is not one of the available choices\.$/],
-    [{ contract_date: '2026-02-30' }, 'contract_date', /^Enter a valid date\.$/],
+    [{ scope: '1' }, 'scope', /^Selecione uma opção válida\. Esse valor não se encontra opções disponíveis\.$/], // not a leaf
+    [{ scope: 'zz' }, 'scope', /Esse valor não se encontra/],
+    [{ supplier: '__proto__' }, 'supplier', /Esse valor não se encontra/],
+    [{ manager: 'nobody' }, 'manager', /Esse valor não se encontra/],
+    [{ tender: 't9' }, 'tender', /Esse valor não se encontra/],
+    [{ inherits: ['zz'] }, 'inherits', /^Selecione uma opção válida\. zz não se encontra nas opções disponíveis\.$/],
+    [{ contract_date: '2026-02-30' }, 'contract_date', /^Introduza uma data válida\.$/],
     [{ starts_on: '2026-02-01', ends_on: '2026-01-31' }, 'ends_on', /^The contractual end can't be before the contractual start\.$/],
     [{ real_starts_on: '2026-02-01', real_ends_on: '2026-01-31' }, 'real_ends_on', /^The real end can't be before the real start\.$/],
-    [{ notes: 'a\u0000b' }, 'notes', /Null characters are not allowed/],
+    [{ notes: 'a\u0000b' }, 'notes', /Não são permitidos caracteres nulos/],
   ];
   for (const [fields, name, re] of cases) await assert.rejects(create(repo, fields), formError(name, re), JSON.stringify(fields));
-  await assert.rejects(S.save_contract(repo, EDITOR, c.id, { number: c.number, inherits: [c.id] }), formError('inherits', /is not one of the available/));
+  await assert.rejects(S.save_contract(repo, EDITOR, c.id, { number: c.number, inherits: [c.id] }), formError('inherits', /não se encontra nas opções disponíveis/));
   assert.equal(snapshot(repo), before);
   // the largest values are accepted
   const big = await create(repo, { aka: 'x'.repeat(300), value: '999.999.999.999,99', number: 'y'.repeat(60) });
@@ -265,12 +265,12 @@ test('update_event: refusals change nothing; only an administrator; a stale even
   await S.set_archived(repo, EDITOR, c.id, true);
   const ev = repo.model.contract.get(c.id).events[0], before = snapshot(repo);
   const cases = [
-    [{ date: '', text: 'x' }, formError('date', /This field is required/)],
-    [{ date: '2026-02-30', text: 'x' }, formError('date', /Enter a valid date/)],
-    [{ date: '2026-01-01', time: '25:00', text: 'x' }, formError('time', /Enter a valid time/)],
-    [{ date: '2026-01-01', text: '  ' }, formError('text', /This field is required/)],
-    [{ date: '2026-01-01', text: 't'.repeat(301) }, formError('text', /at most 300/)],
-    [{ date: '2026-01-01', text: 'x', author: 'a'.repeat(151) }, formError('author', /at most 150/)],
+    [{ date: '', text: 'x' }, formError('date', /Este campo é obrigatório/)],
+    [{ date: '2026-02-30', text: 'x' }, formError('date', /Introduza uma data válida/)],
+    [{ date: '2026-01-01', time: '25:00', text: 'x' }, formError('time', /Introduza uma hora válida/)],
+    [{ date: '2026-01-01', text: '  ' }, formError('text', /Este campo é obrigatório/)],
+    [{ date: '2026-01-01', text: 't'.repeat(301) }, formError('text', /no máximo 300 /)],
+    [{ date: '2026-01-01', text: 'x', author: 'a'.repeat(151) }, formError('author', /no máximo 150 /)],
   ];
   for (const [f, check] of cases) await assert.rejects(S.update_event(repo, ADMIN, c.id, ev.id, f), check, JSON.stringify(f));
   await assert.rejects(S.update_event(repo, EDITOR, c.id, ev.id, { date: '2026-01-01', text: 'x' }), refused('Forbidden'));
@@ -367,15 +367,15 @@ test('journal: bad input writes nothing', async () => {
   const repo = await world();
   const c = await create(repo, {}), before = snapshot(repo);
   const cases = [
-    [{ date: '2026-06-01', description: '' }, formError('description', /^This field is required\.$/)],
-    [{ date: '2026-06-01', description: ' \u3000 ' }, formError('description', /^This field is required\.$/)],
-    [{ date: '2026-06-01', description: 'd'.repeat(301) }, formError('description', /at most 300/)],
-    [{ description: 'x' }, formError('date', /required/)],
-    [{ date: 'yesterday', description: 'x' }, formError('date', /Enter a valid date/)],
-    [{ date: '2026-06-01', description: 'x', author: 'nobody' }, formError('author', /That choice is not one/)],
+    [{ date: '2026-06-01', description: '' }, formError('description', /^Este campo é obrigatório\.$/)],
+    [{ date: '2026-06-01', description: ' \u3000 ' }, formError('description', /^Este campo é obrigatório\.$/)],
+    [{ date: '2026-06-01', description: 'd'.repeat(301) }, formError('description', /no máximo 300 /)],
+    [{ description: 'x' }, formError('date', /obrigatório/)],
+    [{ date: 'yesterday', description: 'x' }, formError('date', /Introduza uma data válida/)],
+    [{ date: '2026-06-01', description: 'x', author: 'nobody' }, formError('author', /Esse valor não se encontra/)],
     [{ date: '2026-06-01', description: 'x', owner: 'p2' }, formError('todo', /^Tick 'This is a todo' to give an owner or a due date, or clear them\.$/)],
     [{ date: '2026-06-01', description: 'x', todo: false, due: '2026-07-01' }, formError('todo', /Tick/)],
-    [{ date: '2026-06-01', description: 'x', todo: true, owner: 'zz' }, formError('owner', /That choice/)],
+    [{ date: '2026-06-01', description: 'x', todo: true, owner: 'zz' }, formError('owner', /Esse valor/)],
     [{ date: '2026-06-01', description: 'x', body: '<p>' + 'a'.repeat(100001) + '</p>' }, refused('ContractsError', /The notes are too long/)],
   ];
   for (const [f, check] of cases) await assert.rejects(S.add_journal_entry(repo, EDITOR, c.id, f), check, JSON.stringify(f).slice(0, 80));

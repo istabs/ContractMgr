@@ -49,11 +49,11 @@ test('suppliers: created with blanks tidied, unique ignoring case and blanks, em
       e.errors.name[0] === `There is already a supplier called '${name.trim()}'.`);
   }
   for (const name of ['', '   ', undefined, null]) {
-    await assert.rejects(L.save_supplier(repo, EDITOR, null, { name }), (e) => e.errors.name[0] === 'This field is required.');
+    await assert.rejects(L.save_supplier(repo, EDITOR, null, { name }), (e) => e.errors.name[0] === 'Este campo é obrigatório.');
   }
-  await assert.rejects(L.save_supplier(repo, EDITOR, null, { name: 'x'.repeat(201) }), (e) => e.errors.name[0] === 'Ensure this value has at most 200 characters (it has 201).');
-  await assert.rejects(L.save_supplier(repo, EDITOR, null, { name: 'ok', group: 'g'.repeat(101) }), (e) => e.errors.group[0] === 'Ensure this value has at most 100 characters (it has 101).');
-  await assert.rejects(L.save_supplier(repo, EDITOR, null, { name: 'a\u0000b' }), (e) => e.errors.name[0] === 'Null characters are not allowed.');
+  await assert.rejects(L.save_supplier(repo, EDITOR, null, { name: 'x'.repeat(201) }), (e) => e.errors.name[0] === 'Garanta que este valor tenha no máximo 200 caracteres (tem 201).');
+  await assert.rejects(L.save_supplier(repo, EDITOR, null, { name: 'ok', group: 'g'.repeat(101) }), (e) => e.errors.group[0] === 'Garanta que este valor tenha no máximo 100 caracteres (tem 101).');
+  await assert.rejects(L.save_supplier(repo, EDITOR, null, { name: 'a\u0000b' }), (e) => e.errors.name[0] === 'Não são permitidos caracteres nulos.');
   assert.equal((await L.save_supplier(repo, EDITOR, null, { name: 'x'.repeat(200) })).name.length, 200);
   assert.deepEqual(names(repo.model.suppliers), ['Acme', 'New Co', 'x'.repeat(200)]);
   // decomposed is stored composed and clashes with the composed form
@@ -74,7 +74,7 @@ test('suppliers: renamed, also to itself in another case, not to another; a miss
   await assert.rejects(L.save_supplier(repo, EDITOR, 12, { name: 'x' }), refused('NotFound'));
   // a field named like a property of every object is no field
   assert.equal((await L.save_supplier(repo, EDITOR, null, Object.assign(Object.create({ name: 'inherited' }), { name: 'Own' }))).name, 'Own');
-  await assert.rejects(L.save_supplier(repo, EDITOR, null, Object.create({ name: 'inherited' })), (e) => e.errors.name[0] === 'This field is required.');
+  await assert.rejects(L.save_supplier(repo, EDITOR, null, Object.create({ name: 'inherited' })), (e) => e.errors.name[0] === 'Este campo é obrigatório.');
 });
 
 test('suppliers: deleted only when unused, by an administrator; the refusal pluralises and names the contracts', async () => {
@@ -102,9 +102,9 @@ test('people: all fields, only the reference required, unique ignoring case and 
   for (const ref of ['csa', 'CSA', ' csa ']) {
     await assert.rejects(L.save_person(repo, EDITOR, null, { ref }), (e) => e.errors.ref[0] === `There is already a person with the reference '${ref.trim()}'.`);
   }
-  for (const ref of ['', '   ']) await assert.rejects(L.save_person(repo, EDITOR, null, { ref }), (e) => e.errors.ref[0] === 'This field is required.');
+  for (const ref of ['', '   ']) await assert.rejects(L.save_person(repo, EDITOR, null, { ref }), (e) => e.errors.ref[0] === 'Este campo é obrigatório.');
   for (const title of ['other-folders', 'abc', '-1', 7, '__proto__']) {
-    await assert.rejects(L.save_person(repo, EDITOR, null, { ref: 'NEW', title }), (e) => e.errors.title[0] === 'Select a valid choice. That choice is not one of the available choices.', String(title));
+    await assert.rejects(L.save_person(repo, EDITOR, null, { ref: 'NEW', title }), (e) => e.errors.title[0] === 'Selecione uma opção válida. Esse valor não se encontra opções disponíveis.', String(title));
   }
   assert.equal((await L.save_person(repo, EDITOR, null, { ref: 'NEW', title: '' })).title, null);
   await assert.rejects(L.save_person(repo, EDITOR, null, { ref: 'r'.repeat(31), name: 'n'.repeat(201), organisation: 'o'.repeat(101), role: 'x'.repeat(101) }),
@@ -148,9 +148,9 @@ test('people: deleted only when unused: a manager, a focal point (every tender n
 test('titles: created, blank and too long refused, unique ignoring case and blanks, renamed and people follow', async () => {
   const repo = await world();
   assert.equal((await L.save_title(repo, EDITOR, null, { name: '  Dr.  ' })).name, 'Dr.');
-  for (const name of ['', '   ']) await assert.rejects(L.save_title(repo, EDITOR, null, { name }), (e) => e.errors.name[0] === 'This field is required.');
+  for (const name of ['', '   ']) await assert.rejects(L.save_title(repo, EDITOR, null, { name }), (e) => e.errors.name[0] === 'Este campo é obrigatório.');
   for (const name of ['director', ' DIRECTOR ', 'Director']) await assert.rejects(L.save_title(repo, EDITOR, null, { name }), (e) => /^There is already a title '/.test(e.errors.name[0]));
-  await assert.rejects(L.save_title(repo, EDITOR, null, { name: 'x'.repeat(51) }), (e) => e.errors.name[0] === 'Ensure this value has at most 50 characters (it has 51).');
+  await assert.rejects(L.save_title(repo, EDITOR, null, { name: 'x'.repeat(51) }), (e) => e.errors.name[0] === 'Garanta que este valor tenha no máximo 50 caracteres (tem 51).');
   await L.save_title(repo, EDITOR, null, { name: 'x'.repeat(50) });
   await L.save_person(repo, EDITOR, 'p1', { ref: 'CSA', title: 't1' });
   await L.save_title(repo, EDITOR, 't1', { name: 'Chief' });
@@ -214,11 +214,11 @@ test('grid: every refusal changes nothing (unknown title, blank or taken referen
   const before = repo.storage.files['people.toml'].text;
   const cases = [
     ['title', { a: 'Dir', b: 'Nobody' }, /^BBB: There is no title 'Nobody'\. Add it on the Titles page first\.$/],
-    ['ref', { a: '  ', b: 'NEW' }, /^AAA: This field is required\.$/],
+    ['ref', { a: '  ', b: 'NEW' }, /^AAA: Este campo é obrigatório\.$/],
     ['ref', { a: 'SAME', b: 'SAME' }, /^BBB: There is already a person with the reference 'SAME'\.$/],
     ['ref', { a: 'bbb' }, /already/],
     ['ref', { a: 'ZZZ', b: 'ccc' }, /^BBB: There is already a person with the reference 'ccc'\.$/],
-    ['role', { a: 'x'.repeat(101) }, /^AAA: Ensure this value has at most 100 characters \(it has 101\)\.$/],
+    ['role', { a: 'x'.repeat(101) }, /^AAA: Garanta que este valor tenha no máximo 100 caracteres \(tem 101\)\.$/],
     ['title', { a: 'New', gone: 'New' }, /^A person no longer exists; reload the page and try again\.$/],
     ['title', { a: 'New', __proto__: { x: 1 }, constructor: 'New' }, /no longer exists/],
     ['title', {}, /^Nothing to change\.$/], ['title', null, /^Nothing to change\.$/], ['title', [], /^Nothing to change\.$/],
@@ -257,15 +257,15 @@ test('types: an administrator creates and edits them; code unique ignoring case;
     code: '', max_price: '-5', min_entities: '-1', days_go_to_ismn: '32768', days_total: 'ten', months: ' ', phase_offsets: { go: '-1', start: '1.5' },
   }).catch((e) => e);
   assert.deepEqual(bad.errors, {
-    code: ['This field is required.'], max_price: ["The value can't be negative."], min_entities: ['Ensure this value is greater than or equal to 0.'],
-    days_go_to_ismn: ['Ensure this value is less than or equal to 32767.'], days_total: ['Enter a whole number.'], months: ['Enter a whole number.'],
-    offset_go: ['Ensure this value is greater than or equal to 0.'], offset_start: ['Enter a whole number.'],
+    code: ['Este campo é obrigatório.'], max_price: ["The value can't be negative."], min_entities: ['Garanta que este valor seja maior ou igual a 0.'],
+    days_go_to_ismn: ['Garanta que este valor seja menor ou igual a 32767.'], days_total: ['Introduza um número inteiro.'], months: ['Introduza um número inteiro.'],
+    offset_go: ['Garanta que este valor seja maior ou igual a 0.'], offset_start: ['Introduza um número inteiro.'],
   });
   const money = await L.save_type(repo, ADMIN, null, { code: 'm', max_price: '1,234' }).catch((e) => e);
   assert.deepEqual(money.errors, { max_price: ['At most two decimals.'] });
   assert.equal((await L.save_type(repo, ADMIN, null, { code: 'zero', max_price: '0', months: '0', phase_offsets: { go: '2147483647' } })).max_price, 0);
-  await assert.rejects(L.save_type(repo, ADMIN, null, { code: 'big', phase_offsets: { go: '2147483648' } }), (e) => /less than or equal to 2147483647/.test(e.errors.offset_go[0]));
-  await assert.rejects(L.save_type(repo, ADMIN, null, { code: 'c'.repeat(31) }), (e) => /at most 30 characters/.test(e.errors.code[0]));
+  await assert.rejects(L.save_type(repo, ADMIN, null, { code: 'big', phase_offsets: { go: '2147483648' } }), (e) => /menor ou igual a 2147483647/.test(e.errors.offset_go[0]));
+  await assert.rejects(L.save_type(repo, ADMIN, null, { code: 'c'.repeat(31) }), (e) => /no máximo 30 caracteres/.test(e.errors.code[0]));
   assert.equal((await L.save_type(repo, ADMIN, null, { code: '٣x', min_entities: '٣' })).min_entities, 3); // Python's int() reads any digits
 });
 

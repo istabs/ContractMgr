@@ -84,12 +84,12 @@ test('highlights: refusals change nothing; the longest values are accepted; role
   const repo = await world();
   const before = snapshot(repo);
   const cases = [
-    [{ user: '', date: '2026-06-01', text: 'x' }, 'user', /^This field is required\.$/],
-    [{ user: 'u'.repeat(151), date: '2026-06-01', text: 'x' }, 'user', /at most 150/],
-    [{ user: 'a', date: '', text: 'x' }, 'date', /required/],
-    [{ user: 'a', date: '2026-02-30', text: 'x' }, 'date', /Enter a valid date/],
-    [{ user: 'a', date: '2026-06-01', text: '   ' }, 'text', /^This field is required\.$/],
-    [{ user: 'a', date: '2026-06-01', text: 't'.repeat(501) }, 'text', /at most 500/],
+    [{ user: '', date: '2026-06-01', text: 'x' }, 'user', /^Este campo é obrigatório\.$/],
+    [{ user: 'u'.repeat(151), date: '2026-06-01', text: 'x' }, 'user', /no máximo 150 /],
+    [{ user: 'a', date: '', text: 'x' }, 'date', /obrigatório/],
+    [{ user: 'a', date: '2026-02-30', text: 'x' }, 'date', /Introduza uma data válida/],
+    [{ user: 'a', date: '2026-06-01', text: '   ' }, 'text', /^Este campo é obrigatório\.$/],
+    [{ user: 'a', date: '2026-06-01', text: 't'.repeat(501) }, 'text', /no máximo 500 /],
   ];
   for (const [f, name, re] of cases) await assert.rejects(H.save_highlight(repo, EDITOR, null, f), formError(name, re), JSON.stringify(f).slice(0, 60));
   await assert.rejects(H.save_highlight(repo, VIEWER, null, { user: 'a', date: '2026-06-01', text: 'x' }), refused('Forbidden'));

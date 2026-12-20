@@ -116,6 +116,27 @@ test('list orders: the state of a contract, the rank of a tender, unknown column
   assert.deepEqual(orders.order('suppliers', suppliers, []).map((r) => r.id), [2, 3, 1]);
 });
 
+// The ids of a data folder are text (STO-0012): numbers of the migration ("9", "10") and random ones of the
+// application. The last tie of every list is the id, as util.compareIds orders them (numbers first, by value; then the
+// others as text), so equal rows come out in one order whatever order they came in; numeric ids keep the original's.
+test('list orders: the last tie is the id, for ids that are not numbers too, both ways', () => {
+  const ids = ['k2x', '10', 'a1', '9'];
+  const expected = ['9', '10', 'a1', 'k2x'];
+  for (const input of [ids, ids.slice().reverse()]) {
+    const same = (o) => input.map((id) => Object.assign({ id }, o));
+    assert.deepEqual(orders.order('suppliers', same({ name: 'Acme', group: '', n_contracts: 0 }), []).map((r) => r.id), expected);
+    assert.deepEqual(orders.order('suppliers', same({ name: 'Acme', group: '', n_contracts: 0 }), [['name', true]]).map((r) => r.id), expected);
+    assert.deepEqual(orders.order('people', same({ ref: 'CSA' }), []).map((r) => r.id), expected);
+    assert.deepEqual(orders.order('titles', same({ name: 'Eng.' }), []).map((r) => r.id), expected);
+    // contracts and tenders: the newest id first
+    assert.deepEqual(orders.order('contracts', input.map((id) => row(id)), [['value', false]]).map((r) => r.id), expected.slice().reverse());
+    assert.deepEqual(orders.order('tenders', same({ state_due: null }), []).map((r) => r.id), expected.slice().reverse());
+  }
+  // numbers, as the vectors give them, keep their numeric order
+  assert.deepEqual(orders.order('suppliers', [{ id: 10, name: 'a' }, { id: 9, name: 'A' }], []).map((r) => r.id), [9, 10]);
+  assert.deepEqual(orders.order('contracts', [row(9), row(10)], []).map((r) => r.id), [10, 9]);
+});
+
 // ---- money (CTR-0004)
 
 test('money: empty, blank, maximum and over, negative, hostile', () => {

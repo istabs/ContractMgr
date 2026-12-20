@@ -68,9 +68,9 @@
       o.price_base = C.euro(add, 'price_base', field(fields, 'price_base'));
       if (!self) {
         var s = field(fields, 'state');
-        if (s === undefined || s === null || s === '') add('state', ['This field is required.']);
+        if (s === undefined || s === null || s === '') add('state', [C.DJANGO.required]);
         else if (typeof s !== 'string' || !Object.prototype.hasOwnProperty.call(W.STATES, s)) {
-          add('state', ['Select a valid choice. ' + String(s) + ' is not one of the available choices.']);
+          add('state', [C.DJANGO.choice(String(s))]);
         } else o.state = s;
       }
       o.state_due = C.date(add, 'state_due', field(fields, 'state_due'));
