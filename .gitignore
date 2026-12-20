@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+__pycache__/
+*.log
+.env
+# the real data and database dumps never enter git
+/data/
+*.dump.json

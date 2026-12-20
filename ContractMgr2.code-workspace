@@ -1,0 +1,26 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../ContractMgr"
+		},
+		{
+			"path": "../WABS"
+		}
+	],
+	"settings": {
+		"files.readonlyInclude": {
+			"**/*.csv": true,
+			"/Users/abs/Projects/ContractMgr/**": true,
+			"/Users/abs/Projects/WABS/**": true
+		},
+		"readonlyPaths.patterns": [
+			"**/*.csv",
+			"/Users/abs/Projects/ContractMgr/**",
+			"/Users/abs/Projects/WABS/**"
+		],
+		"files.readonlyExclude": {}
+	}
+}
