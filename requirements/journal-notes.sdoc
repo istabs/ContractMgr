@@ -32,8 +32,8 @@ TITLE: Links
 STATEMENT: >>>
 The notes editor shall make a piece of text, or the address itself, a link to a web address (http or https), a mail
 address (mailto:) or a page of the application (starting with one slash, or with #). An address given without a
-scheme but with a domain gets https. Any other address (javascript:, data:, protocol-relative, with blanks or quotes, or
-carrying a journal link token) is refused: the text stays and the link does not. Links to outside addresses open in
+scheme but with a domain gets https. Any other address (javascript:, data:, protocol-relative, with blanks or quotes, a
+page address with a backslash, which a browser reads as protocol-relative, or carrying a journal link token) is refused: the text stays and the link does not. Links to outside addresses open in
 a new tab without passing the opener.
 <<<
 
@@ -55,7 +55,10 @@ recognised by its first bytes and not by its name; at most 2 MB; no SVG) is sent
 the server, which keeps it in the database for the active tenant and answers with the address it is served from. It is
 served, to the members of that tenant only, with its own type, with `nosniff` and a content security policy that allows
 nothing. A note shows only pictures served from there: a picture with any other address is dropped when the notes are
-cleaned. An empty, too big or unrecognised file, or a request without a file, is refused with a message and keeps
+cleaned. In ContractMgr2 the pictures are files of the data folder, `images/<id>.<ext>` with a lower-case id of at most
+40 letters, digits and hyphens and the extension png, jpg, gif or webp, and that is the only address a cleaned note
+keeps (a migrated note's addresses are rewritten to it); any other picture, an external one or a `data:` address
+included, is dropped. An empty, too big or unrecognised file, or a request without a file, is refused with a message and keeps
 nothing; the upload answers POST only and the picture GET only.
 <<<
 

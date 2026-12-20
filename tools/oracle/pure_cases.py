@@ -298,6 +298,49 @@ def richtext(R):
         case["args"][0] = {"$repeat": ["<p>", "x", n, "</p>"]}
         if "result" in case:
             case["result"] = {"$length": len(case["result"])}
+    # Hostile and malformed input, as an attacker or a broken editor would write it: what the original keeps of it
+    hostile = [
+        "<a href=javascript&colon;alert(1)>x</a>", "<a href='jav&#x0A;ascript:alert(1)'>x</a>", "<a href=\"&#106;avascript:alert(1)\">x</a>",
+        "<a href=\"https://x\" href=\"javascript:alert(1)\">dup</a>", "<a href=\"javascript:alert(1)\" href=\"https://x\">dup</a>",
+        "<a href=\"https://x/\"onmouseover=\"alert(1)\">q</a>", "<a href=\"https://x/\\\"onmouseover=alert(1)\">q</a>",
+        "<a href=\"https://a\tb\">t</a>", "<a href=\"vbscript:x\">v</a>", "<a href=\"HTTPS://X\">u</a>", "<a href=\"/\\evil\">b</a>",
+        "<a href=\"https://x\"><a href=\"https://y\">nested</a></a>", "<a href=\"#\" title=\"[[tender:1]]\">t</a>",
+        "<img src=\"/t/exemplo/contracts/images/12/\" onerror=\"alert(1)\" alt=\"\"><script>x</script>",
+        "<img src=\"/t/exemplo/contracts/images/12/\" alt=\"\" onload=alert(1)//\">", "<img alt='\" onerror=alert(1) x=\"' src='/t/a/contracts/images/1/'>",
+        "<img src='/t/a/contracts/images/1/' alt='<script>alert(1)</script>'>", "<img src='/t/a/contracts/images/1234567890/'>",
+        "<img src='/t/a/contracts/images/١٢/'>", "<img src='/t/a b/contracts/images/1/'>", "<img src='/t/a/contracts/images/1/\n'>",
+        "<img/src='/t/a/contracts/images/1/'>", "<IMG SRC='/t/a/contracts/images/1/'>", "<img src=/t/a/contracts/images/1/ alt=x y=z>",
+        "<scr<script>ipt>alert(1)</script>", "<script>alert(1)</script", "<script>a</script >b", "<script>a</script\n>b", "<script>a</scriptx>b</script>c",
+        "<SCRIPT>a</SCRIPT>b", "<script><!--</script>-->b", "<style>a</style x=\">\">b", "<xmp><b>x</b></xmp>after", "<noembed><b>x</b></noembed>y",
+        "<noframes><p>x</p></noframes>z", "<plaintext><b>x</b>", "<iframe srcdoc=\"<script>alert(1)</script>\"></iframe>t",
+        "<svg/onload=alert(1)>s", "<math><mtext><img src=x onerror=alert(1)></mtext></math>m", "<template><script>x</script></template>t",
+        "<!--><script>alert(1)</script>-->c", "<!---><p>a</p>", "<!-- a --!><p>b</p>", "<!-- a -- ><p>c</p> -->d", "<!--", "<!---", "<!-- x",
+        "<!DOCTYPE html><p>d</p>", "<!doctype", "<!x><p>e</p>", "<![CDATA[<script>x</script>]]><p>f</p>", "<?xml?><p>g</p>", "</ p>h", "</>i",
+        "</3>j", "</p x=\">\">k", "<p/>l", "<p / >m", "<p\n>n</p\n>", "<p\x00>o</p>", "<p\u00a0>p</p>", "<pİ>q</pİ>", "<ul><li>a</ul></li>b",
+        "<table><td>a<tr><td>b</table>", "<td colspan=' 2 '>x", "<td colspan=02>x", "<td colspan=99 rowspan=100>x", "<th colspan=1e1>y",
+        "<td colspan=\"2\" colspan=\"3\">z", "<h1 onclick=x>a</h1>", "<b><i>a</b></i>", "<div><div><p>x</div></div>", "<pre><b>x</pre></b>y",
+        "<code>&lt;script&gt;</code>", "&amp;lt;", "&ampx &amp &lt3 &LT; &eacute &eacutex &notit; &notin; &#65 &#x41 &#0; &#xD800; &#x110000; &#128;",
+        "&#1114112; &#99999999999999999999; &#x; &# &", "&nbsp&nbsp;", "a &b c", "&" + "a" * 40 + ";", "<p>&#13;&#10;</p>", "\r\n<p>\r</p>",
+        "<p>\u2028\u2029\ufeff</p>", "<p>" + "<b>" * 50 + "x", "<" * 10, ">" * 5 + "<p>" + "<" * 3, "<a href=\"https://x\">[[tender:1]]</a>",
+        "<p>[[tender:1|<b>x</b>]]</p>", "<p>[[tender:1|&lt;b&gt;]]</p>", "<a href=https://x?a=1&b=2&amp;c=3>q</a>", "<a href='https://x/&quot;onclick=&quot;'>q</a>",
+        "<a href='mailto:a@b.pt?subject=&lt;x&gt;'>m</a>", "<a href='#&#x22;x'>h</a>", "<a href=' #x '>h</a>", "<a href='/t/x/../../etc'>h</a>",
+        "<a href='https://x' rel=opener target=_self>r</a>", "<base href='https://evil/'><a href='/x'>b</a>", "<meta http-equiv=refresh content='0;url=x'>m",
+        "<link rel=stylesheet href=x>l", "<form action=x><button formaction=y>b</button></form>", "<input autofocus onfocus=alert(1)>",
+        "<details open ontoggle=alert(1)>d</details>", "<video><source onerror=alert(1)></video>v", "<marquee onstart=alert(1)>m</marquee>",
+        "<isindex action=javascript:alert(1)>", "<frameset><frame src=x></frameset>", "<object><param name=x value=y></object>o",
+    ]
+    for html in hostile:
+        r.call("clean", rt.clean, html)
+    # A seeded fuzz of fragments of markup, glued at random: the tokenizer's corners meet one another
+    rng = random.Random(77)
+    pieces = ["<p>", "</p>", "<b>", "</b>", "<a href='https://x'>", "<a href=\"javascript:x\">", "</a>", "<img src='/t/a/contracts/images/1/'>",
+              "<img src=x>", "<script>", "</script>", "<style>", "</style>", "<!--", "-->", "--!>", "<!", "<?", ">", "<", "</", "&", "&amp;", "&lt",
+              "&#60;", "&#x3c", "&eacute", "&notin;", "'", "\"", "=", " ", "\n", "\t", "/", "x", "é", "😀", "[[tender:1]]", "<li>", "<ul>", "</ul>",
+              "<td colspan=2>", "<table>", "</table>", "<xmp>", "</xmp>", "<textarea>", "</textarea>", "<svg>", "</svg>", "<br/>", "<hr>", "<pre>",
+              "</pre>", "<code>", "<h1>", "<div>", "</div>", "<P>", "<A HREF=#X>", "<![CDATA[", "]]>", "<!DOCTYPE x>", "onclick=", "<p x=", "<p\x00>"]
+    for _ in range(500):
+        html = "".join(rng.choice(pieces) for _ in range(rng.randint(1, 14)))
+        r.call("clean", rt.clean, html)
     for text in [None, "", "  ", "one line", "two\nlines", "para\n\npara", "a\r\nb\r\n\r\nc", "a\rb", "  x  \n\n\n  y  ", "<b>&</b>",
                  "1 < 2 > 0 \"q\" 'a'", "\n\n", "a\n \nb", "a\n\t\nb"]:
         r.call("from_plain", rt.from_plain, text)
@@ -374,6 +417,33 @@ def dashboard_rules(R):
     r.write("dashboard-rules.json")
 
 
+def entities_data():
+    """app/js/domain/entities-data.js: the named character references of HTML5 that Python's html.unescape reads
+    (html.entities.html5), for the port of the sanitiser (richtext.js)."""
+    import json
+    from html.entities import html5
+    from pathlib import Path
+
+    names = sorted(html5)
+    text = f"""// Generated by tools/oracle/oracle.py from Python's html.entities.html5: do not edit.
+// The named character references of HTML5 ("amp;" and the legacy "amp" alike), as Python's html.unescape reads them.
+// @relation(JRN-0002, scope=file)
+(function (root, factory) {{
+  var node = typeof module === 'object' && module.exports;
+  var api = factory();
+  if (node) module.exports = api;
+  else (root.CM = root.CM || {{}}).entitiesData = api;
+}})(typeof self !== 'undefined' ? self : globalThis, function () {{
+  'use strict';
+  return {json.dumps({n: html5[n] for n in names}, ensure_ascii=True, separators=(',', ':'))};
+}});
+"""
+    path = Path(__file__).resolve().parent.parent.parent / "app" / "js" / "domain" / "entities-data.js"
+    path.write_text(text, encoding="utf-8")
+    print(f"  {path.name}: {len(names)} names")
+
+
 def run(R):
+    entities_data()
     for fn in (workflow, replanning, forecast, tender_gantt, execution, money, journal, todo_sorting, list_sorting, richtext, dashboard_rules):
         fn(R)

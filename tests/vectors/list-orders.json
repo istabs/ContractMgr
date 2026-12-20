@@ -783,9 +783,206 @@
     "role": "",
     "legacy_path": "",
     "n_backlinks": 10
+   },
+   {
+    "id": 7,
+    "tenant_id": 2,
+    "ref": "p0",
+    "name": "ana",
+    "title_id": 6,
+    "organisation": "Éter",
+    "role": "gestor",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 8,
+    "tenant_id": 2,
+    "ref": "p1",
+    "name": "Óscar",
+    "title_id": null,
+    "organisation": "",
+    "role": "10",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 9,
+    "tenant_id": 2,
+    "ref": "Á2",
+    "name": "oscar",
+    "title_id": 10,
+    "organisation": "Éter",
+    "role": "Gestor",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 10,
+    "tenant_id": 2,
+    "ref": "p3",
+    "name": "",
+    "title_id": 5,
+    "organisation": "Éter",
+    "role": "Gestor",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 11,
+    "tenant_id": 2,
+    "ref": "p4",
+    "name": "Ana",
+    "title_id": null,
+    "organisation": "UMC",
+    "role": "10",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 12,
+    "tenant_id": 2,
+    "ref": "Á5",
+    "name": "oscar",
+    "title_id": 6,
+    "organisation": "Éter",
+    "role": "",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 13,
+    "tenant_id": 2,
+    "ref": "p6",
+    "name": "oscar",
+    "title_id": 4,
+    "organisation": "UMC",
+    "role": "",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 14,
+    "tenant_id": 2,
+    "ref": "P7",
+    "name": "ana",
+    "title_id": 8,
+    "organisation": "",
+    "role": "",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 15,
+    "tenant_id": 2,
+    "ref": "p8",
+    "name": "",
+    "title_id": null,
+    "organisation": "umc",
+    "role": "gestor",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 16,
+    "tenant_id": 2,
+    "ref": "z9",
+    "name": "Ana",
+    "title_id": 6,
+    "organisation": "",
+    "role": "gestor",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 17,
+    "tenant_id": 2,
+    "ref": "p10",
+    "name": "oscar",
+    "title_id": 8,
+    "organisation": "umc",
+    "role": "Gestor",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 18,
+    "tenant_id": 2,
+    "ref": "p11",
+    "name": "oscar",
+    "title_id": 5,
+    "organisation": "umc",
+    "role": "10",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 19,
+    "tenant_id": 2,
+    "ref": "Á12",
+    "name": "  ",
+    "title_id": 10,
+    "organisation": "",
+    "role": "10",
+    "legacy_path": "",
+    "n_backlinks": 0
+   },
+   {
+    "id": 20,
+    "tenant_id": 2,
+    "ref": "z13",
+    "name": "oscar",
+    "title_id": 5,
+    "organisation": "umc",
+    "role": "Gestor",
+    "legacy_path": "",
+    "n_backlinks": 0
    }
   ],
-  "titles": []
+  "titles": [
+   {
+    "id": 4,
+    "tenant_id": 2,
+    "name": "Diretor",
+    "n_people": 1
+   },
+   {
+    "id": 5,
+    "tenant_id": 2,
+    "name": "diretora",
+    "n_people": 3
+   },
+   {
+    "id": 6,
+    "tenant_id": 2,
+    "name": "Água",
+    "n_people": 3
+   },
+   {
+    "id": 7,
+    "tenant_id": 2,
+    "name": "agua 2",
+    "n_people": 0
+   },
+   {
+    "id": 8,
+    "tenant_id": 2,
+    "name": "10",
+    "n_people": 2
+   },
+   {
+    "id": 9,
+    "tenant_id": 2,
+    "name": "9",
+    "n_people": 0
+   },
+   {
+    "id": 10,
+    "tenant_id": 2,
+    "name": "Zé",
+    "n_people": 2
+   }
+  ]
  },
  "cases": {
   "contracts": [
@@ -836,26 +1033,26 @@
    {"args":["-contracts"],"result":[5,9,10,8,6,4,7]}
   ],
   "persons": [
-   {"args":[""],"result":[6,4,5]},
-   {"args":["ref"],"result":[6,4,5]},
-   {"args":["-ref"],"result":[5,4,6]},
-   {"args":["name"],"result":[6,4,5]},
-   {"args":["-name"],"result":[6,4,5]},
-   {"args":["title"],"result":[6,4,5]},
-   {"args":["-title"],"result":[6,4,5]},
-   {"args":["organisation"],"result":[6,4,5]},
-   {"args":["-organisation"],"result":[6,4,5]},
-   {"args":["role"],"result":[6,4,5]},
-   {"args":["-role"],"result":[6,4,5]},
-   {"args":["backlinks"],"result":[4,5,6]},
-   {"args":["-backlinks"],"result":[6,5,4]}
+   {"args":[""],"result":[19,9,12,6,4,5,7,8,17,18,10,11,13,14,15,20,16]},
+   {"args":["ref"],"result":[19,9,12,6,4,5,7,8,17,18,10,11,13,14,15,20,16]},
+   {"args":["-ref"],"result":[16,20,15,14,13,11,10,18,17,8,7,5,4,6,12,9,19]},
+   {"args":["name"],"result":[19,7,11,14,16,9,12,17,18,13,20,8,6,4,5,10,15]},
+   {"args":["-name"],"result":[8,9,12,17,18,13,20,7,11,14,16,19,6,4,5,10,15]},
+   {"args":["title"],"result":[17,14,12,7,16,13,18,10,20,19,9,6,4,5,8,11,15]},
+   {"args":["-title"],"result":[19,9,18,10,20,13,12,7,16,17,14,6,4,5,8,11,15]},
+   {"args":["organisation"],"result":[9,12,7,10,17,18,11,13,15,20,19,6,4,5,8,14,16]},
+   {"args":["-organisation"],"result":[17,18,11,13,15,20,9,12,7,10,19,6,4,5,8,14,16]},
+   {"args":["role"],"result":[19,8,18,11,9,7,17,10,15,20,16,12,6,4,5,13,14]},
+   {"args":["-role"],"result":[9,7,17,10,15,20,16,19,8,18,11,12,6,4,5,13,14]},
+   {"args":["backlinks"],"result":[19,9,12,7,8,17,18,10,11,13,14,15,20,16,4,5,6]},
+   {"args":["-backlinks"],"result":[6,5,4,19,9,12,7,8,17,18,10,11,13,14,15,20,16]}
   ],
   "titles": [
-   {"args":[""],"result":[]},
-   {"args":["name"],"result":[]},
-   {"args":["-name"],"result":[]},
-   {"args":["people"],"result":[]},
-   {"args":["-people"],"result":[]}
+   {"args":[""],"result":[8,9,6,7,4,5,10]},
+   {"args":["name"],"result":[8,9,6,7,4,5,10]},
+   {"args":["-name"],"result":[10,5,4,7,6,9,8]},
+   {"args":["people"],"result":[9,7,4,8,10,6,5]},
+   {"args":["-people"],"result":[6,5,8,10,4,9,7]}
   ]
  }
 }
