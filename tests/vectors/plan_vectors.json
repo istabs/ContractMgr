@@ -1,0 +1,582 @@
+[
+ {
+  "name": "push later: the bars after keep their length",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 1,
+  "new_end": "2026-01-26",
+  "expect": [
+   "2026-01-11",
+   "2026-01-26",
+   "2026-02-15",
+   "2026-03-17"
+  ]
+ },
+ {
+  "name": "push earlier (shorten)",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 1,
+  "new_end": "2026-01-16",
+  "expect": [
+   "2026-01-11",
+   "2026-01-16",
+   "2026-02-05",
+   "2026-03-07"
+  ]
+ },
+ {
+  "name": "push the last bar",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 3,
+  "new_end": "2026-03-20",
+  "expect": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-20"
+  ]
+ },
+ {
+  "name": "push the first bar, from Go",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 0,
+  "new_end": "2026-01-04",
+  "expect": [
+   "2026-01-04",
+   "2026-01-14",
+   "2026-02-03",
+   "2026-03-05"
+  ]
+ },
+ {
+  "name": "push to the same end changes nothing",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 1,
+  "new_end": "2026-01-21",
+  "expect": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ]
+ },
+ {
+  "name": "push to a one-day bar is allowed",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 1,
+  "new_end": "2026-01-12",
+  "expect": [
+   "2026-01-11",
+   "2026-01-12",
+   "2026-02-01",
+   "2026-03-03"
+  ]
+ },
+ {
+  "name": "push to the start is refused (zero days)",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 1,
+  "new_end": "2026-01-11",
+  "error": true
+ },
+ {
+  "name": "push before the start is refused",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 1,
+  "new_end": "2026-01-05",
+  "error": true
+ },
+ {
+  "name": "push across the end of February",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 2,
+  "new_end": "2026-03-01",
+  "expect": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-03-01",
+   "2026-03-31"
+  ]
+ },
+ {
+  "name": "push skips a phase without a date",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   null,
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 1,
+  "new_end": "2026-01-26",
+  "expect": [
+   "2026-01-11",
+   "2026-01-26",
+   null,
+   "2026-03-17"
+  ]
+ },
+ {
+  "name": "push a bar that follows an undated phase is refused",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   null,
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 3,
+  "new_end": "2026-03-20",
+  "error": true
+ },
+ {
+  "name": "push a bar when a later phase is done is refused",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   "2026-03-01"
+  ],
+  "op": "push",
+  "i": 2,
+  "new_end": "2026-02-20",
+  "error": true
+ },
+ {
+  "name": "push without a Go date is refused",
+  "go": null,
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 1,
+  "new_end": "2026-01-26",
+  "error": true
+ },
+ {
+  "name": "push a phase that does not exist",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 9,
+  "new_end": "2026-01-26",
+  "error": true
+ },
+ {
+  "name": "squeeze: stretch from the second bar",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 1,
+  "new_end": "2026-04-01",
+  "expect": [
+   "2026-01-11",
+   "2026-01-24",
+   "2026-02-20",
+   "2026-04-01"
+  ]
+ },
+ {
+  "name": "squeeze: shrink from the second bar",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 1,
+  "new_end": "2026-02-20",
+  "expect": [
+   "2026-01-11",
+   "2026-01-18",
+   "2026-01-31",
+   "2026-02-20"
+  ]
+ },
+ {
+  "name": "squeeze to the same end changes nothing",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 1,
+  "new_end": "2026-03-12",
+  "expect": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ]
+ },
+ {
+  "name": "squeeze the last bar alone is a push",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 3,
+  "new_end": "2026-03-20",
+  "expect": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-20"
+  ]
+ },
+ {
+  "name": "squeeze to one day per bar (the least that fits)",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 0,
+  "new_end": "2026-01-05",
+  "expect": [
+   "2026-01-02",
+   "2026-01-03",
+   "2026-01-04",
+   "2026-01-05"
+  ]
+ },
+ {
+  "name": "squeeze to less than a day per bar is refused",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 0,
+  "new_end": "2026-01-04",
+  "error": true
+ },
+ {
+  "name": "squeeze with an undated phase in the range",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   null,
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 1,
+  "new_end": "2026-04-01",
+  "expect": [
+   "2026-01-11",
+   "2026-01-24",
+   null,
+   "2026-04-01"
+  ]
+ },
+ {
+  "name": "squeeze from a bar before a done phase is refused",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   "2026-03-01"
+  ],
+  "op": "squeeze",
+  "i": 1,
+  "new_end": "2026-04-01",
+  "error": true
+ },
+ {
+  "name": "squeeze with dates out of order is refused",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-02-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 1,
+  "new_end": "2026-04-01",
+  "error": true
+ },
+ {
+  "name": "push a bar when only an earlier phase is done is allowed",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-10",
+   "2026-03-12"
+  ],
+  "reals": [
+   null,
+   "2026-01-20",
+   null,
+   null
+  ],
+  "op": "push",
+  "i": 2,
+  "new_end": "2026-02-20",
+  "expect": [
+   "2026-01-11",
+   "2026-01-21",
+   "2026-02-20",
+   "2026-03-22"
+  ]
+ },
+ {
+  "name": "squeeze: bars that would collide keep one day apart",
+  "go": "2026-01-01",
+  "dues": [
+   "2026-01-02",
+   "2026-01-03",
+   "2026-01-04",
+   "2026-03-01"
+  ],
+  "reals": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "op": "squeeze",
+  "i": 0,
+  "new_end": "2026-01-20",
+  "expect": [
+   "2026-01-02",
+   "2026-01-03",
+   "2026-01-04",
+   "2026-01-20"
+  ]
+ }
+]

@@ -1,0 +1,69 @@
+## ContractMgr2
+
+Public-procurement contract management without a server or a database.
+
+---
+
+## Why
+
+Same functions as ContractMgr, with nothing to host: a page and a folder of text files.
+
+---
+
+## Where the data live
+
+In a folder you choose, one TOML file per contract and per tender. It can be synchronised or versioned.
+
+---
+
+## What stays
+
+Scopes, contracts, tenders, journals, todos, the dashboard and the seven reports, with the same look.
+
+---
+
+## What changes: browsers
+
+Editing needs Chrome or Edge; Safari, Firefox and iOS read only.
+
+---
+
+## What changes: access
+
+No sign-in. Roles decide what is shown; they do not protect the folder.
+
+---
+
+## What changes: working together
+
+Through a synchronised folder; a save asks before overwriting another person's change.
+
+---
+
+## Moving the data
+
+One export of the database, converted and checked (milestone M2).
+
+---
+
+## How sameness is checked
+
+Vectors and report outputs produced by the original code, page pictures side by side, the acceptance suite.
+
+---
+
+## Status
+
+Milestone M0: skeleton, reused code and the folder proof.
+
+---
+
+## Next
+
+M1 fixes the data format, followed by a review of it before real data depend on it.
+
+---
+
+## Decisions to confirm before M1
+
+The choices D1 to D9 of the plan, above all D2: is losing editing in Safari and on phones acceptable?

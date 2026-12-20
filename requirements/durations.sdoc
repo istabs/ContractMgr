@@ -1,0 +1,42 @@
+[DOCUMENT]
+TITLE: Duration by procedure type
+
+[REQUIREMENT]
+UID: DUR-0001
+TITLE: Duration by procedure type
+STATEMENT: >>>
+The system shall show every member of a tenant, read-only, the Duration by
+procedure type: for the procedure type chosen, the days each state of the workflow
+(Start, Modelação, ISMN, Preparação, Tramitação, Contrato, TdC and Entrega) is
+estimated to take against the average verified in the tenders of that type. A
+button for each type, with its number of tenders, chooses the type (by default the
+first with tenders; an unknown type in the address falls back to it). Cancelled
+and lost tenders are not counted, archived ones are. Only the data of the tenant is
+used.
+<<<
+
+[REQUIREMENT]
+UID: DUR-0002
+TITLE: Estimated, verified and deviation
+STATEMENT: >>>
+The estimate of a state is the offset of its phase minus the offset of the previous
+phase in the procedure type (the Go phase counts as 0 when it has none); it is empty
+when either is missing. The verified duration is the average, over the tenders of
+the type, of the real date of the phase of the state minus the real date of the
+previous phase; only intervals with both dates and not negative are counted, and
+the number counted is shown. The deviation is verified minus estimated, shown with
+its sign and empty when either is missing. A summary shall compare the days of the
+type (Go to ISMN, ISMN to done, total) and its months with the sum of the verified
+averages of the states they cover.
+<<<
+
+[REQUIREMENT]
+UID: DUR-0003
+TITLE: Bars and button on the dashboard
+STATEMENT: >>>
+The report shall draw, on the same scale, a bar for the aggregate estimate (Go to
+ISMN and ISMN to done, when the type has them), one for the detailed estimate and
+one for the current records, each with a segment per state in proportion to its days.
+The dashboard shall offer, after the button "Fulfilment Plan", a small button
+"Duration by procedure type" that opens the report.
+<<<

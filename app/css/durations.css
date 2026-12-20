@@ -1,0 +1,19 @@
+/* Duration by procedure type (DUR-0001...): the vault's ccp-durations on the app's own colours. */
+.cd-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.cd-button { padding: .2em .7em; border: 1px solid var(--line); border-radius: 6px; color: var(--fg); text-decoration: none; }
+.cd-button:hover, .cd-button:focus-visible { border-color: var(--accent); }
+.cd-button.cd-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cd-title { font-weight: 600; margin: 4px 0 10px; }
+.cd-bar-row { display: grid; grid-template-columns: 11em 1fr; align-items: center; gap: 8px; margin: 6px 0; }
+.cd-holder { display: flex; align-items: center; }
+.cd-bar { display: flex; height: 28px; }
+.cd-seg { height: 100%; box-sizing: border-box; border-right: 1px solid var(--bg); color: #fff; font-size: .75em; line-height: 28px; text-align: center; overflow: hidden; white-space: nowrap; }
+.cd-total { color: var(--muted); font-size: .85em; margin: 0 0 8px 8px; white-space: nowrap; }
+.cd-holder .cd-total { margin-bottom: 0; }
+.cd-title + .cd-total { margin-left: 0; white-space: normal; }
+.cd-table { width: 100%; margin-top: 14px; border-collapse: collapse; }
+.cd-table th, .cd-table td { padding: 3px 8px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.cd-table th:first-child, .cd-table td:first-child { text-align: left; }
+.cd-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.cd-over { color: #d1403f; font-weight: 600; }
+.cd-under { color: #2a9d4a; }

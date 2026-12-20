@@ -1,0 +1,64 @@
+// @relation(SEC-0001, scope=file)
+// @relation(SEC-0003, scope=file)
+// @relation(STO-0002, scope=file)
+// @relation(STO-0010, scope=file)
+// @relation(UI-0015, scope=file)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const html = read('index.html');
+const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+const refs = [...html.matchAll(/<(?:script|link|img)\b[^>]*?(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
+const cached = [...read('sw.js').split('var FILES = [')[1].split('];')[0].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+
+test('the version is SemVer and equals package.json', () => {
+  const version = require('../app/js/version.js');
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  assert.equal(version, require('../package.json').version);
+});
+
+test('bump raises one part and refuses anything else', () => {
+  const { next } = require('../tools/bump.js');
+  assert.equal(next('1.2.3', 'patch'), '1.2.4');
+  assert.equal(next('1.2.3', 'minor'), '1.3.0');
+  assert.equal(next('1.2.3', 'major'), '2.0.0');
+  assert.equal(next('1.2.3', '4.0.0'), '4.0.0');
+  for (const arg of [undefined, '', 'big', '1.2']) assert.equal(next('1.2.3', arg), null);
+});
+
+test('the policy allows no inline script and no eval', () => {
+  assert.match(csp, /default-src 'none'/);
+  assert.doesNotMatch(/script-src ([^;]+)/.exec(csp)[1], /unsafe|http|\*|data:|blob:/);
+  assert.ok(scripts.length > 0);
+  for (const [, attrs, body] of scripts) { assert.match(attrs, /\bsrc=/); assert.equal(body.trim(), ''); }
+  assert.doesNotMatch(html, /<[^>]+\son\w+=/);
+});
+
+test('only classic scripts, all local and present', () => {
+  assert.doesNotMatch(html, /type="module"/);
+  for (const ref of refs) {
+    assert.doesNotMatch(ref, /^(https?:)?\/\/|^\//, ref);
+    assert.ok(fs.existsSync(path.join(ROOT, ref)), ref);
+  }
+});
+
+test('the service worker keeps every file of the page and only files that exist', () => {
+  for (const ref of refs.filter((r) => r !== './')) assert.ok(cached.includes(ref), ref + ' is not in sw.js');
+  for (const file of cached) assert.ok(fs.existsSync(path.join(ROOT, file)), file);
+});
+
+test('the manifest names icons that exist, one of them maskable', () => {
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.display, 'standalone');
+  for (const icon of manifest.icons) assert.ok(cached.includes(icon.src), icon.src);
+  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'));
+});
+
+test('vendored libraries come with their licence', () => {
+  for (const lib of fs.readdirSync(path.join(ROOT, 'vendor'))) assert.ok(fs.existsSync(path.join(ROOT, 'vendor', lib, 'LICENSE')), lib);
+});

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UAT checklist</title>
+<style>
+  :root { --bg:#fff; --fg:#1d2330; --muted:#6b7385; --line:#e3e6ee; --pass:#1b7f3b; --fail:#b3261e; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171f; --fg:#e6e9f2; --muted:#98a1b6; --line:#2a3040; --pass:#5fd081; --fail:#ff8a80; } }
+  body { margin: 0 auto; max-width: 52rem; padding: 1rem; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; }
+  h2 { margin-top: 2rem; }
+  .test { border-top: 1px solid var(--line); padding: .6rem 0; }
+  .test .id { color: var(--muted); font-size: .8em; }
+  .test ol { margin: .3rem 0 .3rem 1.2rem; padding: 0; }
+  .expected { color: var(--muted); }
+  label { margin-right: 1rem; }
+  .pass { color: var(--pass); } .fail { color: var(--fail); }
+  #summary { position: sticky; top: 0; background: var(--bg); padding: .5rem 0; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<h1 id="title">UAT checklist</h1>
+<div id="summary"></div>
+<div id="suite"></div>
+<p><button id="reset">Reset results</button></p>
+
+<script src="uat-web-data.js"></script>
+<script>
+  const data = window.UAT_DATA;
+  const KEY = "uat2:" + data.interface;
+  let results = {};
+  try { results = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { /* private mode: keep in memory */ }
+
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(results)); } catch (e) {} };
+  // Five ids of ContractMgr name two tests each. Ids are never renamed, so the second one keeps its result apart.
+  const seen = {};
+  data.sections.flatMap(s => s.tests).forEach(t => { seen[t.id] = (seen[t.id] || 0) + 1; t.key = seen[t.id] > 1 ? t.id + "#" + seen[t.id] : t.id; });
+  const el = (tag, attrs = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), attrs);
+    kids.forEach(k => node.append(k));
+    return node;
+  };
+
+  function summary() {
+    const all = data.sections.flatMap(s => s.tests).filter(t => !t.withdrawn);
+    const count = v => all.filter(t => results[t.key] === v).length;
+    document.getElementById("summary").replaceChildren(
+      el("span", { className: "pass" }, `pass ${count("pass")}`), " · ",
+      el("span", { className: "fail" }, `fail ${count("fail")}`), " · ",
+      `not run ${all.length - count("pass") - count("fail")} of ${all.length}`);
+  }
+
+  document.title = data.title + " · UAT";
+  document.getElementById("title").textContent = data.title + " · UAT";
+  const suite = document.getElementById("suite");
+  for (const section of data.sections) {
+    suite.append(el("h2", {}, section.title));
+    for (const t of section.tests) {
+      if (t.withdrawn) {
+        suite.append(el("div", { className: "test" }, el("div", {}, el("s", {}, t.title), " ", el("span", { className: "id" }, t.id)), el("div", {}, "Withdrawn: " + t.withdrawn)));
+        continue;
+      }
+      const radios = ["pass", "fail"].map(v => {
+        const input = el("input", { type: "radio", name: t.key, value: v, checked: results[t.key] === v });
+        input.addEventListener("change", () => { results[t.key] = v; save(); summary(); });
+        return el("label", { className: v }, input, " " + v);
+      });
+      suite.append(el("div", { className: "test" },
+        el("div", {}, el("strong", {}, t.title), " ", el("span", { className: "id" }, t.id)),
+        el("ol", {}, ...t.steps.map(s => el("li", {}, s))),
+        el("div", { className: "expected" }, "Expected: " + t.expected),
+        el("div", {}, ...radios)));
+    }
+  }
+  document.getElementById("reset").addEventListener("click", () => { results = {}; save(); location.reload(); });
+  summary();
+</script>
+</body>
+</html>

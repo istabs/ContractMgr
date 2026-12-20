@@ -1,0 +1,15 @@
+/* The procurement workflow diagram (WFL-0001...): the vault's funnel on the app's colours. */
+.wf { display: block; margin: 1rem auto; width: 100%; height: auto; }
+.wf-group { fill: color-mix(in srgb, var(--fg) 5%, var(--bg)); stroke: var(--line); stroke-width: 1.5; }
+.wf-group-name { text-anchor: middle; fill: var(--muted); font-size: 13px; font-weight: 600; }
+.wf-edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.wf-head { fill: var(--muted); }
+.wf-edge.wf-dashed { stroke-dasharray: 5 4; stroke: color-mix(in srgb, var(--muted) 65%, var(--bg)); }
+.wf-head.wf-dashed { fill: color-mix(in srgb, var(--muted) 65%, var(--bg)); }
+.wf-node rect { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+.wf-node:hover rect, .wf-node:focus rect { fill: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+.wf-label { text-anchor: middle; dominant-baseline: central; fill: var(--fg); font-size: 14px; }
+.wf-badge circle { fill: #777; stroke: #fff; stroke-width: 1; opacity: .55; }
+.wf-badge text { text-anchor: middle; dominant-baseline: central; fill: #fff; font-size: 8px; pointer-events: none; }
+.wf-badge.wf-on circle { fill: #5b6ee1; stroke-width: 2; opacity: 1; }
+.wf-badge.wf-on text { font-size: 10px; font-weight: 700; }

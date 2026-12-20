@@ -1,0 +1,234 @@
+[DOCUMENT]
+TITLE: User interface
+
+[REQUIREMENT]
+UID: UI-0001
+TITLE: Dates shown as YYYY-MM-DD
+STATEMENT: >>>
+The system shall show every date to a person as YYYY-MM-DD, and every date with
+a time of day as YYYY-MM-DD HH:MM, whatever the language of the interface, with
+the month and the day always written with two digits.
+<<<
+
+[REQUIREMENT]
+UID: UI-0002
+STATUS: Withdrawn
+TITLE: (Withdrawn) Changed static files are never served from a stale cache in development
+STATEMENT: >>>
+Withdrawn in ContractMgr2: there are no static file versions; the service worker asks the network first
+(UI-0015).
+Kept for history:
+
+In development mode the system shall give the address of every static file
+(stylesheets, scripts) a version derived from the modification time of the file,
+so that a browser fetches a file again as soon as it has changed, without a
+forced refresh by the person.
+<<<
+
+[REQUIREMENT]
+UID: UI-0003
+TITLE: Confirmation messages as self-dismissing toasts
+STATEMENT: >>>
+The system shall show a message that confirms what the person has just done, or
+informs them, as a toast: a small notice over the page that disappears by itself
+after a few seconds, the longer the longer the message, that stays while the
+pointer is over it or it has the keyboard focus, and that can be dismissed with a
+click. A message that reports a refusal or an error shall not disappear by
+itself, because it has to be read and understood; it shall stay in the page until
+the next action. Where scripts do not run, every message shall remain in the page.
+<<<
+
+[REQUIREMENT]
+UID: UI-0004
+STATUS: Withdrawn
+TITLE: (Withdrawn) Administration site identified as ContractMgr's
+STATEMENT: >>>
+Withdrawn in ContractMgr2: there is no administration site (decision D5 of the plan).
+Kept for history:
+
+The administration site shall identify itself as the administration of
+ContractMgr, in its page titles and in its header, and not as Django's, and its
+link back to the application shall say "Voltar à aplicação" and lead to the
+application's home page. The rest of the header (the signed-in person, the link
+to change the password where the person has one, signing out and the choice of
+theme) shall keep working as before.
+<<<
+
+[REQUIREMENT]
+UID: UI-0005
+TITLE: Open a detail as a page or in a side panel
+STATEMENT: >>>
+The lists of contracts and of tenders, the contract Gantt (whose bars and
+links open a contract or a tender) and the budget (whose contract numbers open a contract), shall offer a switch with which the person
+chooses how the detail of an item opens: replacing the list with the item's page
+(the default), or in a panel at the right of the list, which stays in view while
+the item is read and has a way to close it and a link to open the item as a page.
+The choice shall be remembered by the browser. Opening with a modifier key or the
+middle button shall keep the browser's behaviour, and where scripts do not run, or
+the window is narrow, the item shall open as a page. The panel shall show exactly
+what the page shows, with the same permissions. In both lists the link that opens
+the detail is the identifier of the item (the number of a contract, the reference of
+a tender), never its name.
+<<<
+
+[REQUIREMENT]
+UID: UI-0006
+TITLE: Collapse and expand markers that are easy to see
+STATEMENT: >>>
+The marker that shows a collapsible section of a contract or a tender (Journal,
+Dates) as closed or open shall come right after the section's title and before
+whatever else is on the title line (such as the number of entries or a button), and be a slim chevron, pointing right when closed and
+down when open, flat (no shading or depth), turning visibly between the two positions
+(unless the person has asked for less motion), in the accent colour, vertically centred on the
+text of the heading, easy to see and to hit, and not a text glyph.
+<<<
+
+[REQUIREMENT]
+UID: UI-0007
+TITLE: The row under the cursor is highlighted
+STATEMENT: >>>
+In the tables of the application (lists of contracts, tenders, suppliers, people,
+and the like) the row under the mouse cursor shall be highlighted with a light tint
+of the accent colour, in the light and the dark theme, so that the eye can follow a
+row across the columns. A row that is selected (open in the side panel) keeps its
+selection colour.
+<<<
+
+[REQUIREMENT]
+UID: UI-0008
+TITLE: Sort arrows that are easy to see and to click
+STATEMENT: >>>
+The ascending and descending arrows beside the sortable column headers shall be
+large enough to read and to hit with the mouse: a click target of at least 1.5rem
+wide and 0.9rem high each, with a visible background when the pointer is over one.
+<<<
+
+[REQUIREMENT]
+UID: UI-0009
+TITLE: The leftmost cell of a row opens the record
+STATEMENT: >>>
+In the tables of the application whose rows are records the person can open or
+edit, a click anywhere in the leftmost cell of a row (not only on its text) shall
+open that record: the page or side panel of a contract or a tender (UI-0005), the
+Edit page of a supplier, a key person, a title or a procedure type. The cell shall show it
+(pointer cursor, underlined text under the pointer). Where the person cannot edit
+(viewers) the cell is plain text. Clicks with a modifier key or a button other
+than the first, on the link itself, or that end a text selection keep the
+browser's behaviour.
+<<<
+
+[REQUIREMENT]
+UID: UI-0010
+TITLE: Delete from the edit form
+STATEMENT: >>>
+The edit form of an existing record (contract, tender, supplier, key person,
+procedure type, journal entry) shall show, beside Save, a Delete button for
+tenant administrators, which asks for confirmation before anything is sent and
+then deletes the record under the same rules as the Delete in the list or page
+(a record that is in use is refused with the reason). Editors do not see the
+button; the form for a new record does not have it. Delete is a form of its own,
+tied to the button, not nested in the edit form.
+<<<
+
+[REQUIREMENT]
+UID: UI-0011
+TITLE: No row buttons in the People table
+STATEMENT: >>>
+The People table shall have no Edit link and no Delete button in its rows, and no
+column for them, for any role. A person is opened from the reference in the first
+cell (UI-0009) and deleted from the Delete button of that Edit page (UI-0010),
+under the same rules as before. The Suppliers table keeps its Edit and Delete.
+<<<
+
+[REQUIREMENT]
+UID: UI-0012
+TITLE: Titles, Scopes, Suppliers and People are reached from a Settings page, not from the menu
+STATEMENT: >>>
+The menu shall not list Titles, Scopes, Suppliers or People. It shall end with a
+Settings entry, shown to every member of the tenant whatever the role, which opens a
+Settings page at /t/<slug>/settings/ with links to the Scopes, Suppliers, People and
+Titles pages. Those pages keep their rules and addresses; only the way to reach them changes. The Titles page keeps its
+rules (CTR-0027); only the way to reach it changes. The Settings page of another
+tenant is never reachable, and a person who is not signed in is sent to log in.
+<<<
+
+[REQUIREMENT]
+UID: UI-0013
+TITLE: Day, night or system theme, chosen by the person
+STATEMENT: >>>
+The system shall let a person choose, with a selector in the header of every page,
+between a light theme, a dark theme and the system theme, which follows the
+light/dark setting of the operating system and is the default. The choice shall be
+kept in the browser and applied before the page is painted, so that a page never
+shows in the wrong theme first; where the browser cannot keep it, or the kept value
+is not one of the three, the system theme applies. Every colour of the application
+shall follow the chosen theme, not only the system setting.
+<<<
+
+[REQUIREMENT]
+UID: UI-0014
+TITLE: Return to the exact view one came from
+STATEMENT: >>>
+When a link leads from a page to another page of the application (not to a side panel, a
+new tab, another site, nor to the same page with another sort, filter or page number), the
+system shall remember in the browser, for that tab, the address of the page left, with its
+filters, sort and page number, and the vertical scroll position. The "‹" links back of the
+detail and edit pages shall be labelled "‹ Back" and lead to the latest remembered view of
+another page, whichever it was, and on arrival that view shall be scrolled to where it was
+left, including the scroll position of a scrolling box inside the page that opts in
+(the chart of the Contracts Gantt). When the page was left with an item open in the side panel
+(a list, the Contracts Gantt or the Budget), coming back to that view shall open the same item in the
+panel again. The pages that edit a journal line or a change of state, of a contract or of a tender,
+shall say "‹ Back" too, and saving, deleting or refusing nothing from them shall lead to the same
+remembered view, also when they were opened from a link inside the side panel; the browser sends
+that view's address with the form, and the server shall follow it only when it is a path of this
+application, otherwise it goes to the contract or the tender as before. A link that names its page ("‹ <title>", "‹ Tenders" on the procedure types) leads
+only to the latest remembered view of that page. Without a remembered view, or in a browser
+that cannot keep the data, a link stays on its own address. Remembered addresses must be
+paths of this application.
+<<<
+
+[REQUIREMENT]
+UID: UI-0015
+TITLE: Installable as an app, with its own icon
+STATEMENT: >>>
+The system shall be installable as an app on a computer or a phone ("Add to Home
+Screen", "Install"): it shall publish a web app manifest (name, relative start
+address and scope, standalone display, theme colours and icons of 192 and 512
+pixels, one of them maskable) and, when served over HTTP or HTTPS, a service
+worker; every page shall link the manifest, a favicon (SVG and 32-pixel PNG), an
+Apple touch icon and a theme colour. The service worker shall ask the network
+first and keep only the application's own files, never anything of the data
+folder, so that the application opens when the network is down.
+<<<
+
+[REQUIREMENT]
+UID: UI-0016
+TITLE: Archive, Restore and Replan act in place
+STATEMENT: >>>
+The Archive/Restore button of a contract or tender and the Replan due dates button of a tender shall not navigate: the page or side
+panel that shows the item stays where it is and its detail is replaced by the updated one
+(button, state, journal and a confirmation toast). When the item is shown in the side panel
+of the Contracts Gantt, the chart shall be redrawn with the change (archived items appear or
+disappear according to its Archive toggle), keeping its folds, filters and scroll. Without
+JavaScript the button works as before and returns to the item.
+<<<
+
+[REQUIREMENT]
+UID: UI-0017
+TITLE: The menubar is always visible
+STATEMENT: >>>
+The menubar at the top of every page shall stay fixed at the top of the window while the
+page scrolls, above the content. What sticks below it (the side panel and the buttons of
+the Contracts Gantt) shall start under it, also when the menubar wraps on a narrow window.
+<<<
+
+[REQUIREMENT]
+UID: UI-0018
+TITLE: The Gantt buttons stay in place when the side panel is open
+STATEMENT: >>>
+Opening a contract or tender in the side panel of the Contracts Gantt shall not move the
+Gantt buttons (Scope, Archive, No dates, From / To, Reset, Search, ...) down over the
+time axis of the chart, in any browser including Safari. The page area that holds the chart
+shall not be a scrolling container, because the chart scrolls by itself.
+<<<

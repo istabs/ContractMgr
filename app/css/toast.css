@@ -1,0 +1,38 @@
+/* Toasts (UI-0003). The text and the background are always chosen as a pair, per theme, and never taken
+   from the page's own colours: on the admin's dark theme the page text is light, and light text on a light
+   background was unreadable. Each pair has a contrast of at least 4.5:1 (checked by a test). */
+.toast {
+  --toast-bg: #e7f5ec;     --toast-fg: #14301f;     --toast-border: #9fcfb0;   /* confirmation, light */
+}
+.toast.info {
+  --toast-bg: #eaf1fb;     --toast-fg: #1b2a44;     --toast-border: #a9c1e4;   /* information, light */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .toast {
+    --toast-bg: #17402a;   --toast-fg: #e6f6ec;     --toast-border: #2f6b48;   /* confirmation, dark */
+  }
+  :root:not([data-theme="light"]) .toast.info {
+    --toast-bg: #1d2f4d;   --toast-fg: #e6eefb;     --toast-border: #3b5a8c;   /* information, dark */
+  }
+}
+:root[data-theme="dark"] .toast {
+  --toast-bg: #17402a;     --toast-fg: #e6f6ec;     --toast-border: #2f6b48;   /* confirmation, dark chosen in the admin */
+}
+:root[data-theme="dark"] .toast.info {
+  --toast-bg: #1d2f4d;     --toast-fg: #e6eefb;     --toast-border: #3b5a8c;   /* information, dark chosen in the admin */
+}
+
+#toast-stack { position: fixed; top: 1rem; right: 1rem; z-index: 10000; display: flex; flex-direction: column;
+  gap: .5rem; max-width: min(26rem, calc(100vw - 2rem)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: .75rem; padding: .6rem .8rem;
+  border-radius: 6px; font-size: .9rem; line-height: 1.35; cursor: pointer;
+  color: var(--toast-fg); background: var(--toast-bg); border: 1px solid var(--toast-border);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 22%);
+  animation: toast-in .2s ease-out; transition: opacity .3s ease, transform .3s ease; }
+.toast.leaving { opacity: 0; transform: translateY(-6px); }
+.toast span { color: inherit; }
+.toast-close { flex: none; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; padding: 0 .1rem;
+  opacity: .7; cursor: pointer; }
+.toast-close:hover, .toast-close:focus-visible { opacity: 1; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; transition: none; } }

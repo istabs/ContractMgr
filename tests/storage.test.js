@@ -1,0 +1,78 @@
+// @relation(STO-0001, scope=file)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { MemoryStorage, FolderStorage, canPick } = require('../app/js/storage.js');
+const { roundTrip, FILE } = require('../app/js/proof.js');
+
+// smol-toml is a browser build that declares `var TOML`
+const TOML = new Function(require('node:fs').readFileSync(__dirname + '/../vendor/smol-toml/smol-toml.js', 'utf8') + '\nreturn TOML;')();
+
+const notFound = () => Object.assign(new Error('no'), { name: 'NotFoundError' });
+// A minimal FileSystemDirectoryHandle over objects
+function directory(name, children = new Map()) {
+  return {
+    name, kind: 'directory', children,
+    async getDirectoryHandle(n, o) {
+      if (!children.has(n)) { if (!o || !o.create) throw notFound(); children.set(n, directory(n)); }
+      return children.get(n);
+    },
+    async getFileHandle(n, o) {
+      if (!children.has(n)) {
+        if (!o || !o.create) throw notFound();
+        const file = { kind: 'file', text: '' };
+        file.getFile = async () => ({ lastModified: 1, text: async () => file.text });
+        file.createWritable = async () => ({ write: async (t) => { file.text = t; }, close: async () => {} });
+        children.set(n, file);
+      }
+      return children.get(n);
+    },
+    async removeEntry(n) { if (!children.delete(n)) throw notFound(); },
+    async *entries() { yield* children.entries(); },
+  };
+}
+
+for (const [label, make] of [['memory', () => new MemoryStorage()], ['folder', () => new FolderStorage(directory('data'))]]) {
+  test(label + ': writes, reads back, lists and removes, creating folders', async () => {
+    const s = make();
+    assert.equal(await s.read('a/b.toml'), null);
+    assert.deepEqual(await s.list('a'), []);
+    await s.write('a/b.toml', 'x = 1\n');
+    await s.write('a/b.toml', 'x = 2\n');
+    assert.equal((await s.read('a/b.toml')).text, 'x = 2\n');
+    assert.deepEqual(await s.list(''), [{ name: 'a', kind: 'dir' }]);
+    assert.deepEqual(await s.list('a'), [{ name: 'b.toml', kind: 'file' }]);
+    await s.remove('a/b.toml');
+    await s.remove('a/b.toml');
+    assert.equal(await s.read('a/b.toml'), null);
+  });
+
+  test(label + ': empty paths and paths that leave the folder are refused', async () => {
+    const s = make();
+    for (const p of ['', '/', '..', '../x', 'a/../b', './x']) {
+      await assert.rejects(() => s.write(p, 'x'), /Invalid path/, p);
+      await assert.rejects(() => s.read(p), /Invalid path/, p);
+    }
+  });
+
+  test(label + ': the proof round trip succeeds', async () => {
+    const s = make();
+    const r = await roundTrip(s, TOML, '2026-12-20T10:00:00.000Z');
+    assert.equal(r.ok, true);
+    assert.equal((await s.read(FILE)).text, r.text);
+  });
+}
+
+test('the round trip reports a folder that gives back something else', async () => {
+  const s = { write: async () => 1, read: async () => ({ text: 'other = 1\n' }) };
+  assert.equal((await roundTrip(s, TOML, 'x')).ok, false);
+  s.read = async () => null;
+  assert.equal((await roundTrip(s, TOML, 'x')).ok, false);
+});
+
+test('other errors of the folder are not swallowed', async () => {
+  const handle = directory('data');
+  handle.getFileHandle = async () => { throw Object.assign(new Error('denied'), { name: 'NotAllowedError' }); };
+  await assert.rejects(() => new FolderStorage(handle).read('x'), /denied/);
+});
+
+test('outside a browser there is no folder chooser', () => assert.equal(canPick, false));

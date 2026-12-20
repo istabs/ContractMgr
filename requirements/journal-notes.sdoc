@@ -1,0 +1,93 @@
+[DOCUMENT]
+TITLE: Formatted notes in the journals
+
+[REQUIREMENT]
+UID: JRN-0001
+TITLE: Notes are written on a page of their own
+STATEMENT: >>>
+An entry of the journal of a contract or of a tender shall have formatted notes (what the entry form called "Details"),
+written and changed on a separate page opened from the entry's row in the journal ("Notes"), by editors and
+administrators only; viewers read the notes but get no link and are refused (403). The page opens with the
+entry's notes, saves with a POST that goes back to the view it was opened from, and is reachable only through the
+entry's own contract or tender and tenant (otherwise not found). It answers GET and POST only. The entry form and the
+Log window no longer hold the notes, and editing an entry keeps its notes as they are.
+<<<
+
+[REQUIREMENT]
+UID: JRN-0002
+TITLE: Text formatting
+STATEMENT: >>>
+The notes editor shall offer bold, italic, headings (two levels), bulleted and numbered lists and tables (a number of
+rows and columns chosen by the person, the first row being the header, with rows and columns added afterwards and the
+table deleted). What is stored is rebuilt from an allow-list of tags (paragraphs, line breaks, strong, em,
+underline, strikethrough, code, preformatted text, quotes, headings, lists, tables, links and images): any other tag
+is dropped and its text kept, scripts and styles are dropped with their content, and no attribute other than the ones
+named in these requirements survives. Text is stored escaped. A heading of the first level is stored as the second
+level, as the first is the page's.
+<<<
+
+[REQUIREMENT]
+UID: JRN-0003
+TITLE: Links
+STATEMENT: >>>
+The notes editor shall make a piece of text, or the address itself, a link to a web address (http or https), a mail
+address (mailto:) or a page of the application (starting with one slash, or with #). An address given without a
+scheme but with a domain gets https. Any other address (javascript:, data:, protocol-relative, with blanks or quotes, or
+carrying a journal link token) is refused: the text stays and the link does not. Links to outside addresses open in
+a new tab without passing the opener.
+<<<
+
+[REQUIREMENT]
+UID: JRN-0004
+TITLE: Notes as shown
+STATEMENT: >>>
+The journal shall show the notes of an entry, formatted, in its "Notes" fold-out, to every member of the tenant. They
+are cleaned again when shown, and the journal link tokens (CTR-0019) in the text become links, except inside a link or
+in code. The picker of journal links is on the editor page and inserts the token where the cursor is.
+<<<
+
+[REQUIREMENT]
+UID: JRN-0005
+TITLE: Pictures in the notes
+STATEMENT: >>>
+The notes editor shall insert a picture chosen from the person's computer. The picture (PNG, JPEG, GIF or WebP,
+recognised by its first bytes and not by its name; at most 2 MB; no SVG) is sent by an editor or administrator to
+the server, which keeps it in the database for the active tenant and answers with the address it is served from. It is
+served, to the members of that tenant only, with its own type, with `nosniff` and a content security policy that allows
+nothing. A note shows only pictures served from there: a picture with any other address is dropped when the notes are
+cleaned. An empty, too big or unrecognised file, or a request without a file, is refused with a message and keeps
+nothing; the upload answers POST only and the picture GET only.
+<<<
+
+[REQUIREMENT]
+UID: JRN-0006
+TITLE: Empty and too long notes
+STATEMENT: >>>
+Notes with no text, no picture and no table (including notes that become empty after cleaning) are stored as empty.
+Notes of more than 100 000 characters of stored HTML are refused with a message and nothing is changed; the editor
+shows what the person wrote. Saving the same notes twice changes nothing.
+<<<
+
+[REQUIREMENT]
+UID: JRN-0007
+STATUS: Withdrawn
+TITLE: (Withdrawn) Existing details become notes
+STATEMENT: >>>
+Withdrawn in ContractMgr2: a one-time conversion of older data, already done in the database that is
+migrated (STO-0008).
+Kept for history:
+
+The plain-text details that journal entries already have, and the ones the vault importer reads from notes, shall
+become notes: blank lines separate paragraphs, a line break inside a paragraph is kept, and any markup in the old text
+is shown as text and not interpreted.
+<<<
+
+[REQUIREMENT]
+UID: JRN-0008
+TITLE: Named links
+STATEMENT: >>>
+When making a link, the notes editor shall ask for the address and then for the name of the link, the text it shows, as
+in Markdown's [name](address). The name proposed is the selected text, or the address when nothing is selected; a blank
+name shows the address. The name is inserted as text (never as markup), with its blanks collapsed. Cancelling either
+question makes no link, and an address refused by JRN-0003 makes no link.
+<<<

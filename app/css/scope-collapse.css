@@ -1,0 +1,14 @@
+/* Collapse controls of the scope lists (SCP-0005, SCP-0006): the tenant tree and the admin list.
+   Visible by default; each page hides them in <noscript>, where they could not work. The variables
+   fall back from the app's to the admin's, so one file serves both. */
+.scope-node[hidden], tr[hidden] { display: none; }
+.scope-node .toggle, .scope-node .toggle-spacer { display: inline-block; width: 1.8rem; flex: none; text-align: center; }
+.scope-node .toggle { padding: .05rem 0; border: 1px solid transparent; border-radius: 4px; background: none;
+  color: var(--fg, var(--body-fg, inherit)); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.scope-node .toggle:hover, .scope-node .toggle:focus-visible {
+  border-color: var(--line, var(--hairline-color, #ccc)); background: var(--line, var(--hairline-color, #ccc)); }
+.tree-controls { display: flex; gap: .5rem; margin: .6rem 0 0; }
+.tree-controls button { padding: .1rem .6rem; font-size: .9em; }
+/* admin list: the name is indented by its depth in the tree (SCP-0007) */
+td .scope-node { display: inline-flex; align-items: center; padding-left: calc(var(--depth, 0) * 1.6rem); }
+td .scope-node .toggle { margin: -.4rem 0 -.4rem .35rem; }

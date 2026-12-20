@@ -1,0 +1,278 @@
+[DOCUMENT]
+TITLE: Tenders
+
+[REQUIREMENT]
+UID: TND-0001
+TITLE: Tender record
+STATEMENT: >>>
+The system shall keep, for each tender (procedure) of a tenant: an internal
+identifier, the official reference (which may be empty until the procedure is
+numbered), a short name, a description, its scope, its procedure type, its base
+price in euros (not negative, two decimals, optional), its workflow state, the
+completion due (the due date of that state), three focal points (NP, NAC and UMC, key people of the
+tenant), the other tenders that are lots of the same procedure, notes, and whether
+it is archived. Everything except the workflow state is optional.
+<<<
+
+[REQUIREMENT]
+UID: TND-0002
+TITLE: Procedure types
+STATEMENT: >>>
+The system shall keep for each tenant the types of procedure (such as direct
+award, prior consultation, public tender): a code, a description, the largest base
+price and the fewest entities it allows, the timeframes in days and months, and the
+offset in days from the Go date of each workflow phase. Administrators shall be
+able to add and change them, and to delete one that no tender uses.
+<<<
+
+[REQUIREMENT]
+UID: TND-0003
+TITLE: Workflow states and transitions
+STATEMENT: >>>
+A tender shall be in one of thirteen states: Lead, Go, Start, Modelação, ISMN,
+Preparação, Tramitação, Contrato, TdC, BASE, Sucesso, Cancelado and Perdido. From
+each state only some states may follow: Lead to Go or Cancelado; Go to Start or
+Cancelado; Start to Modelação, ISMN or Cancelado; Modelação to ISMN, Preparação or
+Cancelado; ISMN to Preparação or Cancelado; Preparação to Tramitação or Cancelado;
+Tramitação to Contrato, BASE or Perdido; Contrato to Sucesso, BASE, TdC or Perdido;
+TdC to BASE or Perdido; BASE to Sucesso; and from Sucesso, Cancelado and Perdido
+none. Sucesso, Cancelado and Perdido close the tender.
+<<<
+
+[REQUIREMENT]
+UID: TND-0004
+TITLE: Phases with planned and real dates
+STATEMENT: >>>
+A tender shall have nine phases: Go, Início, Requisitos, ISMN, UMC, Tramitação,
+Contrato, Vistos and Execução, each with a due date and a real date, both optional.
+Administrators and editors shall be able to change them.
+<<<
+
+[REQUIREMENT]
+UID: TND-0005
+TITLE: Change the state of a tender
+STATEMENT: >>>
+Administrators and editors shall be able to move a tender to a state that
+TND-0003 allows from its current one, and only to one of those. In the same
+operation, the real date of the phase of the state being left shall be set to
+today when it is empty, and the change shall be recorded in the tender's history.
+A change that is not allowed shall be refused and change nothing.
+<<<
+
+[REQUIREMENT]
+UID: TND-0006
+TITLE: History of a tender
+STATEMENT: >>>
+The system shall record each change of state of a tender: when it happened, who
+made it, and from which state to which. The changes are listed in the journal of
+the tender (TND-0013).
+<<<
+
+[REQUIREMENT]
+UID: TND-0007
+TITLE: Replan the due dates
+STATEMENT: >>>
+Administrators and editors shall be able to replan a tender: the due date of each
+phase for which its procedure type gives an offset becomes the real date of its Go
+phase plus that offset in days, replacing the due dates there were, after
+confirmation. It shall be refused, changing nothing, when the tender has no
+procedure type, the type has no offsets, or the Go phase has no real date.
+<<<
+
+[REQUIREMENT]
+UID: TND-0008
+TITLE: List, search, filter and sort tenders
+STATEMENT: >>>
+The system shall list the tenders of the tenant with their reference or identifier,
+name, scope, type, state, due date and base price, with the total base price of
+those listed. The person shall be able to search by identifier, reference, name,
+description or scope, to filter by group of states (open, closed, archived, all),
+by state, by scope (including its sub-scopes) and by procedure type, to sort by the
+headers with composing keys and a direction chosen per column as for contracts
+(CTR-0011, CTR-0020), and to see the list in
+pages or all on one page.
+<<<
+
+[REQUIREMENT]
+UID: TND-0009
+TITLE: Create, edit, archive and delete tenders
+STATEMENT: >>>
+Administrators and editors shall be able to create, edit, archive and restore
+tenders, also with the Archived checkbox of the tender form; viewers shall only
+see them. Only administrators shall be able to delete a
+tender, and not one that a contract refers to. The system shall refuse a base price
+that is negative or has more than two decimals, and a scope, type, focal point or
+lot of another tenant. The scope of a tender shall be a scope without sub-scopes.
+A scope that has tenders shall not be deleted.
+<<<
+
+[REQUIREMENT]
+UID: TND-0010
+TITLE: Contracts and tenders
+STATEMENT: >>>
+A contract may refer to the tender it came from, besides the free-text reference
+of CTR-0001, which stays for procedures that are not kept as tenders. The page of a
+contract shall link to its tender and the page of a tender shall list its contracts.
+<<<
+
+[REQUIREMENT]
+UID: TND-0011
+STATUS: Withdrawn
+TITLE: (Withdrawn) Import tenders from the Obsidian vault
+STATEMENT: >>>
+Withdrawn in ContractMgr2: the importers of the Obsidian vault are not ported; data arrive from the
+PostgreSQL database (decision D6, STO-0008).
+Kept for history:
+
+The system shall import the procedure types and the tenders of an Obsidian vault
+into a tenant, keeping where each came from so that a repeated import changes
+nothing already imported, with their phases and dates, focal points, lots and
+states, their journal (the notes of a tender's journal, shared by lots, and the
+changes of state with their time), link the contracts that refer to a tender note, create a key person that is
+only named in a tender, and report, without stopping, each datum it could not take
+over faithfully. It shall offer a dry run.
+<<<
+
+[REQUIREMENT]
+UID: TND-0012
+TITLE: Menu order
+STATEMENT: >>>
+The menu of the application shall list, in this order: Contracts, Tenders, Scopes,
+Suppliers, People, Titles (CTR-0027).
+<<<
+
+[REQUIREMENT]
+UID: TND-0013
+TITLE: Journal of a tender
+STATEMENT: >>>
+The page of a tender shall show its journal under the main properties and before
+the phases, titled Journal, collapsible and collapsed by default, showing how many lines
+it has, and, when opened, newest first: for each line the date, the author and
+the description, and, when there is one, the longer text on request. The journal
+shall contain the entries written for the tender, including those shared with
+other lots of the same procedure (which say so), and its changes of state. The
+list shows the date of each line, never its time of day. Everyone who can see the tender sees its journal.
+<<<
+
+[REQUIREMENT]
+UID: TND-0014
+TITLE: Write, change and delete journal entries
+STATEMENT: >>>
+Administrators and editors shall be able to add an entry to a tender's journal
+(date, today by default; author, one of the key people, by default the key
+person whose reference is the user's name, else the user's name, optional; description,
+required; details, optional) and to change one. For a tender with lots, the new
+entry may be common to all the lots, which is the default until the contract
+phase. Only administrators shall delete an entry. An entry of another tenant, or
+of another tender, shall not be reachable.
+<<<
+
+[REQUIREMENT]
+UID: TND-0015
+TITLE: Workflow Gantt chart
+STATEMENT: >>>
+The page of a tender shall show, in a section titled Workflow, a Gantt chart of
+its phases above the table of their due and real dates, which is collapsible and collapsed
+by default. Each phase starts where
+the previous one ends, the first at the real date of Go. Each phase has a thin
+planned bar and a real bar, which is green if the phase ended on time, red if it
+ended late, blue while it runs and orange when it runs past its due date; the
+running phase is extended to today, and the deviation in days is written beside
+the bar. The chart shall mark Go, the planned and real end, and today, show a
+summary (the running phase, its due date, the deviation, the planned and real
+end), and not draw an interval whose end is before its start. Without a real Go
+date the chart is replaced by a note saying so.
+<<<
+
+[REQUIREMENT]
+UID: TND-0016
+TITLE: Push: move the end of a planned bar and everything after it
+STATEMENT: >>>
+Administrators and editors shall be able, on the workflow Gantt of a tender, to
+switch to Push (View is the default) and drag the end of a planned bar to another
+day, or move it a day (a week with Shift) with the arrow keys. The bar lasts at
+least one day, and every planned bar after it moves by the same number of days and
+keeps its length. Only whole days exist: the end snaps to a day, and no hour or
+minute is shown or kept. A bar can be changed only if it has both of its dates in
+order and neither it nor any phase after it has a real end, and only when the
+tender has a real Go date; other bars have no handle. While dragging, the chart
+shows the new bars and the date with its change in days; nothing is saved.
+Viewers see no controls.
+<<<
+
+[REQUIREMENT]
+UID: TND-0017
+TITLE: Squeeze: scale the bars from a selected one to the end of the plan
+STATEMENT: >>>
+In Squeeze mode an administrator or an editor shall select a changeable planned
+bar and then drag the end of the plan (the end of the last dated bar). The
+selected bar and every bar after it are scaled in proportion between the fixed
+start of the selected bar and the new end, rounded to whole days, so that each bar
+keeps at least one day and the plan ends exactly on the chosen day; bars before
+the selected one do not move. A plan that cannot give each bar a day from the start
+of the selected bar, or whose dates are not in order, is refused with the reason.
+<<<
+
+[REQUIREMENT]
+UID: TND-0018
+TITLE: Review and replace the due dates
+STATEMENT: >>>
+When a bar is dropped, the system shall show a modal saying "You are updating base
+plan." with Apply and Cancel. Cancel (or Escape) restores the chart. Apply shall, in one transaction, set those due dates in Due and real dates, leave
+real dates untouched, and go back to the tender with a message telling how many were
+replaced. A change that is refused, makes no difference, or was made against due
+dates that someone else changed meanwhile, shall change nothing and say so. Only
+administrators and editors, only for tenders of their tenant, only by POST.
+<<<
+
+[REQUIREMENT]
+UID: TND-0019
+TITLE: Editing the changes of state in the journal of a tender
+STATEMENT: >>>
+Archiving and restoring a tender shall each add a line to its journal, like a
+change of state of the workflow (TND-0006); doing nothing because the tender is
+already in that state adds nothing. Only administrators shall be able to edit a
+change of state in the journal, whether made by the workflow or by archiving: its
+date, time, author and description (not empty, at most 300 characters; the author
+at most 150), the time kept when left empty. The states cannot be changed. Editors
+and viewers see no Edit link and get 403; a line of another tender or tenant is
+not found; a refused edit changes nothing.
+<<<
+
+[REQUIREMENT]
+UID: TND-0020
+TITLE: Forecast on the workflow Gantt
+STATEMENT: >>>
+The Gantt of a tender (TND-0015) shall offer a Forecast checkbox, unticked by default
+and shown only when some phase is not finished. Ticked, every phase without a real end is
+also drawn as a dashed bar with the length of its planned bar (planned end minus planned
+start), laid out one after the other from the today line: the running phase gets what is
+left of its planned length (nothing if it is already past it), and each later phase starts
+where the previous forecast ends. A phase without a usable planned interval is not drawn
+and takes no time. A dashed diamond marks the forecast end, and a pill "Forecast end" with its date joins the
+summary pills (visible only while the box is ticked); neither exists once the real end is known.
+Unticked, the chart looks as without the feature; the axis always has room for the
+forecast. The tooltip of a row gives its forecast dates. Nothing is stored.
+<<<
+
+[REQUIREMENT]
+UID: TND-0021
+TITLE: Focal points shown by reference
+STATEMENT: >>>
+The page of a tender shall show each focal point (NP, NAC, UMC) by the reference of the
+person only; the name is the hover text of the reference. A focal point not set is
+shown as a dash.
+<<<
+
+[REQUIREMENT]
+UID: TND-0022
+TITLE: One forecast end of a tender
+STATEMENT: >>>
+The forecast end of a tender in progress shall be calculated by one rule, the one of the
+Forecast on the workflow Gantt (TND-0020): from today on, the running phase takes what is
+left of its planned length and each later phase takes its planned length, one after the
+other; a phase without a usable planned interval takes no time. The workflow Gantt, the
+dashboard (DSH-0005), the Gantt by scope (GNT-0005) and the priorities (PRI-0003) shall use
+it, so that they always show the same date for the same tender. It is not calculated
+without a real Go date, nor when no phase is left to replay.
+<<<

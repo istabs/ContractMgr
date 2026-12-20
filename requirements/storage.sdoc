@@ -1,0 +1,95 @@
+[DOCUMENT]
+TITLE: Storage without a server
+
+[REQUIREMENT]
+UID: STO-0001
+TITLE: Records are files in a folder the person chooses
+STATEMENT: >>>
+The system shall keep every record as a text file in a data folder that the
+person chooses on their computer, and shall read and write those files from the
+browser, without an application server or a database. A path given to the
+storage shall never reach outside that folder.
+<<<
+
+[REQUIREMENT]
+UID: STO-0002
+TITLE: A static page that needs no build step
+STATEMENT: >>>
+The application shall be a static page made of HTML, CSS and classic scripts,
+with every library vendored at a pinned version with its licence. It shall work
+when opened by double click and when served by a web server, without a build
+step.
+<<<
+
+[REQUIREMENT]
+UID: STO-0003
+TITLE: The last folder is reopened with one click
+STATEMENT: >>>
+The system shall remember the data folder last used in the browser and offer to
+reopen it with one click, asking again for permission when the browser needs
+it.
+<<<
+
+[REQUIREMENT]
+UID: STO-0004
+TITLE: Read-only in browsers that cannot write a folder
+STATEMENT: >>>
+In a browser without the File System Access API the system shall open the data
+folder for reading only, and shall show no control that changes a record.
+<<<
+
+[REQUIREMENT]
+UID: STO-0005
+TITLE: Demonstration mode
+STATEMENT: >>>
+The system shall offer a demonstration with the example data, which never touches
+a folder of the person.
+<<<
+
+[REQUIREMENT]
+UID: STO-0006
+TITLE: A change made elsewhere is never overwritten without asking
+STATEMENT: >>>
+Before saving a record the system shall check that its file was not changed since
+it was read, and if it was, ask whether to reload or to overwrite. When the
+window regains the focus the system shall reload the files that changed.
+<<<
+
+[REQUIREMENT]
+UID: STO-0007
+TITLE: Who am I
+STATEMENT: >>>
+There shall be no sign-in. The person shall pick who they are among the people of
+the data folder; that choice signs journal entries and changes of state, and the
+role of that person (administrator, editor or viewer) decides which controls are
+shown. This is not access control: whoever can write the folder can write
+everything, and the documentation shall say so.
+<<<
+
+[REQUIREMENT]
+UID: STO-0008
+TITLE: Migration from ContractMgr
+STATEMENT: >>>
+There shall be a tool that converts an export of the ContractMgr database into a
+data folder, keeping every record and relation, with the database key inside the
+id of each record so that journal links keep working, and reporting what it could
+not take over.
+<<<
+
+[REQUIREMENT]
+UID: STO-0009
+TITLE: The local server serves only the application
+STATEMENT: >>>
+The local server shall listen on the loopback address only, answer only GET and
+HEAD requests addressed to the local host, serve only the files of the
+application (never tests, tools, documentation or hidden files), and forbid
+content-type sniffing, referrers and framing.
+<<<
+
+[REQUIREMENT]
+UID: STO-0010
+TITLE: The application has a version
+STATEMENT: >>>
+The application shall have a SemVer version, the same in the page and in the
+package, raised by one command.
+<<<
