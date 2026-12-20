@@ -25,6 +25,21 @@ A static page with no application server and no database: HTML, CSS and classic 
 | `tools/migrate/convert.js` | the migration: a `dumpdata` export of ContractMgr → a data folder, then the folder read back and counted ([Migration](Migration%20from%20ContractMgr.md)) |
 | `tools/oracle/` | the oracle (Python, run with the original's environment): `fixture.json`, the cases of the pure modules (`pure_cases.py`) and of the database and reports (`db_cases.py`) |
 | `tests/vectors/*.json` | what the original returns for each case, written by the oracle; the ports of M3 and M8 are tested against them |
+| `app/js/domain/` | the ports of the original's pure modules (M3a, below); not loaded by the page until M5 |
+
+## The domain modules
+
+Each file of `app/js/domain/` is a port of one of the original's modules, with the original's function names (`next_states`, `phase_rows`, `by_year`...) so the two read side by side, and tested against its vectors in `tests/domain-vectors.test.js`. They share `days.js`: days are `YYYY-MM-DD` counted as whole numbers, never local time; moments are turned into wall-clock time in the organisation's zone with `Intl`; and numbers are rounded and written as Python does (an exact tie goes to the even digit), so that Gantt positions and SVG paths are the same text.
+
+| File | Original |
+|---|---|
+| `formats.js` | the date formats of `config/formats/iso.py`, the ISO week and the activity report's `D d/m` (Portuguese day names, the original's `LANGUAGE_CODE`) |
+| `workflow.js`, `replanning.js`, `forecast.js`, `tender-gantt.js` | `tenders/`; `replanning` uses the copied `plan-edit-core.js` |
+| `by-year.js` | `contracts/by_year.py`; values in integer cents |
+| `workflow-map.js` | `dashboard/workflow_map.py` |
+| `todos.js` | `journal_todos.status` and `todos/sorting.py` |
+| `journal-events.js` | `contracts/journal_events.py` |
+| `list-sorting.js` | the parsing and headers of `contracts/sorting.py`; the order of the rows comes with the order of names (M3b) |
 
 ## Reused from ContractMgr, unchanged
 
