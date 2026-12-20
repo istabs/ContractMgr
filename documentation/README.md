@@ -10,7 +10,7 @@ Start here. A document marked with a milestone is a skeleton that the milestone 
 | [Presentation](Presentation.md) | present the project to decision makers |
 | [Differences from ContractMgr](Differences%20from%20ContractMgr.md) | know what changes for people and why |
 | [Architecture](Architecture.md) | know how it is built |
-| [Data Format](Data%20Format.md) | know every file of the data folder (M1) |
+| [Data Format](Data%20Format.md) | know every file and field of the data folder, and what happens to a file that is wrong |
 | [Migration from ContractMgr](Migration%20from%20ContractMgr.md) | move the data out of the database (M2) |
 | [Contracts](Contracts.md) | know the contract model and its rules (M4) |
 | [Tenders](Tenders.md) | know the tender model and its workflow (M4) |

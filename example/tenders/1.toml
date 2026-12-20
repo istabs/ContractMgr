@@ -1,0 +1,47 @@
+schema = 1
+internal_id = "DGA-2024-003"
+reference = "168/UMC/2024"
+aka = "Adobe CC"
+description = "Aquisição de licenças Adobe."
+scope = "3"
+tender_type = "1"
+price_base = "50000.00"
+state = "sucesso"
+focal_np = "1"
+focal_nac = "2"
+focal_umc = "3"
+archived = true
+created_at = 2024-09-01T10:00:00Z
+
+[phases]
+go = { due_on = 2024-09-01, real_on = 2024-09-02 }
+start = { due_on = 2024-09-18, real_on = 2024-09-20 }
+reqs = { due_on = 2024-10-16, real_on = 2024-10-20 }
+ismn = { due_on = 2024-10-31, real_on = 2024-11-04 }
+prep = { due_on = 2024-11-30, real_on = 2024-12-10 }
+tramit = { due_on = 2025-01-29, real_on = 2025-02-05 }
+contr = { due_on = 2025-02-28, real_on = 2025-03-01 }
+done = { due_on = 2025-03-20, real_on = 2025-03-25 }
+handover = { due_on = 2025-03-30, real_on = 2025-04-01 }
+
+[[journal]]
+id = "1"
+date = 2025-03-01
+author = "1"
+author_name = "CSA"
+created_at = 2025-03-01T12:00:00Z
+description = "Contrato assinado: [[contract:12/DGA/2025]]"
+
+[[events]]
+id = "1"
+at = 2025-03-01T12:00:00Z
+author = "CSA"
+from_state = "contrato"
+to_state = "sucesso"
+text = "Contrato → Sucesso"
+
+[[events]]
+id = "4"
+at = 2025-05-01T10:00:00Z
+author = "CSA"
+text = "Archived"

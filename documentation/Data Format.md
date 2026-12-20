@@ -1,10 +1,362 @@
 # Data Format
 
-**Not written yet.** This document is written in milestone M1 of [PLAN.md](../PLAN.md). It will say:
+Every record of ContractMgr2 is a text file in the data folder that the person chooses. This document describes each file and each field, the rules of the writer, and what the reader does with a file that is wrong. It is the reference for the migration (M2), for anyone who edits a file by hand, and for the code: the fields are declared once, in `SCHEMAS` of `app/js/toml-io.js`, and `tests/data-format.test.js` fails when a field is missing here.
 
-- every file of the data folder and every field, with an example of each;
-- which side stores each relation, and how ids are built;
-- the rules of the serializer: key order, money, dates, omitted fields;
-- the order of writes of the actions that touch two files, and what the loader reports.
+A complete folder that uses every field and relation is in [`example/`](../example/settings.toml).
 
-Until then the reference is the original project (`../ContractMgr`) and the requirements in `requirements/`.
+## The folder
+
+```
+<data folder>/
+  settings.toml          organisation, counters of generated contract numbers, roles of people
+  scopes.toml            the scope tree: each scope names its parent
+  scopes-history.toml    moves of scopes, for Undo
+  suppliers.toml
+  people.toml            titles and key people
+  tender-types.toml      procedure types
+  highlights.toml        notes of the Activity report
+  contracts/<id>.toml    a contract with its charges, its journal and its changes of state
+  tenders/<id>.toml      a tender with its phases, its journal and its changes of state
+  images/<id>.<ext>      pictures of journal notes: png, jpg, gif or webp
+```
+
+Hidden files (`.DS_Store`) and files outside `contracts/`, `tenders/` and `images/` that are not listed above are ignored. Anything else inside those three folders, such as `12 (conflicted copy).toml` left by a synchronisation client, is reported (see [Problems](#problems)).
+
+## Rules of every file
+
+1. **Schema.** Every TOML file starts with `schema = 1`. A file with another number was written by a newer version of the application: it is not read, and never written.
+2. **Ids.** An id is 1 to 40 lower-case letters, digits and hyphens, not starting with a hyphen (lower case because macOS and Windows do not tell `A1` from `a1` in file names). It never changes and is never reused. It is never derived from a field a person can edit.
+   - Records migrated from ContractMgr keep their database key as id (`"12"`), so the journal links `[[tender:12]]`, `[[supplier:4]]` and `[[scope:7]]` keep working.
+   - New records get 8 random characters starting with a letter (`"k3f9aq7z"`), which can't equal a migrated key and are unique without a counter shared by several people.
+   - The id of a contract or a tender is its file name and is not written inside the file. The others are written as `id`.
+   - Journal entries and changes of state have ids that are unique among all the contracts, and among all the tenders; pictures have ids unique in `images/`.
+3. **Relations are stored on one side only**, and the other side is derived when the folder is read (`app/js/model.js`):
+
+   | Stored in | Field | Derived |
+   |---|---|---|
+   | a scope | `parent` | children, the location by ids (`/1/2/3/`) and by names (`/DGA/Apps/Adobe`), depth |
+   | a contract | `scope`, `supplier`, `manager`, `tender` | the contracts of a scope, a supplier, a person, a tender |
+   | a contract | `inherits` | the contracts that inherit from it |
+   | a tender | `scope`, `tender_type`, `focal_np`, `focal_nac`, `focal_umc` | the tenders of a scope, a type, a person |
+   | a tender | `lots` | lots are symmetrical: a pair is stored in the file of either tender and holds for both |
+   | a tender journal entry | `also` | the entry is stored once, in its first tender, and belongs also to the tenders in `also` |
+   | a person | `title` | the people who hold a title |
+
+   Almost every action then writes a single file, which matters because a folder has no transactions.
+4. **Types.**
+
+   | Type | Written | Example | In memory |
+   |---|---|---|---|
+   | text | a string; over several lines when it has a line break | `aka = "Adobe CC"` | the string |
+   | day | a TOML local date | `starts_on = 2025-04-01` | `"2025-04-01"` |
+   | moment | a TOML date-time in UTC, whole seconds | `created_at = 2025-03-02T11:20:00Z` | `"2025-03-02T11:20:00Z"` |
+   | money | a string with two decimals, at most 12 digits before the point | `value = "45000.00"` | integer cents, `4500000` |
+   | whole number | a TOML integer | `months = 7` | the number |
+   | yes/no | `true`; false is not written | `archived = true` | `true` / `false` |
+   | id, ids | a string; a list of strings | `inherits = ["3"]` | the string; the list |
+   | choice | one of a fixed list of strings | `state = "tramitacao"` | the string |
+
+   Money is never a floating-point number, in the file or in memory, so that a cent is never lost. The reader also accepts amounts written by hand as `45000`, `45000.5` or `"45000.5"`; days written as `"2025-04-01"`; and moments with any zone or fractions of a second, which are converted to UTC and rounded down to the second. A moment without a zone is refused, because it is not clear when it was.
+5. **Canonical layout.** The writer always produces the same text for the same content, so that a file changes only where its content changed and synchronisation and `git diff` show exactly that:
+   - `schema = 1`, then the fields in the order of the tables below, then the tables (`[phases]`, `[counters]`, `[roles]`), then the lists of tables (`[[charges]]`, `[[journal]]`, `[[events]]`) with a blank line between blocks;
+   - empty fields are left out: empty text, no day, no amount, `false`, an empty list, and a choice equal to its default (`forecast_dist = "manual"`, `kind = "note"`);
+   - lists of ids are sorted and without repeats; lists of tables are sorted (journal entries by day, changes of state by moment, charges by period, the others by id). Ids sort numbers by value first, then the others by their characters;
+   - a text with a line break is written between `"""` lines; the line break before the closing `"""` is not part of the text. Line feeds and tabs are written as they are; quotes are written as they are except three in a row; backslashes and other control characters are escaped;
+   - the file ends with one line break and uses line feeds only.
+6. **Text survives exactly.** Any text is read back exactly as it was written: quotes, backslashes, line breaks (including Windows `\r\n`), `#`, `"""`, accents in composed or decomposed Unicode, emoji and control characters. The one exception is half of a surrogate pair, which UTF-8 can't hold and becomes U+FFFD. Names are compared in composed Unicode (SCP-0012) but stored as written; the services store new names composed.
+7. **Hand edits.** A file can be edited by hand. Keys and tables may be in any order and comments may be added, but comments do not survive the next save by the application, and the file is rewritten in the canonical layout.
+
+## Problems
+
+Everything read from the folder is untrusted. The reader never fails on a bad file; it reports a list of problems, each with the file, the place (`journal[id 55].owner`, `line 12`) and a message.
+
+| Level | When | What happens |
+|---|---|---|
+| error | the file is not valid TOML; has a date that is not a day of the calendar (2026-02-30); has another schema; its name is not an id; is larger than 5 MB; a required field is missing; a value has the wrong type or format; there is a key that is not a field; two entries of a list have the same id | what was not understood is left out (the field, the entry, or the whole file). The file is **blocked**: the application does not write it until it is fixed, because writing it would lose what was left out |
+| warning | a rule is broken (too long, blank, negative, end before start, a name used twice, a scope with sub-scopes where a leaf is needed, a note with an owner); a reference names something that does not exist; a cycle of parents | the value is kept as written and saved again as it is. A reference that names nothing is left out of the derived relations; it is found again when the missing file arrives, for instance through synchronisation |
+
+The impossible date is checked by the application because the TOML library turns 2026-02-30 into 2026-03-02 without a word.
+
+The journal author and the todo owner may name a person who was deleted: they read as nobody, without a warning (the database's `SET NULL`). The scopes of a move in `scopes-history.toml` may have been deleted too.
+
+## settings.toml
+
+```toml
+schema = 1
+organisation = "Ministério Exemplo"
+
+[counters]
+2025 = 4
+2026 = 1
+
+[roles]
+1 = "admin"
+2 = "editor"
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `organisation` | text | at most 200; the tenant's name in ContractMgr |
+| `[counters]` | year (4 digits) = whole number | the last sequence number given in each year to a generated contract number `ctr-YYYY-xxx` (CTR-0010); it only grows, so a number is never given twice. A warning when a contract has a generated number above its year's counter |
+| `[roles]` | person id = `admin`, `editor` or `viewer` | the role of each person chosen in "Who am I?" (STO-0007). It decides which controls are shown; it is not access control |
+
+## scopes.toml
+
+```toml
+[[scopes]]
+id = "3"
+name = "Adobe"
+parent = "2"
+started = 2020-01-01
+ended = 2025-12-31
+created_at = 2025-11-02T10:00:00Z
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `name` | text | required; at most 200; not blank; unique among the scopes of the same parent (the top level counts as one parent), compared in composed Unicode ignoring case |
+| `parent` | id of a scope | none for a top-level scope. A parent that does not exist, or a cycle of parents, is reported and the scope is shown at the top level |
+| `started`, `ended` | day | between 1990 and 2100; `ended` not before `started` (SCP-0013) |
+| `created_at` | moment | |
+
+The location of a scope (`path`, stored by the database) is not stored here: it is derived from the parents and so can't be wrong.
+
+## scopes-history.toml
+
+The moves of scopes that can be undone (SCP-0010), newest last.
+
+```toml
+[[moves]]
+id = "2"
+by = "1"
+summary = "Moved 2 scopes to the top level"
+created_at = 2025-11-04T16:40:00Z
+undone_at = 2025-11-04T16:41:12Z
+entries = [
+  { scope = "5", name = "Formação", from = "1" },
+  { scope = "8", name = "Comunicações", from = "6" },
+]
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `by` | id of a person | who made the move (the person of "Who am I?"); only that person undoes it |
+| `summary` | text | at most 300; what the Undo button says |
+| `created_at`, `undone_at` | moment | `undone_at` is set when the move was undone |
+| `entries` | list of `{ scope, name, from, to }` | one per scope moved: its id (required), its name then (at most 200), the parent it left and the parent it went to; no `from` or `to` means the top level. These ids may name scopes since deleted |
+
+## suppliers.toml
+
+| Field of `[[suppliers]]` | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `name` | text | required; at most 200; not blank; unique, compared in composed Unicode ignoring case and blanks (CTR-0008) |
+| `group` | text | at most 100; where it is filed (DGA, DSCI...) |
+
+## people.toml
+
+Two lists: the titles people can hold (CTR-0027) and the key people (CTR-0008).
+
+| Field of `[[titles]]` | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `name` | text | required; at most 50; not blank; unique ignoring case |
+
+| Field of `[[people]]` | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `ref` | text | required; at most 30; not blank; unique ignoring case. Journal links name a person by it: `[[person:CSA]]` |
+| `name` | text | at most 200 |
+| `title` | id of a title | |
+| `organisation` | text | at most 100 |
+| `role` | text | at most 100; the person's job, not the role of `settings.toml` |
+
+## tender-types.toml
+
+| Field of `[[types]]` | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `code` | text | required; at most 30; not blank; unique ignoring case (TND-0002) |
+| `description` | text | at most 200 |
+| `max_price` | money | not negative |
+| `min_entities`, `days_go_to_ismn`, `days_prep_to_done`, `days_total`, `months` | whole number | 0 to 32767 |
+| `phase_offsets` | `{ phase = days }` | the days after Go at which each phase is due, used by Replan (TND-0007). Phases: `go`, `start`, `reqs`, `ismn`, `prep`, `tramit`, `contr`, `done`, `handover`; days 0 or more |
+
+```toml
+phase_offsets = { go = 0, start = 10, contr = 45, handover = 60 }
+```
+
+## highlights.toml
+
+The notes of the Activity report (ACT-0008), sorted by day.
+
+| Field of `[[highlights]]` | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `user` | text | required; at most 150; not blank; the person the report is for, as named in the report |
+| `date` | day | required |
+| `created_at` | moment | |
+| `text` | text | required; at most 500; not blank |
+
+## contracts/&lt;id&gt;.toml
+
+```toml
+schema = 1
+number = "12/DGA/2025"
+contract_date = 2025-03-01
+aka = "Adobe CC"
+value = "45000.00"
+scope = "3"
+supplier = "1"
+manager = "1"
+tender = "1"
+starts_on = 2025-04-01
+ends_on = 2027-03-31
+inherits = ["3"]
+forecast_dist = "monthly"
+
+[[charges]]
+key = "2026-Q2"
+plan = "4500.00"
+
+[[journal]]
+id = "2"
+date = 2026-11-20
+author = "2"
+author_name = "JPM"
+kind = "todo"
+owner = "2"
+due = 2026-12-15
+description = "Pedir a faturação de novembro"
+
+[[events]]
+id = "1"
+at = 2025-06-01T08:00:00Z
+author = "CSA"
+from_state = "active"
+to_state = "archived"
+text = "Archived"
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `number` | text | at most 60. A number `ctr-YYYY-xxx` was generated and means the contract is still planned; it is unique, ignoring case and blanks (CTR-0010). Journal links name a contract by its number: `[[contract:12/DGA/2025]]` |
+| `contract_date` | day | |
+| `aka` | text | at most 300; the short name |
+| `description` | text | |
+| `value` | money | not negative |
+| `scope` | id of a scope | a scope without sub-scopes |
+| `supplier` | id of a supplier | |
+| `manager` | id of a person | |
+| `tender` | id of a tender | the tender it came from |
+| `tender_ref` | text | at most 200; the tender as free text (168/UMC/2022) |
+| `starts_on`, `ends_on` | day | the contractual term; the end not before the start |
+| `real_starts_on`, `real_ends_on` | day | the real term; the end not before the start |
+| `inherits` | ids of contracts | the contracts this one continues; not itself |
+| `forecast_dist` | `manual`, `9x5`, `24x7`, `monthly` or `annual` | how the value was spread over the years as forecast (CTR-0015); `manual` is not written |
+| `archived` | yes/no | |
+| `created_at` | moment | |
+| `notes` | text | |
+
+The state of a contract is not stored: it is archived when `archived`, planned when its number is empty or generated, and active otherwise (CTR-0002).
+
+| Field of `[[charges]]` | Type | Rules |
+|---|---|---|
+| `key` | text | required; at most 12; a period: `2026`, `2026-Q2`, `2026-M04` (`M4` accepted), with `-e` at the end for the effort variant; each period once per contract, ignoring case (CTR-0012) |
+| `forecast`, `plan`, `real` | money | each optional; negative amounts are kept if a file has them, the budgeting form refuses them |
+
+| Field of `[[journal]]` | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `date` | day | required |
+| `author` | id of a person | may name a person since deleted |
+| `author_name` | text | at most 150; who wrote it, kept when the person is deleted |
+| `kind` | `note` or `todo` | `note` is not written (JTD-0001) |
+| `owner`, `due` | id of a person; day | only for a todo (JTD-0002) |
+| `done_at` | moment | when a todo was first completed (JTD-0004) |
+| `created_at` | moment | |
+| `description` | text | at most 300; not blank |
+| `body` | text | the formatted notes, as HTML that the sanitiser cleans again every time it is shown (JRN-0002). Pictures are `<img src="images/<id>.<ext>">` |
+
+| Field of `[[events]]` | Type | Rules |
+|---|---|---|
+| `id` | id | required |
+| `at` | moment | required |
+| `author` | text | at most 150 |
+| `from_state`, `to_state` | text | at most 12; `active`, `planned` or `archived` (CTR-0028) |
+| `text` | text | at most 300 |
+
+## tenders/&lt;id&gt;.toml
+
+```toml
+schema = 1
+internal_id = "DGA-2026-001"
+aka = "Outsystems — lote 1"
+scope = "4"
+tender_type = "1"
+price_base = "100000.00"
+state = "tramitacao"
+focal_np = "2"
+lots = ["3"]
+
+[phases]
+go = { due_on = 2026-01-05, real_on = 2026-01-05 }
+reqs = { due_on = 2026-02-19 }
+
+[[journal]]
+id = "2"
+date = 2026-02-01
+description = "Requisitos enviados à UMC"
+also = ["3"]
+body = "<p>Comum aos dois lotes.</p>"
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `internal_id` | text | at most 60 |
+| `reference` | text | at most 80; the official reference |
+| `aka` | text | at most 300 |
+| `description` | text | |
+| `scope` | id of a scope | a scope without sub-scopes |
+| `tender_type` | id of a procedure type | |
+| `price_base` | money | not negative |
+| `state` | choice | required: `lead`, `go`, `start`, `modelacao`, `ismn`, `preparacao`, `tramitacao`, `contrato`, `tdc`, `base`, `sucesso`, `cancelado` or `perdido` (TND-0003) |
+| `state_due` | day | the completion due |
+| `focal_np`, `focal_nac`, `focal_umc` | id of a person | |
+| `lots` | ids of tenders | the other lots of the same procedure; not itself |
+| `archived` | yes/no | |
+| `created_at` | moment | |
+| `notes` | text | |
+| `[phases]` | `phase = { due_on, real_on }` | the nine phases `go`, `start`, `reqs`, `ismn`, `prep`, `tramit`, `contr`, `done`, `handover`, each with a due and a real day, both optional (TND-0004). A tender always has the nine; only those with a day are written |
+
+The fields of `[[journal]]` and `[[events]]` are those of a contract, with two differences: the `description` of a tender entry may be blank, and an entry has `also`, the ids of the other tenders it belongs to (TND-0013). `from_state` and `to_state` are workflow states; archiving and restoring leave them empty (TND-0019).
+
+## images/&lt;id&gt;.&lt;ext&gt;
+
+A picture of the notes of a journal entry (JRN-0005), with the extension of its type: `png`, `jpg`, `gif` or `webp`, never `svg`. Its bytes are read only when it is shown, and checked then by their first bytes. A picture is written before the entry that shows it, so that an interrupted save leaves at worst a picture nobody shows.
+
+## Actions that write two files
+
+They write in a fixed order that leaves a readable folder if the second write fails. The details are in the milestones that write them (M4a, M4b):
+
+| Action | First | Then |
+|---|---|---|
+| create a contract with a generated number | `settings.toml` (counter) | the contract |
+| a journal note with a new picture | the picture | the contract or tender |
+| delete a contract that others inherit from | the contracts that inherit | delete the contract |
+| delete the first tender of a shared entry | the next tender, with the entry | delete the tender (meanwhile the entry is in two files: the reader uses the first and reports it) |
+| change the lots of a tender | the tender | the other tender, if the pair was stored there |
+
+## Not carried over from the database
+
+| Field | Why |
+|---|---|
+| `tenant` of every table | one data folder is one customer (D3) |
+| `legacy_path` of every table | it served only the importers of the Obsidian vault (D6) |
+| `updated_at` | written but never shown; it would make every save a change |
+| `path` of a scope | derived from the parents |
+| `user` of a change of state | there are no users; `author` already holds the name |
+| `name` of a picture | the file name of the upload, never shown; the alternative text is in the note |
+| `ContractNumberSequence`, `Membership`, `Tenant` | become `[counters]` and `[roles]` of `settings.toml` |

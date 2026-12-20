@@ -1,0 +1,62 @@
+schema = 1
+internal_id = "DGA-2026-001"
+aka = "Outsystems — lote 1"
+scope = "4"
+tender_type = "1"
+price_base = "100000.00"
+state = "tramitacao"
+state_due = 2026-12-31
+focal_np = "2"
+focal_umc = "3"
+lots = ["3"]
+created_at = 2026-01-05T10:00:00Z
+notes = """
+Dois lotes:
+1. plataforma;
+2. formação.
+"""
+
+[phases]
+go = { due_on = 2026-01-05, real_on = 2026-01-05 }
+start = { due_on = 2026-01-22, real_on = 2026-01-30 }
+reqs = { due_on = 2026-02-19 }
+tramit = { due_on = 2026-06-04 }
+handover = { due_on = 2026-08-03 }
+
+[[journal]]
+id = "2"
+date = 2026-02-01
+author = "2"
+author_name = "JPM"
+created_at = 2026-02-01T09:30:00Z
+description = "Requisitos enviados à UMC"
+also = ["3"]
+body = "<p>Comum aos dois lotes.</p>"
+
+[[journal]]
+id = "3"
+date = 2026-11-28
+author = "3"
+author_name = "RMS"
+kind = "todo"
+owner = "3"
+due = 2026-12-10
+done_at = 2026-12-01T10:15:00Z
+created_at = 2026-11-28T15:00:00Z
+description = "Responder aos esclarecimentos"
+
+[[events]]
+id = "2"
+at = 2026-01-05T10:00:00Z
+author = "JPM"
+from_state = "lead"
+to_state = "go"
+text = "Lead → Go"
+
+[[events]]
+id = "3"
+at = 2026-03-10T11:00:00Z
+author = "JPM"
+from_state = "preparacao"
+to_state = "tramitacao"
+text = "Preparação → Tramitação"

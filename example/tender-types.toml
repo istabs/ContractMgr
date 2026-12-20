@@ -1,0 +1,22 @@
+schema = 1
+
+[[types]]
+id = "1"
+code = "cPub"
+description = "Concurso público"
+min_entities = 1
+days_go_to_ismn = 30
+days_prep_to_done = 120
+days_total = 210
+months = 7
+phase_offsets = { go = 0, start = 17, reqs = 45, ismn = 60, prep = 90, tramit = 150, contr = 180, done = 200, handover = 210 }
+
+[[types]]
+id = "2"
+code = "AD"
+description = "Ajuste direto"
+max_price = "20000.00"
+min_entities = 1
+days_total = 60
+months = 2
+phase_offsets = { go = 0, start = 10, contr = 45, handover = 60 }

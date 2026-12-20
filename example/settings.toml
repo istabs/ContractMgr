@@ -1,0 +1,11 @@
+schema = 1
+organisation = "Ministério Exemplo"
+
+[counters]
+2025 = 4
+2026 = 1
+
+[roles]
+1 = "admin"
+2 = "editor"
+3 = "viewer"

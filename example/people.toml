@@ -1,0 +1,35 @@
+schema = 1
+
+[[titles]]
+id = "1"
+name = "Director"
+
+[[titles]]
+id = "2"
+name = "Eng."
+
+[[titles]]
+id = "3"
+name = "Dr."
+
+[[people]]
+id = "1"
+ref = "CSA"
+name = "Carla Sá Antunes"
+title = "1"
+organisation = "DGA"
+role = "Diretora de Serviços"
+
+[[people]]
+id = "2"
+ref = "JPM"
+name = "João Paulo Martins"
+title = "2"
+organisation = "DSCI"
+role = "Gestor de contratos"
+
+[[people]]
+id = "3"
+ref = "RMS"
+name = "Rita Mendes"
+organisation = "UMC"
