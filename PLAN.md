@@ -184,11 +184,11 @@ Read every model of the original (`*/models.py`) and its forms. Fix the format (
 *Criteria:* the converter turns the fixture into `example/` reproducibly; run on a dump of the real database (kept out of git) it yields 269 contracts, 46 tenders, 163 scopes and the other counts of the table above, every reference resolves, and the model loads without a warning; `documentation/Migration from ContractMgr.md` describes the steps.
 
 ### M3a — Pure rules, direct ports · M · parallel with M3b
-`domain/`: dates and formats, name order, `workflow`, `forecast`, `tenders/gantt`, `by_year`, `price_chart`, `workflow_map`, todo status and order, journal events and notes helpers, contract and tender list sorting.
+`domain/`: dates and formats, `workflow`, `replanning`, `forecast`, `tenders/gantt`, `by_year`, `workflow_map`, todo status and order, journal events, the parsing and headers of the contract and tender list sorting. Name order and the order of the list rows went to M3b (the two database collations are not what a browser gives), as did `price_chart` (it is built on `execution` and `money`).
 *Criteria:* every module passes its vectors; function names match the Python so the two can be read side by side.
 
 ### M3b — Pure rules, delicate ports · M · parallel with M3a
-`money` (parse and format euros), `execution` (periods, charges spread over months, Lisbon holidays, forecast distribution), the budgeting arithmetic of `contracts/services.py`, `richtext` (the allow-list sanitiser, as a pure tokenizer so Node can test it) and journal links (`[[kind:key|label]]`).
+name order (both of the original's collations) and the order of the list rows, `price_chart` (an empty chart where the original divides by zero: a scope whose priced contracts are all worth 0), `money` (parse and format euros), `execution` (periods, charges spread over months, Lisbon holidays, forecast distribution), the budgeting arithmetic of `contracts/services.py`, `richtext` (the allow-list sanitiser, as a pure tokenizer so Node can test it) and journal links (`[[kind:key|label]]`).
 *Criteria:* vectors pass to the cent, including half-cent cases and distributions that must sum exactly to the contract value; the sanitiser passes the original's tests plus a corpus of hostile inputs (script, event handlers, `javascript:` and `data:` URLs, malformed nesting, foreign images); `/security-review` has no open finding.
 
 ### M4a — Repository, scopes and lookups · M
