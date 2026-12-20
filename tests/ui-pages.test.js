@@ -7,6 +7,7 @@
 // @relation(STO-0034, scope=file)
 // @relation(UI-0019, scope=file)
 // @relation(UI-0020, scope=file)
+// @relation(UI-0023, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const M = require('../app/js/model.js');
@@ -110,4 +111,11 @@ test('pages still to come say which milestone brings them; an unknown address is
   const nf = s(P.notfound.render({ route: R.parse('#/nothing') }));
   assert.match(nf, /<h1>Not Found<\/h1>/);
   assert.match(nf, /The requested resource was not found on this server\./);
+});
+
+test('a page the role may not open is the original\'s 403', () => {
+  const out = s(P.forbidden.render({}));
+  assert.match(out, /<h1>403 Forbidden<\/h1>/);
+  assert.match(out, /Who am I\?/);
+  assert.equal(P.forbidden.title(), '403 Forbidden');
 });

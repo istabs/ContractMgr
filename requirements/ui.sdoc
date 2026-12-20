@@ -193,7 +193,10 @@ that cannot keep the data, a link stays on its own address. Remembered addresses
 paths of this application.
 (Restated in ContractMgr2, M5: the addresses are the routes of the page, #/ and a
 path with its query; the view is remembered per tab with its query and scroll
-position, and after a save the page itself goes to the view remembered.)
+position, and after a save the page itself goes to the view remembered. Where the
+original redirects a save or a delete to a list (the Suppliers form and its Delete),
+the page goes to that list as it was last left, with its sort, filters and page,
+else to the list itself; a delete from the list draws the list again as it is.)
 <<<
 
 [REQUIREMENT]
@@ -291,5 +294,15 @@ shall be a dialog over the page that keeps the keyboard inside it, answers Cance
 to Escape, and gives the focus back to where it was when it closes. The wording of
 a deletion's question shall be the original's ("Delete this record?", "Delete
 <name>?"); nothing is done unless the person agrees.
+<<<
+
+[REQUIREMENT]
+UID: UI-0023
+TITLE: A page the role may not open
+STATEMENT: >>>
+An address of a page that the original opens only for editors or administrators
+(a New or Edit form), reached by someone whose role in "Who am I?" is lower, or in a
+folder open for reading only, shall show the original's "403 Forbidden" page with
+the menubar still there, say how to choose a person in "Who am I?", and show no form.
 <<<
 

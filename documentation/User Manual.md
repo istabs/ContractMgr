@@ -54,6 +54,20 @@ With nobody chosen, or a person without a role, you read like a viewer. A new fo
 - **Roles**: each person with their role. An administrator chooses *Administrator*, *Editor*, *Viewer* or *No role* for each and presses **Save roles**. At least one person must stay an administrator while anyone has a role; taking every role away makes everyone an administrator again. A person who has a role can't be deleted from People until the role is taken away here.
 - **Data folder**: its name, whether it is open for reading and writing, for reading only or as the demonstration, its problems and the version of the application; and **Close the folder**.
 
+## Suppliers
+
+**Suppliers** (under *Settings*) are the companies contracts are signed with. The list shows each supplier's **name**, the **group** it is filed under (DGA, DSCI…) and the number of its **contracts** in any state; click the number to see those contracts in the Contracts list. Click anywhere in the first cell of a row to open the supplier's page.
+
+**Sorting.** The list starts in the order of the names (capitals and accents ignored). Click a column header to sort by it (▲ ascending); click it again to reverse it (▼). The small arrows ▴ and ▾ beside each header pick ascending or descending for that column directly; a column already in the sort keeps its place and only changes direction, a new one is added as the next criterion, up to three. With several criteria each header shows its order as a small number; **×** removes one criterion and **Clear sort** removes them all. Empty groups come last whichever way you sort, and the counts sort as numbers. The sort is part of the address, so a reload or **‹ Back** keeps it.
+
+**A supplier's page** shows its name and group and the contracts it won (planned contracts are not included): a table with one block per year, newest first and contracts without a date last, each with the contract number (a link to the contract; an archived one is marked), a short description, the scope, the value and the period, a total for each year and a grand total with the number of contracts. A supplier with none says *No contracts.* Above the table a **chart** shows the average price per month of those contracts over time: each contract is a step from the start to the end of its term (its height is the value divided by the months, so the area is the value; with a plan of execution the step follows the periods), where several are in force together a red line adds their prices, and a dashed line marks today. Hover a step for the details, click it to open the contract. Under the chart: the years covered, the total value and the mean price per month. Contracts without a value or without start and end are not drawn. The contract pages arrive in a later version: until then a contract's link says so.
+
+**Adding and changing** (administrators and editors): **New supplier** on the list, or **Edit** on a row or on the supplier's page. The **name** can't be empty or longer than 200 characters, and must not be the name of another supplier ignoring capitals, extra spaces and the way accents are written; the **group** is optional, up to 100 characters. **Save** shows *Saved 'name'.* and goes back to the list as you left it (its sort and where you were in it). A name that is refused comes back with what you typed and the reason under the field.
+
+**Deleting** (administrators only): **Delete** in the row, or beside **Save** on the Edit page, asks first (*Delete Acme?*, *Delete this record?*). A supplier that contracts use can't be deleted: its Delete in the list is greyed out (*Used by contracts*), and on the Edit page the refusal names those contracts as links (*Change it in: …*), so you can change them and try again. A deletion is also refused while a contract file of the folder can't be read, because it might use the supplier; the message names the files and says to fix them, or to try again in a moment when another program holds them. Otherwise *Deleted 'name'.* appears and the list is shown again.
+
+Viewers see the list and the pages without New, Edit or Delete. The address of a New or Edit page opened by someone whose role can't use it shows *403 Forbidden*: choose yourself in **Who am I?**.
+
 ## Problems of the folder
 
 The files of the folder may be changed by other programs or by hand, so the application checks everything it reads. What it can't use is reported, not hidden: when there are problems, the menubar shows **⚠ N problems** (red when one is an error). Click it for the list: each problem with its level, its file, the place in the file and what is wrong.
@@ -74,6 +88,8 @@ When you save a record whose file was changed elsewhere since the page read it, 
 When something you typed is refused (an empty name, a name already in use, a date that does not exist), the form comes back with what you typed and the reason under each field. Other refusals (a record still in use, a file that can't be read) appear as a red message at the top of the page, with links to the records to change first, and stay until your next action.
 
 Before a deletion the page asks in a small window (*Delete this record?*): **OK** deletes, **Cancel** or the Escape key does nothing.
+
+**‹ Back** at the top of a record's page or form goes back to the page you came from, as you left it (its sort, search, page and scroll position).
 
 ## Messages
 

@@ -67,6 +67,9 @@
   // @relation(SCP-0009, scope=function)
   function casefold(s) { return mapped(FOLD, s); }
 
+  // unicodedata.combining(ch) != 0 of Python: a mark whose canonical combining class is not 0 (fold-data.js)
+  function is_combining(ch) { MARKS.lastIndex = 0; var r = MARKS.test(ch); MARKS.lastIndex = 0; return r; }
+
   // The key that orders the siblings of the scope tree, as scopes/services.py _sort_key: the name in NFKD, case
   // folded, without combining marks ("Ética" is "etica", before "Eva"); then that form with its marks.
   // @relation(SCP-0004, scope=function)
@@ -139,6 +142,6 @@
     return sign(a.length - b.length);
   }
 
-  return { lower: lower, upper: upper, name_key: name_key, casefold: casefold, tree_key: tree_key, compare_icu: compare_icu, compare_lower_icu: compare_lower_icu, compare_database: compare_database,
+  return { lower: lower, upper: upper, name_key: name_key, casefold: casefold, is_combining: is_combining, tree_key: tree_key, compare_icu: compare_icu, compare_lower_icu: compare_lower_icu, compare_database: compare_database,
     compare_lower_database: compare_lower_database, compare_name_paths: compare_name_paths, collation: data.collation };
 });

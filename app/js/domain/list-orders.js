@@ -13,10 +13,10 @@
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('./names.js') : root.CM.names, node ? require('./days.js') : root.CM.days,
     node ? require('./list-sorting.js') : root.CM.listSorting, node ? require('./workflow.js') : root.CM.workflow,
-    node ? require('../model.js') : root.CM.model);
+    node ? require('../model.js') : root.CM.model, node ? require('../util.js') : root.CM.util);
   if (node) module.exports = api;
   else (root.CM = root.CM || {}).listOrders = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (N, D, LS, W, M) {
+})(typeof self !== 'undefined' ? self : globalThis, function (N, D, LS, W, M, U) {
   'use strict';
 
   var absent = function (v) { return v === null || v === undefined || v === ''; };
@@ -52,13 +52,16 @@
   var STATE_CODES = Object.keys(W.STATES);
   function state_rank(state) { var i = STATE_CODES.indexOf(state); return i < 0 ? 99 : i; }
 
-  var by_id_desc = function (a, b) { return b.id - a.id; };
+  // The last tie: the id (STO-0012: text; the vectors give numbers), as util.compareIds orders ids: numbers first by
+  // value (the original's pk order), then the others as text. Contracts and tenders put the newest first.
+  var by_id = function (a, b) { return U.compareIds(String(a.id), String(b.id)); };
+  var by_id_desc = function (a, b) { return by_id(b, a); };
   var LISTS = {
     contracts: { columns: LS.COLUMNS, ties: function (a, b) { return nulls_last(a.contract_date, b.contract_date, true) || by_id_desc(a, b); } },
     tenders: { columns: LS.TENDER_COLUMNS, ties: function (a, b) { return nulls_last(a.state_due, b.state_due, false) || by_id_desc(a, b); } },
-    suppliers: { columns: LS.SUPPLIER_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.name, b.name) || a.id - b.id; } },
-    people: { columns: LS.PERSON_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.ref, b.ref) || a.id - b.id; } },
-    titles: { columns: LS.TITLE_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.name, b.name) || a.id - b.id; } }
+    suppliers: { columns: LS.SUPPLIER_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.name, b.name) || by_id(a, b); } },
+    people: { columns: LS.PERSON_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.ref, b.ref) || by_id(a, b); } },
+    titles: { columns: LS.TITLE_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.name, b.name) || by_id(a, b); } }
   };
 
   // The rows of the list `list` (contracts, tenders, suppliers, people, titles) in the order of `keys`

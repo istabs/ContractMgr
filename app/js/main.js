@@ -153,6 +153,8 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
       form: shell.formState && shell.formState.url === route.url ? shell.formState : null,
       today: today, href: R.href, withQuery: function (changes, keepPage) { return R.withQuery(route, changes, keepPage); },
       back: function (fallback) { var t = RT.backTarget(loadStack(), route.url); return t ? '#' + t : fallback; },
+      // the view of page `hash` left last, with its sort, search and page (UI-0014), else `hash` itself
+      backTo: function (hash) { var t = RT.backTargetOwn(loadStack(), R.parse(hash).url); return t ? '#' + t : hash; },
       run: run, done: done, say: say, go: go, render: rerender
     };
   }

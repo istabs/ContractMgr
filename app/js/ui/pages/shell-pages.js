@@ -1,11 +1,13 @@
 /*
  * The views of the shell that are not pages of the original: a page that arrives in a later milestone, an address
- * that is no page (Django's 404), and the problems of the data folder (STO-0014). Pure: render(ctx) gives markup.
+ * that is no page (Django's 404), a page the role may not open (Django's 403), and the problems of the data folder
+ * (STO-0014). Pure: render(ctx) gives markup.
  */
 // @relation(STO-0014, scope=file)
 // @relation(STO-0034, scope=file)
 // @relation(UI-0019, scope=file)
 // @relation(UI-0020, scope=file)
+// @relation(UI-0023, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../html.js') : root.CM.html, node ? require('../router.js') : root.CM.router);
@@ -15,6 +17,7 @@
     pages.placeholder = api.placeholder;
     pages.notfound = api.notfound;
     pages.problems = api.problems;
+    pages.forbidden = api.forbidden;
   }
 })(typeof self !== 'undefined' ? self : globalThis, function (H, R) {
   'use strict';
@@ -57,6 +60,17 @@
     }
   };
 
+  // Django's answer to a page the role may not open (PermissionDenied: the original's tenant_view with edit or admin):
+  // its 403 page, and what to do, since here the role comes from "Who am I?" (STO-0007).
+  // @relation(UI-0023, scope=function)
+  var forbidden = {
+    title: function () { return '403 Forbidden'; },
+    render: function () {
+      return html`<h1>403 Forbidden</h1>
+<p class="muted">Your role can't open this page. Choose yourself in "Who am I?"; if your role is not enough, an administrator gives roles in Settings.</p>`;
+    }
+  };
+
   // Errors first, then warnings; by file and place, in the order the model found them otherwise.
   function sorted(problems) {
     return problems.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) {
@@ -93,5 +107,5 @@ A <strong>warning</strong> is a rule the file breaks: the value is kept as writt
     }
   };
 
-  return { TITLES: TITLES, titleOf: titleOf, placeholder: placeholder, notfound: notfound, problems: problems, counts: counts, sorted: sorted };
+  return { TITLES: TITLES, titleOf: titleOf, placeholder: placeholder, notfound: notfound, forbidden: forbidden, problems: problems, counts: counts, sorted: sorted };
 });
