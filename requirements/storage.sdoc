@@ -93,3 +93,83 @@ STATEMENT: >>>
 The application shall have a SemVer version, the same in the page and in the
 package, raised by one command.
 <<<
+
+[REQUIREMENT]
+UID: STO-0011
+TITLE: One canonical layout for every file
+STATEMENT: >>>
+Every file the system writes in the data folder shall carry its schema number,
+and the system shall always write the same text for the same content: fields in
+a fixed order, empty fields left out, money as a decimal string with two places,
+days as dates, moments in UTC to the second, lists of ids and lists of tables
+sorted. A required field shall always be written, even when it is empty. Reading a file in that layout and writing it again shall give the same
+bytes. A file with a schema number the system does not know shall not be read,
+nor written.
+<<<
+
+[REQUIREMENT]
+UID: STO-0012
+TITLE: Ids that never change
+STATEMENT: >>>
+Every record shall have an id of lower-case letters, digits and hyphens, at most
+40 characters, that never changes, is never reused and is never derived from a
+field a person can edit. The id of a contract or a tender shall be its file name.
+Records migrated from ContractMgr shall keep their database key as id; new
+records shall get an id that starts with a letter, followed by the moment of
+creation and a random part, so that new ids are unique without a shared counter
+and sort in the order the records were made.
+<<<
+
+[REQUIREMENT]
+UID: STO-0013
+TITLE: Each relation stored once
+STATEMENT: >>>
+Every relation between records shall be stored on one side only, and the other
+side, the scope tree's locations and the journal of each tender shall be derived
+when the folder is read, so that changing a relation writes one file and the two
+sides can't disagree. A tender journal entry that belongs to several tenders
+shall be stored once, in the file of the first, with the others named in it.
+<<<
+
+[REQUIREMENT]
+UID: STO-0014
+TITLE: Problems in the folder are reported, not fatal
+STATEMENT: >>>
+The system shall read every file of the data folder that it can and report,
+with the file, the place and a message, what it could not. A file that is not
+valid TOML, has a date that is not a day of the calendar, has a value of the
+wrong type, an unknown key (whatever its name, including names of properties
+every object has), a missing required field or a repeated id shall be
+reported as an error; what was not understood is left out and the system shall
+not write that file until it is fixed. A broken rule (length, blank, negative,
+order of dates, a name used twice, a non-leaf scope, a cycle of parents, a scope
+more than 32 levels deep, notes that point at an address of the ContractMgr
+server) or a reference to a record that does not exist shall be reported as a
+warning and the value kept as written. A scope more than 32 levels deep shall be
+shown at the top level. Reading the folder shall take time in proportion to its
+size, whatever the files contain, and a file larger than the limit shall be
+refused without reading its text.
+<<<
+
+[REQUIREMENT]
+UID: STO-0015
+TITLE: Text survives exactly
+STATEMENT: >>>
+Any text a person writes shall be read back from the data folder exactly as it
+was written, including quotes, backslashes, line breaks of any kind (also at the
+end of the text), spaces at either end, the
+character #, accents in composed or decomposed Unicode, emoji and control
+characters. Only half of a surrogate pair, which can't be stored in UTF-8, shall
+become the replacement character.
+<<<
+
+[REQUIREMENT]
+UID: STO-0016
+TITLE: One time zone for the organisation
+STATEMENT: >>>
+The system shall show moments and decide which day is today in the time zone of
+the organisation, kept in the settings of the data folder, as ContractMgr does
+with its TIME_ZONE setting. When the settings name no time zone, or one the
+browser does not know, the system shall use Europe/Lisbon, and in the second
+case report a warning.
+<<<

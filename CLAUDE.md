@@ -34,5 +34,5 @@ ContractMgr (`../ContractMgr`) without an application server or a database: a st
 - **Tests:** all border conditions (empty, blank, maximum and over, duplicates by case and space, zero/one/many, missing ids, failed second write, each role, hostile input). A bug fix starts with a failing test.
 - **Documentation:** update the affected files of `documentation/` in the same change; a new document is added to `documentation/README.md`. User-visible changes also update the User Manual, Training and Presentation.
 - **Acceptance tests:** update `uat/uat-web-data.js`; ids are stable and append-only.
-- **Security:** `/security-review` for changes that touch untrusted input; an OWASP ZAP baseline against `npm start` when plan mode is used and in M9.
+- **Security:** `/security-review` for changes that touch untrusted input (it needs a git remote; until the repository has one, give the same review to a separate agent with the changed files and without your conclusions); an OWASP ZAP baseline against `npm start` when plan mode is used and in M9.
 - **Secrets and real data** (database dumps, data folders) never enter git.

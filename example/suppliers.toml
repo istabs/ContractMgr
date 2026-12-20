@@ -1,0 +1,16 @@
+schema = 1
+
+[[suppliers]]
+id = "1"
+name = "Adobe Systems Ireland"
+group = "DGA"
+
+[[suppliers]]
+id = "2"
+name = "Outsystems, S.A."
+group = "DGA"
+
+[[suppliers]]
+id = "3"
+name = "Segurança & Cª, Lda."
+group = "DSCI"

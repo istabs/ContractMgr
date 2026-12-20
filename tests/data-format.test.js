@@ -1,0 +1,40 @@
+// documentation/Data Format.md describes every field that app/js/toml-io.js declares, and the example covers them.
+// @relation(STO-0011, scope=file)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const io = require('../app/js/toml-io.js');
+const { texts } = require('./example.js');
+
+const doc = fs.readFileSync(path.join(__dirname, '..', 'documentation', 'Data Format.md'), 'utf8');
+const all = (schema) => [].concat(schema.top || [], ...(schema.arrays || []).map((a) => a.fields),
+  ...(schema.maps || []).map((m) => (m.value.fields || []))).concat((schema.arrays || []).flatMap((a) => a.fields).flatMap((f) => f.fields || []));
+
+test('every file and every field is in Data Format.md', () => {
+  const missing = [];
+  for (const [kind, schema] of Object.entries(io.SCHEMAS)) {
+    if (!doc.includes('## ' + schema.path.replace('<id>', '&lt;id&gt;'))) missing.push(schema.path);
+    for (const f of all(schema)) if (!doc.includes('`' + f.name + '`') && !doc.includes(f.name + ' =') && !doc.includes(', ' + f.name)) missing.push(kind + '.' + f.name);
+    for (const m of schema.maps || []) if (!doc.includes(m.name)) missing.push(kind + '.' + m.name);
+    for (const a of schema.arrays || []) if (!doc.includes('[[' + a.name + ']]')) missing.push(kind + '.[[' + a.name + ']]');
+  }
+  assert.deepEqual(missing, []);
+});
+
+test('the example folder gives every field a value', () => {
+  const files = Object.entries(texts()).map(([p, t]) => io.parseFile(p, t));
+  const unused = [];
+  for (const [kind, schema] of Object.entries(io.SCHEMAS)) {
+    const data = files.filter((f) => f.kind === kind).map((f) => f.data);
+    const used = (records, fields, where) => fields.forEach((f) => {
+      const values = records.map((r) => r[f.name]);
+      if (!values.some((v) => v !== null && v !== '' && v !== false && !(Array.isArray(v) && !v.length) && !(f.def && v === f.def))) unused.push(where + f.name);
+      if (f.type === 'rows') used(values.flat(), f.fields, where + f.name + '.');
+    });
+    used(data, schema.top || [], kind + '.');
+    for (const a of schema.arrays || []) used(data.flatMap((d) => d[a.name]), a.fields, kind + '.' + a.name + '.');
+    for (const m of schema.maps || []) if (!data.some((d) => Object.values(d[m.name]).some((v) => v && (typeof v !== 'object' || Object.values(v).some(Boolean))))) unused.push(kind + '.' + m.name);
+  }
+  assert.deepEqual(unused, []);
+});

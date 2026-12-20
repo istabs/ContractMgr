@@ -1,0 +1,22 @@
+schema = 1
+number = "5/DGA/2022"
+contract_date = 2022-02-01
+aka = "Adobe 2022"
+value = "30000.00"
+scope = "3"
+supplier = "1"
+manager = "1"
+starts_on = 2022-04-01
+ends_on = 2025-03-31
+real_starts_on = 2022-04-01
+real_ends_on = 2025-03-31
+archived = true
+created_at = 2025-11-02T10:00:00Z
+
+[[events]]
+id = "3"
+at = 2025-04-01T09:00:00Z
+author = "CSA"
+from_state = "active"
+to_state = "archived"
+text = "Archived"

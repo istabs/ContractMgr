@@ -1,0 +1,21 @@
+schema = 1
+
+[[moves]]
+id = "1"
+by = "1"
+summary = "Moved Outsystems to /DGA/Apps"
+created_at = 2025-11-03T09:15:00Z
+entries = [
+  { scope = "4", name = "Outsystems", from = "1", to = "2" },
+]
+
+[[moves]]
+id = "2"
+by = "1"
+summary = "Moved 2 scopes to the top level"
+created_at = 2025-11-04T16:40:00Z
+undone_at = 2025-11-04T16:41:12Z
+entries = [
+  { scope = "5", name = "Formação", from = "1" },
+  { scope = "8", name = "Comunicações", from = "6" },
+]

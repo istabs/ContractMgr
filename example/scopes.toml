@@ -1,0 +1,49 @@
+schema = 1
+
+[[scopes]]
+id = "1"
+name = "DGA"
+started = 2020-01-01
+created_at = 2025-11-02T10:00:00Z
+
+[[scopes]]
+id = "2"
+name = "Apps"
+parent = "1"
+created_at = 2025-11-02T10:00:00Z
+
+[[scopes]]
+id = "3"
+name = "Adobe"
+parent = "2"
+created_at = 2025-11-02T10:00:00Z
+
+[[scopes]]
+id = "4"
+name = "Outsystems"
+parent = "2"
+created_at = 2025-11-02T10:00:00Z
+
+[[scopes]]
+id = "5"
+name = "Formação"
+parent = "1"
+created_at = 2025-11-02T10:00:00Z
+
+[[scopes]]
+id = "6"
+name = "DSCI"
+created_at = 2025-11-02T10:00:00Z
+
+[[scopes]]
+id = "7"
+name = "SOC \"24x7\""
+parent = "6"
+created_at = 2025-11-02T10:00:00Z
+
+[[scopes]]
+id = "8"
+name = "Comunicações"
+started = 2021-03-01
+ended = 2025-12-31
+created_at = 2025-11-02T10:00:00Z
