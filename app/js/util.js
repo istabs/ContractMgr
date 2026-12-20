@@ -93,12 +93,11 @@
 
   /* ---------- text ---------- */
 
-  // Blanks at the ends removed and runs of blanks made one space, as Python's " ".join(s.split()).
-  function collapse(s) { return String(s == null ? '' : s).split(/\s+/).filter(Boolean).join(' '); }
+  // Python's white space (str.isspace), not JavaScript's \s: \x1c to \x1f and \x85 are, U+FEFF is not.
+  var SPACES = /[\t\n\v\f\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/;
 
-  // How names are compared for clashes (SCP-0012, CTR-0008): composed Unicode, blanks collapsed, letter case ignored.
-  // @relation(SCP-0012, scope=function)
-  function nameKey(s) { return collapse(String(s == null ? '' : s).normalize('NFC')).toLowerCase(); }
+  // Blanks at the ends removed and runs of blanks made one space, as Python's " ".join(s.split()).
+  function collapse(s) { return String(s == null ? '' : s).split(SPACES).filter(Boolean).join(' '); }
 
   // Length in characters (code points), as the database counts them, not in UTF-16 units.
   function charLength(s) { return Array.from(String(s)).length; }
@@ -107,6 +106,6 @@
     ID: ID, isId: isId, newId: newId, compareIds: compareIds,
     centsOf: centsOf, moneyText: moneyText,
     isDate: isDate, instantOf: instantOf,
-    collapse: collapse, nameKey: nameKey, charLength: charLength
+    collapse: collapse, charLength: charLength
   };
 });

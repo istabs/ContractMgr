@@ -89,3 +89,28 @@ test('a file larger than the limit is not read into memory (security review)', a
   }
   assert.equal((await new MemoryStorage({ 'a.toml': 'é'.repeat(50) }).read('a.toml', 99)).text, null, 'the limit is in bytes');
 });
+
+// STO-0004: a folder chosen with <input type="file" webkitdirectory> in a browser that cannot write one
+// @relation(STO-0004, scope=function)
+test('file list: reads the chosen folder, refuses to write, leaves out what is not in it', async () => {
+  const { FileListStorage } = require('../app/js/storage.js');
+  const file = (path, text, lastModified = 7) => ({ webkitRelativePath: path, size: new TextEncoder().encode(text).length, lastModified, text: async () => text });
+  const s = new FileListStorage([
+    file('data/settings.toml', 'schema = 1\n'), file('data/contracts/1.toml', 'número = "é"\n'), file('data/images/1.png', 'xxxxxxxx'),
+    file('other/x.toml', 'x'), file('data/../x.toml', 'x'), file('data//y.toml', 'y'), file('loose.toml', 'z'), { webkitRelativePath: undefined },
+  ]);
+  assert.equal(s.readOnly, true);
+  assert.equal(s.name, 'data');
+  assert.deepEqual(await s.list(''), [{ name: 'contracts', kind: 'dir' }, { name: 'images', kind: 'dir' }, { name: 'settings.toml', kind: 'file' }]);
+  assert.deepEqual(await s.list('contracts'), [{ name: '1.toml', kind: 'file' }]);
+  assert.deepEqual(await s.list('nothing'), []);
+  assert.deepEqual(await s.read('contracts/1.toml'), { text: 'número = "é"\n', size: 15, lastModified: 7 });
+  assert.deepEqual(await s.read('images/1.png', 0), { text: null, size: 8, lastModified: 7 }); // the bytes are not read
+  assert.equal(await s.read('x.toml'), null);
+  assert.equal(await s.read('constructor'), null);
+  await assert.rejects(s.read('../x.toml'), /Invalid path/);
+  await assert.rejects(s.write('settings.toml', 'x'), (e) => e.code === 'read-only');
+  await assert.rejects(s.remove('settings.toml'), (e) => e.code === 'read-only');
+  assert.equal(new FileListStorage([]).name, 'folder');
+  assert.deepEqual(await new FileListStorage(null).list(''), []);
+});

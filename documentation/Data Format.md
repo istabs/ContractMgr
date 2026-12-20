@@ -146,7 +146,7 @@ entries = [
 |---|---|---|
 | `id` | id | required |
 | `by` | id of a person | who made the move (the person of "Who am I?"); only that person undoes it |
-| `summary` | text | at most 300; what the Undo button says |
+| `summary` | text | at most 300; what the Undo button says. The application cuts a longer one, ending it with `…` |
 | `created_at`, `undone_at` | moment | `undone_at` is set when the move was undone |
 | `entries` | list of `{ scope, name, from, to }` | one per scope moved: its id (required), its name then (at most 200), the parent it left and the parent it went to; no `from` or `to` means the top level. These ids may name scopes since deleted |
 
@@ -342,10 +342,12 @@ A picture of the notes of a journal entry (JRN-0005), with the extension of its 
 
 ## Actions that write two files
 
-They write in a fixed order that leaves a readable folder if the second write fails. The details are in the milestones that write them (M4a, M4b):
+They write in a fixed order that leaves a readable folder if the second write fails. Nothing is written when either file was changed outside or has an error; if the second write fails, the page says which file was saved and which was not (STO-0020). The actions of M4b are done in that milestone:
 
 | Action | First | Then |
 |---|---|---|
+| move scopes, with a person chosen in "Who am I?" | `scopes.toml` | `scopes-history.toml` (if it fails, the move is made and can't be undone) |
+| undo a move of scopes | `scopes.toml` | `scopes-history.toml` (if it fails, the move is undone but still offered: a second undo is refused, as the scopes are no longer where it left them, and drops it) |
 | create a contract with a generated number | `settings.toml` (counter) | the contract |
 | a journal note with a new picture | the picture | the contract or tender |
 | delete a contract that others inherit from | the contracts that inherit | delete the contract |

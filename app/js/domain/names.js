@@ -3,36 +3,77 @@
 // - Django's default orderings (suppliers, titles, people, procedure types, scopes) use the database's own
 //   collation, the libc one of the original's server (en_US.UTF-8 on macOS), whose weights collation-data.js holds.
 // PostgreSQL's collations are deterministic: names equal for the collation are then ordered by their bytes, which
-// in UTF-8 is the order of their code points. lower() is PostgreSQL's, character by character.
+// in UTF-8 is the order of their code points. lower() and upper() are PostgreSQL's, character by character.
+// The scope tree orders siblings in Python, by tree_key (scopes/services.py _sort_key), with fold-data.js.
 // @relation(CTR-0011, scope=file)
 // @relation(SCP-0004, scope=file)
 // @relation(STO-0019, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
-  var api = factory(node ? require('./collation-data.js') : root.CM.collationData, node ? require('./days.js') : root.CM.days);
+  var api = factory(node ? require('./collation-data.js') : root.CM.collationData, node ? require('./days.js') : root.CM.days,
+    node ? require('./fold-data.js') : root.CM.foldData);
   if (node) module.exports = api;
   else (root.CM = root.CM || {}).names = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (data, D) {
+})(typeof self !== 'undefined' ? self : globalThis, function (data, D, F) {
   'use strict';
 
   var int = function (s) { return parseInt(s, 36); };
 
-  // PostgreSQL's lower(): runs of "<first>:<count>:<step>:<delta>"
-  var LOWER = new Map();
-  data.lower.split(' ').forEach(function (run) {
-    var p = run.split(':'), first = int(p[0]), n = int(p[1]), step = int(p[2]);
-    var delta = p[3].charAt(0) === '-' ? -int(p[3].slice(1)) : int(p[3]);
-    for (var i = 0; i < n; i++) LOWER.set(first + i * step, first + i * step + delta);
-  });
-
-  // @relation(CTR-0011, scope=function)
-  function lower(s) {
+  // A mapping of code points from runs of "<first>:<count>:<step>:<delta>" (base 36), into `map` as strings.
+  function runs(text, map) {
+    text.split(' ').forEach(function (run) {
+      var p = run.split(':'), first = int(p[0]), n = int(p[1]), step = int(p[2]);
+      var delta = p[3].charAt(0) === '-' ? -int(p[3].slice(1)) : int(p[3]);
+      for (var i = 0; i < n; i++) map.set(first + i * step, String.fromCodePoint(first + i * step + delta));
+    });
+    return map;
+  }
+  function mapped(map, s) {
     var out = '';
     for (var ch of String(s)) {
-      var to = LOWER.get(ch.codePointAt(0));
-      out += to === undefined ? ch : String.fromCodePoint(to);
+      var to = map.get(ch.codePointAt(0));
+      out += to === undefined ? ch : to;
     }
     return out;
+  }
+
+  var LOWER = runs(data.lower, new Map()), UPPER = runs(data.upper, new Map());
+
+  // PostgreSQL's lower()
+  // @relation(CTR-0011, scope=function)
+  function lower(s) { return mapped(LOWER, s); }
+
+  // PostgreSQL's upper(): two names are the same for the original when their upper() is (Django's iexact).
+  // @relation(SCP-0012, scope=function)
+  // @relation(STO-0019, scope=function)
+  function upper(s) { return mapped(UPPER, s); }
+
+  // The key by which two names are the same (SCP-0012, CTR-0008, CTR-0027, TND-0002): as the original stores a name
+  // (Python's blanks collapsed, composed Unicode) and compares it (UPPER(a) = UPPER(b), Django's iexact).
+  var BLANKS = new RegExp('[' + D.SPACE + ']+');
+  // @relation(SCP-0012, scope=function)
+  function name_key(s) {
+    return upper(String(s === null || s === undefined ? '' : s).split(BLANKS).filter(Boolean).join(' ').normalize('NFC'));
+  }
+
+  // Python's str.casefold() and unicodedata.combining() (fold-data.js)
+  var FOLD = runs(F.casefold, new Map());
+  Object.keys(F.casefold_multi).forEach(function (k) { FOLD.set(parseInt(k, 16), F.casefold_multi[k]); });
+  var MARKS = new RegExp('[' + F.combining.split(' ').map(function (r) {
+    return r.split('-').map(function (x) { return '\\u{' + x + '}'; }).join('-');
+  }).join('') + ']', 'gu');
+
+  // Python's str.casefold()
+  // @relation(SCP-0009, scope=function)
+  function casefold(s) { return mapped(FOLD, s); }
+
+  // The key that orders the siblings of the scope tree, as scopes/services.py _sort_key: the name in NFKD, case
+  // folded, without combining marks ("Ética" is "etica", before "Eva"); then that form with its marks.
+  // @relation(SCP-0004, scope=function)
+  // @relation(STO-0019, scope=function)
+  function tree_key(name) {
+    var full = mapped(FOLD, String(name).normalize('NFKD'));
+    return [full.replace(MARKS, ''), full];
   }
 
   // The ICU root collation, as "und-x-icu"; "en" has no tailoring of its own, should an engine lack "und".
@@ -98,6 +139,6 @@
     return sign(a.length - b.length);
   }
 
-  return { lower: lower, compare_icu: compare_icu, compare_lower_icu: compare_lower_icu, compare_database: compare_database,
+  return { lower: lower, upper: upper, name_key: name_key, casefold: casefold, tree_key: tree_key, compare_icu: compare_icu, compare_lower_icu: compare_lower_icu, compare_database: compare_database,
     compare_lower_database: compare_lower_database, compare_name_paths: compare_name_paths, collation: data.collation };
 });

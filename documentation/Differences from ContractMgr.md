@@ -21,10 +21,16 @@ Some inputs make the original raise an exception (a server error page). The port
 |---|---|---|
 | A supplier or scope whose priced contracts are all worth 0 € | the price chart divides by zero | no chart (CTR-0030) |
 | A journal link whose key has digits of another script that are not decimal, such as `[[tender:²]]` | `int()` fails | not found, as any other missing record |
+| A move of scopes whose summary is longer than 300 characters (two long names) | the database refuses the history row | the summary is cut, ending with `…` |
+| Undo a move after someone moved the old parent inside the moved scope | the scopes are put back and their paths no longer agree | refused, and the move is removed from the history (SCP-0010) |
 
 ## Stricter than the original
 
 A link in the notes to a page address with a backslash, such as `/\example.com`, is dropped and its text kept (JRN-0003): a browser reads it as `//example.com`, another site, or from a file a network share. The original keeps it.
+
+A scope, supplier, key person or procedure type can't be deleted while a contract or tender file can't be read at all, for example a synchronisation client's conflicted copy (STO-0022): the original has no such files.
+
+A key person who holds a role in the data folder can't be deleted until the role is changed in Settings (STO-0021). The original keeps roles on user accounts, apart from the people, so a deletion there never takes away anyone's access.
 
 ## Addresses
 
@@ -34,12 +40,12 @@ Pictures in the notes are files of the data folder, `images/<id>.<ext>`, instead
 
 Withdrawn (marked so in `requirements/`, with the reason): SCP-0003, SCP-0006, SCP-0007, SCP-0008, SCP-0011, UI-0004 (administration site); CTR-0009, TND-0011 (importers); JRN-0007, JTD-0010 (one-time conversions); UI-0002, SEC-0002 (server).
 
-Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline).
+Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree).
 
-New: the STO area (STO-0001 to STO-0019).
+New: the STO area (STO-0001 to STO-0021).
 
 The other requirements are carried over as written. Where they speak of a tenant, read the data folder; where they speak of signing in, of the server or of another tenant, they are revised or withdrawn by the milestone that implements them, at the latest in M9.
 
 ## Acceptance tests
 
-Five ids of the original name two tests each (WEB-CTR-011, WEB-CTR-020, WEB-UI-006, WEB-UI-007, WEB-UI-015); they are kept. WEB-ACC-001 and WEB-ACC-002 are withdrawn; WEB-STO-001 to WEB-STO-003 are new.
+Five ids of the original name two tests each (WEB-CTR-011, WEB-CTR-020, WEB-UI-006, WEB-UI-007, WEB-UI-015); they are kept. WEB-ACC-001 and WEB-ACC-002 are withdrawn; WEB-STO-001 to WEB-STO-006 are new.
