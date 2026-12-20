@@ -92,9 +92,14 @@ The tests run the services over a `MemoryStorage` with a failing write, a clock 
 
 ## Reused from ContractMgr, unchanged
 
-`app/css/`, `assets/icons/` and, in `app/js/`: `gantt-core`, `budget-core`, `priority-core`, `activity-core`, `plan-edit-core`, `people-grid-core`, `richtext-core`, `return-to-core`, `journal-link-core`, `scope-tree`, `toast`, `theme` and (M5) `row-link`, with their tests in `tests/` (only the paths in the tests differ) and `tests/vectors/plan_vectors.json`. They publish their own global names (for example `BudgetCore`), not `CM`. The page loads `theme`, `toast`, `return-to-core`, `row-link` and `plan-edit-core` (which `replanning.js` needs); the others come with their pages.
+`app/css/`, `assets/icons/` and, in `app/js/`: `gantt-core`, `budget-core`, `priority-core`, `activity-core`, `plan-edit-core`, `people-grid-core`, `richtext-core`, `return-to-core`, `journal-link-core`, `scope-tree` (its page wiring is removed, M6a, below), `toast`, `theme` and (M5) `row-link`, with their tests in `tests/` (only the paths in the tests differ) and `tests/vectors/plan_vectors.json`. They publish their own global names (for example `BudgetCore`), not `CM`. The page loads `theme`, `toast`, `return-to-core`, `row-link` and `plan-edit-core` (which `replanning.js` needs); the others come with their pages.
 
 `ui/detail-panel.js` is the original's `detail-panel.js` with its pure part (`normalizeMode`, `opensInPanel`, `KEY`, `MIN_WIDTH`) unchanged and its test copied; the wiring fills the panel by rendering the item's route instead of an HTMX request. `toast.js` is unchanged: it turns into toasts the `.msg.success` and `.msg.info` it finds when the event `htmx:afterSwap` reaches the body, so the shell puts its confirmations in `#messages` and sends that event (there is no HTMX).
+
+### Changed on purpose (M6a)
+
+- `scope-tree.js`: the original ends with an `init()` that wires the page it was loaded in. Here the pure part is unchanged and the wiring is removed; in the browser the file publishes `ScopeTree`, and `ui/pages/scopes.js` paints the tree and calls it, because pages are drawn again after navigation. `tests/scope-tree.test.js` is the original's.
+- `scope-dnd.js` and `people-grid.js` keep the original's pure functions and tests, with delegated document listeners instead of listeners on elements. Their results leave through a hidden button the page renders: the drop fills `#drop-move` (`data-ids`, `data-parent`) and clicks it; the grid fills `#grid-save` (`data-field`, `data-cells`) and the page answers with a `people-grid:saved` event. The grid's input also gets an `aria-label`.
 
 ## From WABS, adapted
 

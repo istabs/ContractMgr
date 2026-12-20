@@ -1,6 +1,6 @@
 # User manual
 
-ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
+ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5 and M6a); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
 
 | Chapters | Milestone |
 |---|---|
@@ -69,6 +69,59 @@ With nobody chosen, or a person without a role, you read like a viewer. A new fo
 **Deleting** (administrators only): **Delete** in the row, or beside **Save** on the Edit page, asks first (*Delete Acme?*, *Delete this record?*). A supplier that contracts use can't be deleted: its Delete in the list is greyed out (*Used by contracts*), and on the Edit page the refusal names those contracts as links (*Change it in: …*), so you can change them and try again. A deletion is also refused while a contract file of the folder can't be read, because it might use the supplier; the message names the files and says to fix them, or to try again in a moment when another program holds them. Otherwise *Deleted 'name'.* appears and the list is shown again.
 
 Viewers see the list and the pages without New, Edit or Delete. The address of a New or Edit page opened by someone whose role can't use it shows *403 Forbidden*: choose yourself in **Who am I?**.
+
+## Scopes
+
+**Scopes** → the tree of scopes of your organisation. Groups and the scopes inside them are the same thing: any scope can have sub-scopes. Siblings are listed alphabetically, ignoring capital letters and accents. The small number next to a name is how many sub-scopes it has directly; start and end dates, when there are any, are shown as `YYYY-MM-DD → YYYY-MM-DD`.
+
+Only an **administrator** sees the controls below:
+
+- **New top-level scope** (box above the tree): type a name and press *Add*.
+- **Add**: creates a sub-scope under that scope.
+- **Dates**: sets the scope's start and end (YYYY-MM-DD, any may be left empty to clear it). The end can't be before the start, and both must be between 1990 and 2100; they appear next to the scope in the tree. 
+- **Rename**: changes the name. Two scopes under the same parent cannot have the same name (capital letters and spacing do not count).
+- **Move**: choose the new parent, or *top level*. The scope takes all its sub-scopes with it. A scope cannot be moved into itself or into one of its own sub-scopes, nor to a place where a scope with the same name already exists.
+- **Delete**: only for empty scopes, that is without sub-scopes and not used by anything else. You are asked to confirm.
+
+A message above the tree tells you what happened, or why something was refused.
+
+### Moving by dragging, and Undo
+
+Besides the *Move* form, administrators can drag scopes. Each scope has a **⠿** handle on its left:
+
+- **Drag a scope onto another scope** to move it, with all its sub-scopes, inside that one. The target lights up while you drag; it opens afterwards so you see the result.
+- **Drag onto "Drop here to make top-level"** to make it a top-level scope.
+- **Several at once:** tick the boxes of the scopes you want ("N selected" appears; *Clear* unticks them) and drag the handle of any ticked one: they all move together, from whatever parents they were under. Dragging a scope that is not ticked moves only that one. If a scope and one of its sub-scopes are both ticked, the sub-scope simply goes along with its parent.
+- The move is **all or nothing**: if any of the scopes cannot go there (you cannot drop a scope into itself or into one of its own sub-scopes, and two scopes under the same parent cannot have the same name), you get a message and nothing moves. Scopes that already are under the target are left where they are.
+
+**Undo** (above the tree) reverts *your* most recent move (undo needs a person chosen in *Who am I?*) — made by dragging, by a group or by the *Move* form — and its label says which one. Press it again to go back through your earlier moves, newest first (the last 50 are kept, separately for each administrator). It is disabled when there is nothing to undo.
+
+Undo refuses, and changes nothing, when things have changed since: a scope was deleted or moved elsewhere (that move is then forgotten, so the one before it can be undone), or its old parent no longer exists, or its name is now taken in the old place (rename the other scope and press Undo again).
+
+Dragging needs a mouse or trackpad; on a touch screen use the *Move* form. Renaming, creating and deleting are not part of Undo.
+
+### Collapsing the tree
+
+Every scope that has sub-scopes has a **▾** button on its left: click it to hide all of its sub-scopes (at any depth); it turns into **▸**, and clicking again shows them. **Collapse all** and **Expand all** above the tree do it for every scope at once. Anyone can do this, whatever their role.
+
+The tree remembers what you collapsed, for each organisation, on the browser you use (the data folder is the organisation): it stays that way when you reload the page or change the tree. Adding a sub-scope to a collapsed scope, or moving a scope under it, opens it so you can see the result. 
+
+### A scope's page
+
+Click a scope's name to open its page: its data, its **contracts by year** (with a Scope column when it has sub-scopes) and its sub-scopes. An address with an unknown number shows *Not Found*.
+
+
+## People
+
+**Suppliers** and **People** are the lists the contracts choose from (a person has a short reference such as CSA, a name, title, organisation and role). Administrators and editors add and edit them; only an administrator deletes, and only one that no contract uses. Names and references are unique ignoring capital letters and spaces. Viewers see everything and change nothing. **Inline editing in People** (editors and administrators; the rows have no Edit or Delete buttons: click the reference to open a person, whose page has Save and, for administrators, Delete): double-click a cell, or select it and press Enter, to type in it (Enter saves, Esc cancels). Click a cell to select it; drag, or Shift-click or Shift+arrow, to select several cells of the same column. Then paste (Ctrl/Cmd-V): one copied value fills every selected cell; several lines (for instance a column copied from a spreadsheet) fill the selected cells one each from the top, or, with only one cell selected, the cells below it. Ctrl/Cmd-C copies the selected values. A paste is saved all together or not at all; if something is refused (a reference that is empty or already used, a text that is too long) a red message says why and nothing changes. Viewers cannot edit. In **People**, the column **Backlinks** counts everything that points at the person: every contract they manage (in any state) and every tender where they are a focal point. Click the number to open a list of links to those contracts and tenders; click a link to go there. 0 means nothing refers to the person. The **Any manager** choice in the Contracts list still narrows contracts to a manager. A person with a backlink cannot be deleted. When a person is still in use elsewhere (for instance as a focal point of a tender), the refusal lists those tenders as links to their edit pages: change them there and delete again. In Suppliers, the column counts all the contracts of the supplier. Both tables sort like the Contracts list: click a header (or its small ▴ / ▾) to sort, add up to three criteria, **×** removes one and **Clear sort** removes all; text ignores capitals and accents, empty values come last, and the counts sort as numbers.
+
+## Titles
+
+**Titles** is the list of titles a person can hold (Director, Eng., Dr....). Open it from **Settings** in the menu (every member sees Settings; it links to Titles): it shows each title and how many people hold it. Administrators and editors add (**New title**) and rename them (renaming changes it for everyone who holds it); a title cannot be empty, longer than 50 characters or the same as another ignoring capitals and spaces. Only an administrator deletes a title, and only one nobody holds; otherwise the refusal links to the people who hold it. In a person's Edit page the Title is chosen from this list (or left empty); in the People table, type the title in its cell and pick it from the suggestions — a name that is not in the list is refused, so add it in Titles first.
+
+## Procedure types
+
+**Procedure types** (*Types* on the tenders page): code, description, the largest price, the fewest entities, the timeframes and the days after Go of each phase. Administrators add and change them and delete the ones no tender uses. Editors and viewers see the list only; the New and Edit pages show *403* to them. A type used by a tender is not deleted: the refusal links to those tenders.
 
 ## Problems of the folder
 

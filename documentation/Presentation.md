@@ -60,6 +60,8 @@ Milestone M5: the shell and the first page. Opening a folder (read-write, read o
 
 ## Next
 
+Milestone M6a: **Scopes** (the tree with collapsing, dragging, moving several, undo, the Move form and the scope page), **People** (inline grid), **Titles** and **Procedure types**, with the roles and refusals of the original.
+
 M6 builds scopes, people, titles, procedure types, contracts and tenders on the pattern of the Suppliers pages (Architecture, "How a page is built").
 
 ---

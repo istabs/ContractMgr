@@ -1,6 +1,14 @@
 # Scope Tree
 
-How the scopes are stored, changed and ordered. Adapted from the original's `Multi-tenant Scope Tree.md`; the rules and messages are the original's, the storage is the data folder ([Data Format](Data%20Format.md)). The page of the tree (collapsing, dragging, the Move form, the page of a scope) comes with M5 and M6 and will be described here then.
+How the scopes are stored, changed and ordered. Adapted from the original's `Multi-tenant Scope Tree.md`; the rules and messages are the original's, the storage is the data folder ([Data Format](Data%20Format.md)). The page of the tree is `app/js/ui/pages/scopes.js` (M6a).
+
+## The page
+
+- **Collapsing** is the original's: `scope-tree.js` holds the pure functions; the open or closed state of each scope is kept in `localStorage` under `scopeTree:<folder name>`, so each data folder has its own. The toggle, Collapse all and Expand all paint the page directly, so ticks and open forms survive. Adding or moving into a collapsed scope opens it.
+- **Dragging** (`scope-dnd.js`): the drop fills the hidden button `#drop-move` (`data-ids`, `data-parent`) and clicks it, so the move goes through the page's `move-dropped` action and `move_scopes`. A drop that cannot succeed is refused by `canDrop` before it lights up, and by the service otherwise.
+- **Move form**: a `<details>` whose list is filled when it opens, with the whole location of each scope; the current parent is selected.
+- **Undo** is `undo_last_move` of the person chosen in Who am I?; its label comes from `next_undo`.
+- **A scope's page**: data, contracts by year (`CM.parts.byYearTable`) and sub-scopes; an unknown id is Not Found.
 
 ## Storage
 
