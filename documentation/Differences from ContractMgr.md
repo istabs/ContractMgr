@@ -50,6 +50,10 @@ In a folder where nobody has a role yet, everyone is an administrator, so that t
 
 A key person who holds a role in the data folder can't be deleted until the role is changed in Settings (STO-0021). The original keeps roles on user accounts, apart from the people, so a deletion there never takes away anyone's access.
 
+## Scopes, people and types (M6a)
+
+The collapsed state of the scope tree is kept per data folder, not per tenant. Undo needs a person chosen in Who am I?, since there is no sign-in; its button has no arrow. A refusal of the people grid is shown in the message area of the page as well as "Not saved." beside the grid. The grid's cell input has an `aria-label`. The form of a procedure type is opened only by administrators (403 for the others); the list is open to all.
+
 ## The shell
 
 The menubar is the original's, except that **Sign out** becomes **Who am I?** (a choice remembered by the browser for each folder, STO-0033) and that a **⚠ problems** link appears when the folder has files the application could not use (STO-0034). Settings also shows the organisation and its time zone (the original's tenant administration), the roles and the data folder, with **Close the folder**. When the window comes back, the page reads again what changed in the folder (STO-0035). A refused save that the original answered with a page of errors keeps the typed values and shows the reason under each field (UI-0021). Pages of later milestones say which version brings them. A New or Edit page opened by a role that can't use it is the original's *403 Forbidden*, with a line saying to choose oneself in *Who am I?* (UI-0023).
@@ -66,7 +70,7 @@ Pictures in the notes are files of the data folder, `images/<id>.<ext>`, instead
 
 Withdrawn (marked so in `requirements/`, with the reason): SCP-0003, SCP-0006, SCP-0007, SCP-0008, SCP-0011, UI-0004 (administration site); CTR-0009, TND-0011 (importers); JRN-0007, JTD-0010 (one-time conversions); UI-0002, SEC-0002 (server).
 
-Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), TND-0007 and TND-0009 (as above); CTR-0010 again (a generated number skips those in use); STO-0004 and STO-0005 (read only and the demonstration as built in M5), UI-0012 (Settings) and UI-0014 (hash addresses; after a save or a delete, the list as it was left).
+Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), SCP-0005 (what is collapsed is kept by the browser for each folder), SCP-0009 and CTR-0025 (the drop and the grid ask the page, which calls the service), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), TND-0007 and TND-0009 (as above); CTR-0010 again (a generated number skips those in use); STO-0004 and STO-0005 (read only and the demonstration as built in M5), UI-0012 (Settings) and UI-0014 (hash addresses; after a save or a delete, the list as it was left).
 
 New: the STO area (STO-0001 to STO-0035); UI-0019 to UI-0023 (addresses, the shell, refused forms, questions, a page the role may not open); SEC-0004 (values of the folder shown as text, the policy of links); TND-0023 to TND-0025 (deleting a tender and the entries common to the lots while files are not fully known); SCP-0016 (the depth of the tree).
 

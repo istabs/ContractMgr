@@ -386,7 +386,9 @@ together or not at all, under the rules of the Edit page (no field exceeds its l
 which opens the person's Edit page, is changed there); a
 refusal says why and changes nothing. Viewers see the table without these
 controls and cannot change anything; a person of another tenant or one that no
-longer exists is refused.
+longer exists is refused. (Restated in ContractMgr2: a person who no longer
+exists is refused; there is no other tenant; the cells are saved through the
+service, not by a request to a server.)
 <<<
 
 [REQUIREMENT]

@@ -59,7 +59,9 @@ or expand all scopes at once. Which scopes are collapsed shall be remembered for
 that person, on that device and for that tenant, across page reloads and across
 changes to the tree. Adding a sub-scope to a scope, or moving a scope under
 another, shall expand the destination so that the result is visible. Collapsing
-and expanding shall not require the right to manage scopes.
+and expanding shall not require the right to manage scopes. (Restated in
+ContractMgr2: the tenant is the data folder, and what is collapsed is kept by the
+browser, in localStorage, for each folder; it is never written in the folder.)
 <<<
 
 [REQUIREMENT]
@@ -120,7 +122,9 @@ selected moves with that ancestor, and a scope already under the destination is
 left as it is. A drop that would put a scope into itself or into one of its own
 sub-scopes, or that would give two scopes the same name under the destination,
 shall be refused with a message and change nothing. The destination shall be
-expanded afterwards so that the result is visible.
+expanded afterwards so that the result is visible. (Restated in ContractMgr2: an
+administrator is a person whose role in the data folder is admin; the drop asks
+the page, which makes the move through the service, and the tree is drawn again.)
 <<<
 
 [REQUIREMENT]
