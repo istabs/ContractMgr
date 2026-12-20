@@ -38,6 +38,9 @@
     status.classList.toggle('error', !!bad);
   }
   function exec(cmd, value) { var e = editorOf(); if (e) e.focus(); doc.execCommand(cmd, false, value); }
+  // A change made to the editor's elements directly (rows, columns, a table deleted) fires no input event: it is told,
+  // so that the shell knows the form has a change to keep (STO-0035).
+  function changed() { var e = editorOf(); if (e) e.dispatchEvent(new Event('input', { bubbles: true })); }
   function cell() {
     var sel = root.getSelection(), node = sel && sel.anchorNode, editor = editorOf();
     if (node && node.nodeType === 3) node = node.parentNode;
@@ -107,6 +110,7 @@
         Array.prototype.forEach.call(copy.children, function (th) { var td = doc.createElement('td'); td.appendChild(doc.createElement('br')); th.replaceWith(td); });
       }
       tr.parentNode.insertBefore(copy, tr.nextSibling);
+      changed();
     },
     col: function () {
       var c = cell();
@@ -117,11 +121,12 @@
         made.appendChild(doc.createElement('br'));
         row.insertBefore(made, ref ? ref.nextSibling : null);
       });
+      changed();
     },
     deltable: function () {
       var c = cell();
       if (!c) { say('Put the cursor in a table cell first.', true); return; }
-      if (root.confirm('Delete this table?')) c.closest('table').remove();
+      if (root.confirm('Delete this table?')) { c.closest('table').remove(); changed(); }
     },
     image: function () {
       var file = doc.querySelector('[data-rt-file]');

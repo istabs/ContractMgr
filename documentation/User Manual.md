@@ -193,7 +193,7 @@ Fix the file in a text editor and come back to the page: it reads the folder aga
 
 ## Working with others: changes made elsewhere
 
-Several people can use the same folder through a synchronisation service. Each time you come back to the window, the page reads again what changed in the folder and, if anything did, shows it with a short message. If you were typing in a form, the form is left as it is and the message says the change shows once you save or leave it.
+Several people can use the same folder through a synchronisation service. Each time you come back to the window, the page reads again what changed in the folder and, if anything did, shows it with a short message. If you were typing in a form, the folder is not read again until you save or leave the form: your form keeps what it was drawn from, so that saving it notices a change someone else made to the same record meanwhile and asks you what to do.
 
 When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; make it again), **Overwrite** saves yours over it, **Cancel** does neither.
 

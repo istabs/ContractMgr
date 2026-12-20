@@ -440,8 +440,10 @@ STATEMENT: >>>
 When the window gets the focus, or the page becomes visible again, the system
 shall read again what changed in the data folder (STO-0006) and, if anything did,
 draw the current page again and say so with a confirmation that goes away by
-itself; a form being typed in shall not be drawn again, and a message shall say
-that the change shows once the form is saved or left. When the folder cannot be
+itself. While a form has a change not yet saved (typing, or a change made with a
+button of the notes editor), the folder shall not be read again, so that its save
+still compares with the files as they were when the form was drawn and asks before
+overwriting a change made elsewhere meanwhile. When the folder cannot be
 read again, a message that stays shall say so and the page shall keep what it
 showed. A save refused because its file changed elsewhere shall ask, in a dialog,
 to reload (the change typed is not saved) or to overwrite.

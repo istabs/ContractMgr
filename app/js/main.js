@@ -274,6 +274,10 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
   // @relation(STO-0006, scope=function)
   async function refreshNow() {
     if (!shell.repo || refreshing || shell.busy || document.querySelector('dialog[open]')) return;
+    // a form being typed in keeps the folder as it was read when the form was drawn: reading it again now would make
+    // its save compare with the new texts and overwrite a colleague's change without asking (STO-0035); the save
+    // finds the change itself and asks to reload or overwrite
+    if (shell.dirty) return;
     refreshing = true;
     var before = shell.repo.model;
     try {
