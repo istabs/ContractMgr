@@ -208,3 +208,16 @@ test('save and refresh at the same time run one after the other: no false confli
   await repo.save([{ kind: 'suppliers', data: { suppliers: repo.model.suppliers.concat([{ id: '2', name: 'Two', group: '' }]) } }]);
   assert.deepEqual(repo.model.suppliers.map((s) => s.name), ['One', 'Two']);
 });
+
+test('save: a new picture is written as bytes; a picture already there is a conflict; a name that is not one refused', async () => {
+  const repo = new Repo(new MemoryStorage({ 'images/n2.png': 'x' }));
+  await repo.load();
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  await repo.save([{ kind: 'image', id: 'n1', ext: 'png', bytes: png }]);
+  assert.ok(repo.model.image.has('n1'));
+  assert.equal(repo.storage.files['images/n1.png'].bytes.length, 8);
+  await assert.rejects(repo.save([{ kind: 'image', id: 'n2', ext: 'png', bytes: png }]), (e) => e.code === 'conflict');
+  await assert.rejects(repo.save([{ kind: 'image', id: '../x', ext: 'png', bytes: png }]), /Not a picture/);
+  await assert.rejects(repo.save([{ kind: 'image', id: 'n3', ext: 'svg', bytes: png }]), /Not a picture/);
+  await assert.rejects(repo.save([{ kind: 'image', id: 'n3', ext: 'png', bytes: 'text' }]), /Not a picture/);
+});

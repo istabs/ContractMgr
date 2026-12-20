@@ -279,3 +279,25 @@ test('duplicate names: the same rule as the services (PostgreSQL upper, composed
   assert.equal(suppliers('Formação', 'Formac\u0327a\u0303o'), 1);
   assert.equal(suppliers('ß', 'SS'), 0);
 });
+
+// A lot pair stored in both files counts once (TND-0013); found while writing the tender services of M4b.
+test('lots: a pair stored in both tenders\' files is listed once', () => {
+  const io = require('../app/js/toml-io.js');
+  const M = require('../app/js/model.js');
+  const m = M.build([io.parseFile('tenders/1.toml', 'schema = 1\nstate = "lead"\nlots = ["2"]\n'),
+    io.parseFile('tenders/2.toml', 'schema = 1\nstate = "lead"\nlots = ["1"]\n')]);
+  assert.deepEqual(m.refs.lots.list('1'), ['2']);
+  assert.deepEqual(m.refs.lots.list('2'), ['1']);
+});
+
+// A generated number with the digits of another script is generated, as Python's \d reads it (CTR-0010).
+test('generated numbers: any script\'s decimal digits; the counter of the year is found by its ASCII key', () => {
+  const io = require('../app/js/toml-io.js');
+  const M = require('../app/js/model.js');
+  assert.deepEqual(M.generated(' CTR-٢٠٢٦-٠٠٧ '), { year: 2026, seq: 7 });
+  assert.equal(M.generated('ctr-26-001'), null);
+  assert.equal(M.generated('ctr-2026-²'), null); // a superscript is a digit to isdigit, not to \d
+  assert.equal(M.contractState({ number: 'ctr-٢٠٢٦-٠٠٧', archived: false }), 'planned');
+  const m = M.build([io.parseFile('settings.toml', 'schema = 1\n[counters]\n2026 = 7\n'), io.parseFile('contracts/1.toml', 'schema = 1\nnumber = "ctr-٢٠٢٦-٠٠٧"\n')]);
+  assert.deepEqual(m.problems, []);
+});

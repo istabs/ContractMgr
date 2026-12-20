@@ -88,7 +88,9 @@ UID: JTD-0009
 TITLE: The owner belongs to the tenant
 STATEMENT: >>>
 The owner of a todo shall be a person of the same tenant; another tenant's
-person is refused, and nothing is saved.
+person is refused, and nothing is saved. (Restated in ContractMgr2: the owner is
+a key person of the data folder; any other value is refused, and nothing is
+saved.)
 <<<
 
 [REQUIREMENT]

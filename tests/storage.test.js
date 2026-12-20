@@ -114,3 +114,11 @@ test('file list: reads the chosen folder, refuses to write, leaves out what is n
   assert.equal(new FileListStorage([]).name, 'folder');
   assert.deepEqual(await new FileListStorage(null).list(''), []);
 });
+
+test('MemoryStorage: the bytes of a picture are kept as bytes, with their size', async () => {
+  const s = new MemoryStorage({});
+  await s.write('images/n1.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+  assert.deepEqual(Array.from(s.files['images/n1.png'].bytes), [0x89, 0x50, 0x4e, 0x47]);
+  const r = await s.read('images/n1.png', 0);
+  assert.deepEqual([r.text, r.size], [null, 4]);
+});

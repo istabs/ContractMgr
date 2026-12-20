@@ -4,7 +4,8 @@
  *
  *   repo.load()               read the whole folder; repo.model is the result, repo.model.problems what was wrong
  *   repo.save(changes, opts)  write files in the given order: [{kind, id, data}] (toml-io's kinds; id for contracts and
- *                             tenders) or [{kind, id, remove: true}]; then repo.model is rebuilt from what was written
+ *                             tenders), [{kind: 'image', id, ext, bytes}] (a new picture) or [{kind, id, remove: true}];
+ *                             then repo.model is rebuilt from what was written
  *   repo.refresh()            read again the files changed, added or removed outside (when the window gets the focus)
  *
  * A file is "changed outside" when its text is not the text this repository last read or wrote: the time of a file
@@ -181,6 +182,10 @@
     if (!changes || !changes.length) return this.model;
     // everything is checked before the first write: the paths, the texts, blocked files and conflicts
     var plan = changes.map(function (c) {
+      if (c.kind === 'image') {
+        if (!U.isId(c.id) || IO.IMAGE_EXTS.indexOf(c.ext) < 0 || !(c.bytes instanceof Uint8Array)) throw new Error('Not a picture: ' + c.id);
+        return { path: 'images/' + c.id + '.' + c.ext, bytes: c.bytes };
+      }
       var path = IO.pathOf(c.kind, c.id);
       if (c.remove) return { path: path, remove: true };
       if (self.model.blocked.has(path)) {
@@ -195,7 +200,8 @@
     });
     var conflicts = [];
     for (var i = 0; i < plan.length; i++) {
-      var known = this.files.get(plan[i].path), now = await this.storage.read(plan[i].path, IO.MAX_FILE);
+      var known = this.files.get(plan[i].path), now = await this.storage.read(plan[i].path, plan[i].bytes ? 0 : IO.MAX_FILE);
+      if (plan[i].bytes) { if (now || known) conflicts.push(plan[i].path); continue; } // a picture is always a new file
       var knownText = known ? known.text : null, nowText = now ? now.text : null;
       if ((now && now.text === null) || nowText !== knownText) conflicts.push(plan[i].path);
     }
@@ -210,6 +216,9 @@
         if (x.remove) {
           await this.storage.remove(x.path);
           this.files.delete(x.path);
+        } else if (x.bytes) {
+          var at = await this.storage.write(x.path, x.bytes);
+          this.files.set(x.path, { text: null, size: x.bytes.length, lastModified: at, parsed: IO.imageFile(x.path) });
         } else {
           var lastModified = await this.storage.write(x.path, x.text);
           this.files.set(x.path, { text: x.text, size: new TextEncoder().encode(x.text).length, lastModified: lastModified, parsed: IO.parseFile(x.path, x.text) });

@@ -1,0 +1,340 @@
+/*
+ * Tenders (tenders/services.py, the TenderForm of tenders/forms.py and the parts of tenders/views.py that decide what
+ * is saved): create and edit with the nine phases and the lots, the workflow with its history, replanning and the
+ * plan edited on the Gantt, archive, delete, and the journal, whose entries may be shared by several tenders.
+ *
+ * A tender is one file. A lot pair is stored in the file of either tender, and a shared journal entry in the file of
+ * one of its tenders with the others in `also` (Data Format): changing the lots writes the tender, then each other
+ * tender that stored a pair now removed; deleting a tender writes first the tenders that receive its shared entries
+ * or lose a reference to it, then removes its file.
+ */
+// @relation(TND-0004, scope=file)
+// @relation(TND-0009, scope=file)
+(function (root, factory) {
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('../util.js') : root.CM.util, node ? require('../domain/days.js') : root.CM.days,
+    node ? require('../domain/workflow.js') : root.CM.workflow, node ? require('../domain/replanning.js') : root.CM.replanning,
+    node ? require('../domain/journal-links.js') : root.CM.journalLinks, node ? require('./common.js') : root.CM.services.common,
+    node ? require('./journal.js') : root.CM.services.journal);
+  if (node) module.exports = api;
+  else ((root.CM = root.CM || {}).services = root.CM.services || {}).tenders = api;
+})(typeof self !== 'undefined' ? self : globalThis, function (U, D, W, R, J, C, JR) {
+  'use strict';
+
+  var PHASE_KEYS = Object.keys(W.PHASES);
+  var PLAN_KEYS = PHASE_KEYS.filter(function (k) { return k !== 'go'; }); // the phases that have a planned bar, in order
+  var PLAN_MODES = ['push', 'squeeze'];
+  var LAST_DAY = '9999-12-31'; // Python's date.max
+  var field = C.field;
+
+  function tendersError(message, blockers) { return C.ServiceError(message, { name: 'TendersError', blockers: blockers }); }
+  var title = J.tender_title;
+  var plural = function (n, word) { return n + ' ' + word + (n !== 1 ? 's' : ''); };
+
+  var tenderFile = function (t) {
+    var data = Object.assign({}, t);
+    delete data.id;
+    return { kind: 'tender', id: t.id, data: data };
+  };
+  function withPhase(t, key, change) {
+    var phases = Object.assign({}, t.phases);
+    phases[key] = Object.assign({}, phases[key] || { due_on: null, real_on: null }, change);
+    return Object.assign({}, t, { phases: phases });
+  }
+
+  // The tender as it is now; one deleted meanwhile is refused.
+  function fresh(m, id) { return C.existing(m.tender, typeof id === 'string' ? id : '', 'tender'); }
+
+  // ---- create and edit (TND-0004, TND-0009)
+
+  // `fields`: internal_id, reference, aka, description, scope, tender_type, price_base ("1.250,50"), state (only when
+  // creating; afterwards it changes through the workflow), state_due, focal_np, focal_nac, focal_umc, lots (ids),
+  // notes, archived, and due_<phase> and real_<phase> for the nine phases. id null creates. Returns the tender.
+  // @relation(TND-0004, scope=function)
+  // @relation(TND-0009, scope=function)
+  async function save_tender(repo, actor, id, fields) {
+    C.need(actor, 'editor');
+    var m = repo.model, self = C.existing(m.tender, id, 'tender');
+    var v = C.form(function (add) {
+      var o = {};
+      o.internal_id = C.text(add, 'internal_id', field(fields, 'internal_id'), { max: 60 });
+      o.reference = C.text(add, 'reference', field(fields, 'reference'), { max: 80 });
+      o.aka = C.text(add, 'aka', field(fields, 'aka'), { max: 300 });
+      o.description = C.text(add, 'description', field(fields, 'description'));
+      o.scope = C.choice(add, 'scope', field(fields, 'scope'), function (x) { return m.tree.has(x) && m.tree.get(x).isLeaf; });
+      o.tender_type = C.choice(add, 'tender_type', field(fields, 'tender_type'), function (x) { return m.type.has(x); });
+      o.price_base = C.euro(add, 'price_base', field(fields, 'price_base'));
+      if (!self) {
+        var s = field(fields, 'state');
+        if (s === undefined || s === null || s === '') add('state', ['This field is required.']);
+        else if (typeof s !== 'string' || !Object.prototype.hasOwnProperty.call(W.STATES, s)) {
+          add('state', ['Select a valid choice. ' + String(s) + ' is not one of the available choices.']);
+        } else o.state = s;
+      }
+      o.state_due = C.date(add, 'state_due', field(fields, 'state_due'));
+      ['focal_np', 'focal_nac', 'focal_umc'].forEach(function (k) {
+        o[k] = C.choice(add, k, field(fields, k), function (x) { return m.person.has(x); });
+      });
+      o.lots = C.choices(add, 'lots', field(fields, 'lots'), function (x) { return m.tender.has(x) && (!self || x !== self.id); });
+      o.notes = C.text(add, 'notes', field(fields, 'notes'));
+      o.archived = C.bool(field(fields, 'archived'));
+      o.phases = {};
+      PHASE_KEYS.forEach(function (k) {
+        o.phases[k] = { due_on: C.date(add, 'due_' + k, field(fields, 'due_' + k)), real_on: C.date(add, 'real_' + k, field(fields, 'real_' + k)) };
+      });
+      return o;
+    });
+    var rec = Object.assign({}, self || { id: repo.newId(), created_at: repo.instant(), journal: [], events: [] }, v);
+    // a pair already stored by the other tender stays there; a pair removed is taken out of the file that holds it
+    var lots = v.lots;
+    rec.lots = lots.filter(function (x) { return m.tender.get(x).lots.indexOf(rec.id) < 0; });
+    // a tender whose file can't be read for now is not in the form, so its pair is kept as it was
+    if (self) rec.lots = C.keepUnread(m, 'tenders', self.lots, rec.lots);
+    var changes = [tenderFile(rec)];
+    if (self) {
+      m.tenders.forEach(function (o) {
+        if (o.id !== rec.id && o.lots.indexOf(rec.id) >= 0 && lots.indexOf(o.id) < 0) {
+          changes.push(tenderFile(Object.assign({}, o, { lots: o.lots.filter(function (x) { return x !== rec.id; }) })));
+        }
+      });
+    }
+    await repo.save(changes);
+    return repo.model.tender.get(rec.id);
+  }
+
+  // A change of state in the journal (TND-0006), signed by the person acting.
+  function event(repo, actor, from, to, text) {
+    return { id: repo.newId(), at: repo.instant(), author: C.actorName(repo.model, actor), from_state: from, to_state: to, text: text };
+  }
+
+  // Move the tender to `newState` if the workflow allows it (TND-0005). The real date of the phase of the state left
+  // is set to today when it is empty, and the change is recorded (TND-0006). Returns the tender.
+  // @relation(TND-0005, scope=function)
+  // @relation(TND-0006, scope=function)
+  async function change_state(repo, actor, id, newState) {
+    C.need(actor, 'editor');
+    var t = fresh(repo.model, id), current = t.state;
+    if (typeof newState !== 'string' || !Object.prototype.hasOwnProperty.call(W.STATES, newState)) throw tendersError('That is not a state of the workflow.');
+    if (!W.can_move(current, newState)) {
+      var allowed = W.next_states(current).map(W.label).join(', ') || 'none (it is closed)';
+      throw tendersError('A tender in ' + W.label(current) + " can't go to " + W.label(newState) + '. Allowed: ' + allowed + '.');
+    }
+    var after = t, key = W.phase_left_by(current);
+    if (key && !(t.phases[key] && t.phases[key].real_on)) after = withPhase(t, key, { real_on: C.today(repo) });
+    after = Object.assign({}, after, { state: newState });
+    after.events = t.events.concat([event(repo, actor, current, newState, W.label(current) + ' → ' + W.label(newState))]);
+    await repo.save([tenderFile(after)]);
+    return repo.model.tender.get(id);
+  }
+
+  // Set the due date of every phase the procedure type gives an offset for to the real Go date plus that offset
+  // (TND-0007). Returns how many due dates were set.
+  // @relation(TND-0007, scope=function)
+  async function replan(repo, actor, id) {
+    C.need(actor, 'editor');
+    var m = repo.model, t = fresh(m, id), type = t.tender_type ? m.type.get(t.tender_type) : null;
+    if (!type) throw tendersError('Choose the procedure type first.');
+    var offsets = PHASE_KEYS.filter(function (k) { return C.has(type.phase_offsets, k); });
+    if (!offsets.length) throw tendersError('The procedure type ' + type.code + ' has no phase offsets.');
+    var go = t.phases.go && t.phases.go.real_on;
+    if (!go) throw tendersError('Set the real date of the Go phase first: the due dates count from it.');
+    var after = t;
+    offsets.forEach(function (k) {
+      // days.add stops at the last day a file holds; the original fails past it (OverflowError)
+      if (D.number(go) + type.phase_offsets[k] > D.number(LAST_DAY)) throw tendersError('The due date of ' + W.PHASES[k] + ' would be after the year 9999.');
+      after = withPhase(after, k, { due_on: D.add(go, type.phase_offsets[k]) });
+    });
+    await repo.save([tenderFile(after)]);
+    return offsets.length;
+  }
+
+  // The due dates of the bars as one text ("2026-01-11,,2026-02-10"), to tell if they changed meanwhile (TND-0018).
+  function plan_base(t) {
+    return PLAN_KEYS.map(function (k) { return (t.phases[k] && t.phases[k].due_on) || ''; }).join(',');
+  }
+
+  function planChange(t, mode, phase, end, base) {
+    if (PLAN_MODES.indexOf(mode) < 0) throw tendersError('Choose Push or Squeeze.');
+    if (PLAN_KEYS.indexOf(phase) < 0) throw tendersError('Choose a phase of the plan.');
+    if (typeof end !== 'string' || !U.isDate(end)) throw tendersError('The date must be a day, YYYY-MM-DD.');
+    if (base !== null && base !== undefined && base !== plan_base(t)) {
+      throw tendersError('The due dates were changed by someone else meanwhile. Reload the page and try again.');
+    }
+    var go = (t.phases.go && t.phases.go.real_on) || null;
+    var dues = PLAN_KEYS.map(function (k) { return (t.phases[k] && t.phases[k].due_on) || null; });
+    var reals = PLAN_KEYS.map(function (k) { return (t.phases[k] && t.phases[k].real_on) || null; });
+    var newDues;
+    try {
+      newDues = R[mode](go, dues, reals, PLAN_KEYS.indexOf(phase), end);
+    } catch (e) {
+      if (e.name === 'PlanError') throw tendersError(e.message);
+      throw e;
+    }
+    return { changes: R.changes(PLAN_KEYS.map(function (k) { return W.PHASES[k]; }), dues, newDues), dues: newDues };
+  }
+
+  // What moving the end of a planned bar would change, without changing it (TND-0018): [index, label, old due date,
+  // new due date, change in days] for each.
+  // @relation(TND-0018, scope=function)
+  function plan_preview(m, id, mode, phase, end, base) { return planChange(fresh(m, id), mode, phase, end, base).changes; }
+
+  // Replace the due dates the move changes, all or none (TND-0018). Returns how many were replaced.
+  // @relation(TND-0018, scope=function)
+  async function apply_plan(repo, actor, id, mode, phase, end, base) {
+    C.need(actor, 'editor');
+    var t = fresh(repo.model, id), r = planChange(t, mode, phase, end, base);
+    if (!r.changes.length) throw tendersError('Nothing to change: the dates are the same.');
+    var after = t;
+    r.changes.forEach(function (c) { after = withPhase(after, PLAN_KEYS[c[0]], { due_on: c[3] }); });
+    await repo.save([tenderFile(after)]);
+    return r.changes.length;
+  }
+
+  // Archive or restore; a real change is written in the journal, without states (TND-0019).
+  // @relation(TND-0019, scope=function)
+  async function set_archived(repo, actor, id, archived) {
+    C.need(actor, 'editor');
+    var t = fresh(repo.model, id);
+    archived = !!archived;
+    if (t.archived === archived) return t;
+    var after = Object.assign({}, t, { archived: archived });
+    after.events = t.events.concat([event(repo, actor, '', '', archived ? 'Archived' : 'Restored')]);
+    await repo.save([tenderFile(after)]);
+    return repo.model.tender.get(id);
+  }
+
+  // Correct a recorded change of state: when, who and the text (TND-0019). The states stay.
+  // @relation(TND-0019, scope=function)
+  async function update_event(repo, actor, id, eventId, fields) {
+    C.need(actor, 'admin');
+    var t = fresh(repo.model, id), ev = t.events.filter(function (e) { return e.id === eventId; })[0];
+    if (!ev) throw C.ServiceError('That change of state no longer exists.', { name: 'NotFound' });
+    var change = JR.eventChange(repo.model, ev, fields, tendersError);
+    await repo.save([tenderFile(Object.assign({}, t, { events: t.events.map(function (e) {
+      return e.id === ev.id ? Object.assign({}, e, { at: change[0], author: change[1], text: change[2] }) : e;
+    }) }))]);
+    return repo.model.tender.get(id).events.filter(function (e) { return e.id === eventId; })[0];
+  }
+
+  // Delete a tender no contract comes from (TND-0009). Its lots and the entries it shared lose it: an entry stored in
+  // its file moves, with the other tenders, to the first of them; the files that change are written before the
+  // tender's is removed.
+  // @relation(TND-0009, scope=function)
+  // @relation(TND-0013, scope=function)
+  async function delete_tender(repo, actor, id) {
+    C.need(actor, 'admin');
+    var m = repo.model, t = fresh(m, id);
+    C.needReadable(m, ['contracts', 'tenders'], "'" + title(t) + "'");
+    var contracts = m.refs.contractsOfTender.list(t.id).map(function (x) { return m.contract.get(x); });
+    if (contracts.length) throw tendersError("'" + title(t) + "' is used by " + plural(contracts.length, 'contract') + ", so it can't be deleted.", contracts);
+    var changed = new Map();
+    var current = function (x) { return changed.get(x) || m.tender.get(x); };
+    var without = function (list) { return list.filter(function (x) { return x !== t.id; }); };
+    m.tenders.forEach(function (o) {
+      if (o.id === t.id) return;
+      var lots = without(o.lots);
+      var journal = o.journal.map(function (e) { return e.also.indexOf(t.id) >= 0 ? Object.assign({}, e, { also: without(e.also) }) : e; });
+      if (lots.length !== o.lots.length || journal.some(function (e, i) { return e !== o.journal[i]; })) {
+        changed.set(o.id, Object.assign({}, o, { lots: lots, journal: journal }));
+      }
+    });
+    t.journal.forEach(function (e) {
+      // a second copy of an entry stored elsewhere is ignored by the model, so it does not move either
+      if ((m.refs.tendersOfEntry.get(e.id) || [])[0] !== t.id) return;
+      var others = e.also.filter(function (x) { return x !== t.id && m.tender.has(x); }).sort(U.compareIds);
+      if (!others.length) return;
+      var next = current(others[0]);
+      // already there: a retry after the removal failed, or a copy a synchronisation client left
+      if (next.journal.some(function (x) { return x.id === e.id; })) return;
+      changed.set(next.id, Object.assign({}, next, { journal: next.journal.concat([Object.assign({}, e, { also: others.slice(1) })]) }));
+    });
+    var changes = Array.from(changed.values()).sort(function (a, b) { return U.compareIds(a.id, b.id); }).map(tenderFile);
+    changes.push({ kind: 'tender', id: t.id, remove: true });
+    await repo.save(changes);
+  }
+
+  // ---- journal (TND-0013, TND-0014, JTD-0002 to JTD-0004, JRN-0001)
+
+  // The entry `entryId` of the journal of tender `id`, and the tender whose file holds it.
+  function located(m, id, entryId) {
+    var hit = m.refs.journalOfTender.list(id).filter(function (x) { return x.entry.id === entryId; })[0];
+    if (!hit) throw C.ServiceError('That journal entry no longer exists.', { name: 'NotFound' });
+    return { holder: m.tender.get(hit.tender), entry: hit.entry };
+  }
+  function withEntry(t, entry) {
+    return Object.assign({}, t, { journal: t.journal.map(function (e) { return e.id === entry.id ? entry : e; }) });
+  }
+
+  // Whether "Common to all the lots" starts ticked: until the contract phase (the vault's default).
+  function common_default(t) { return ['contrato', 'tdc', 'base'].indexOf(t.state) < 0; }
+
+  // A new entry of the tender's journal, and of its lots when `fields.common` (TND-0014); `opts.modal`: the "Log"
+  // modal, dated today (CTR-0021). Returns the entry.
+  // @relation(TND-0014, scope=function)
+  // @relation(JTD-0002, scope=function)
+  async function add_journal_entry(repo, actor, id, fields, opts) {
+    C.need(actor, 'editor');
+    var m = repo.model, t = fresh(m, id);
+    var v = JR.entryForm(m, fields, opts && opts.modal ? C.today(repo) : undefined);
+    var lots = m.refs.lots.list(t.id);
+    var entry = JR.newEntry(repo, actor, v, field(fields, 'body'), tendersError,
+      { also: lots.length && C.bool(field(fields, 'common')) ? lots.slice() : [] });
+    await repo.save([tenderFile(Object.assign({}, t, { journal: t.journal.concat([entry]) }))]);
+    return located(repo.model, id, entry.id).entry;
+  }
+
+  // Change an entry from its form; the notes stay (JTD-0003). A shared entry changes for all its tenders.
+  // @relation(TND-0014, scope=function)
+  async function update_journal_entry(repo, actor, id, entryId, fields) {
+    C.need(actor, 'editor');
+    var m = repo.model, at = located(m, id, entryId);
+    var after = JR.changedEntry(m, at.entry, JR.entryForm(m, fields, undefined, at.entry), field(fields, 'body'), tendersError);
+    await repo.save([tenderFile(withEntry(at.holder, after))]);
+    return located(repo.model, id, entryId).entry;
+  }
+
+  // @relation(JRN-0001, scope=function)
+  async function update_journal_notes(repo, actor, id, entryId, html) {
+    C.need(actor, 'editor');
+    var at = located(repo.model, id, entryId);
+    await repo.save([tenderFile(withEntry(at.holder, Object.assign({}, at.entry, { body: JR.notes(html, tendersError) })))]);
+    return located(repo.model, id, entryId).entry;
+  }
+
+  // @relation(JTD-0004, scope=function)
+  async function complete_journal_todo(repo, actor, id, entryId, done) {
+    C.need(actor, 'editor');
+    var at = located(repo.model, id, entryId), after = JR.doneEntry(at.entry, !!done, repo.instant(), tendersError);
+    if (after) await repo.save([tenderFile(withEntry(at.holder, after))]);
+    return located(repo.model, id, entryId).entry;
+  }
+
+  // Delete an entry: from every tender that shares it (TND-0014).
+  // @relation(TND-0014, scope=function)
+  async function delete_journal_entry(repo, actor, id, entryId) {
+    C.need(actor, 'admin');
+    var at = located(repo.model, id, entryId);
+    await repo.save([tenderFile(Object.assign({}, at.holder, { journal: at.holder.journal.filter(function (e) { return e.id !== entryId; }) }))]);
+  }
+
+  // The journal of a tender, newest first (TND-0013): its entries, shared ones included, and its changes of state.
+  // `shared` of a row: the other tenders of the entry.
+  // @relation(TND-0013, scope=function)
+  function journal_rows(m, id, today) {
+    var t = fresh(m, id);
+    var entries = m.refs.journalOfTender.list(t.id).map(function (x) { return x.entry; });
+    return JR.rows(m, entries, t.events, today, function (e) {
+      return { shared: (m.refs.tendersOfEntry.get(e.id) || []).filter(function (x) { return x !== t.id; })
+        .map(function (x) { return m.tender.get(x); }).filter(Boolean) };
+    });
+  }
+
+  return {
+    PHASE_KEYS: PHASE_KEYS, PLAN_KEYS: PLAN_KEYS, PLAN_MODES: PLAN_MODES, title: title, plan_base: plan_base,
+    common_default: common_default, save_tender: save_tender, change_state: change_state, replan: replan,
+    plan_preview: plan_preview, apply_plan: apply_plan, set_archived: set_archived, update_event: update_event,
+    delete_tender: delete_tender, add_journal_entry: add_journal_entry, update_journal_entry: update_journal_entry,
+    update_journal_notes: update_journal_notes, complete_journal_todo: complete_journal_todo,
+    delete_journal_entry: delete_journal_entry, journal_rows: journal_rows
+  };
+});

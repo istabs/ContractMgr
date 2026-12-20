@@ -12,10 +12,10 @@
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../util.js') : root.CM.util, node ? require('../domain/days.js') : root.CM.days,
-    node ? require('../domain/names.js') : root.CM.names);
+    node ? require('../domain/names.js') : root.CM.names, node ? require('../domain/money.js') : root.CM.money);
   if (node) module.exports = api;
   else ((root.CM = root.CM || {}).services = root.CM.services || {}).common = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, D, N) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, D, N, MONEY) {
   'use strict';
 
   // `extra.name`: the kind of refusal (ScopeError, ScopeNotEmpty, NothingToUndo, UndoImpossible, ContractsError,
@@ -97,6 +97,109 @@
   // "s" when n is not 1
   function plural(n, one, many) { return n === 1 ? one : many; }
 
+  // ---- the fields of a form, as Django cleans them
+
+  var has = function (o, k) { return o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); };
+  // The value typed in field `k` of `fields`, undefined when absent (only own keys: `fields` comes from the page).
+  var field = function (fields, k) { return has(fields, k) ? fields[k] : undefined; };
+
+  // The record to change, or null for a new one (id null); one that is gone is refused (the original answers 404).
+  function existing(map, id, what) {
+    if (id === null || id === undefined) return null;
+    var r = typeof id === 'string' ? map.get(id) : undefined;
+    if (!r) throw ServiceError('That ' + what + ' no longer exists.', { name: 'NotFound' });
+    return r;
+  }
+
+  // A form: `checks(add)` returns the values and adds errors (field -> [message]); refused when any field has one.
+  function form(checks, extra) {
+    var errors = {};
+    var add = function (k, list) { if (list && list.length) errors[k] = (errors[k] || []).concat(list); };
+    var values = checks(add);
+    if (Object.keys(errors).length) throw formError(errors, extra);
+    return values;
+  }
+
+  // A text field of a form; null when it fails (the error is added).
+  function text(add, k, raw, opts) {
+    var r = charField(raw, opts || {});
+    add(k, r.errors);
+    return r.errors ? null : r.value;
+  }
+
+  // The original's EuroField: "1.250,50 €" as integer cents, null when empty; negative refused.
+  function euro(add, k, raw) {
+    try {
+      var cents = MONEY.parse_euro(raw === undefined ? null : raw);
+      if (cents !== null && cents < 0) { add(k, ["The value can't be negative."]); return null; }
+      return cents;
+    } catch (e) {
+      if (e.name !== 'MoneyError') throw e;
+      add(k, [e.message]);
+      return null;
+    }
+  }
+
+  // Python's strptime with the original's DATE_INPUT_FORMATS ("%Y-%m-%d"): a year of four digits, a month and a day
+  // of one or two (any script's decimal digits, as Python's \d), after stripping blanks; a day that exists.
+  var D4 = '(\\p{Nd}{4})';
+  var DATE = new RegExp('^' + D4 + '-(1[0-2]|0[1-9]|[1-9])-(3[01]|[12]\\p{Nd}|0[1-9]|[1-9]| [1-9])$', 'u');
+  function pyDate(raw) {
+    var m = DATE.exec(D.strip(String(raw)));
+    if (!m) return null;
+    var day = D.make(D.digits(m[1]), D.digits(m[2]), D.digits(m[3].trim()));
+    return D.digits(m[1]) >= 1 && U.isDate(day) ? day : null;
+  }
+  // A date field: YYYY-MM-DD or null when empty; "Enter a valid date." otherwise.
+  function date(add, k, raw, opts) {
+    if (raw === null || raw === undefined || D.strip(String(raw)) === '') {
+      if (opts && opts.required) add(k, ['This field is required.']);
+      return null;
+    }
+    var day = pyDate(raw);
+    if (!day) add(k, ['Enter a valid date.']);
+    return day;
+  }
+  // A time field ("%H:%M:%S" or "%H:%M"): "HH:MM:SS" or null when empty; "Enter a valid time." otherwise.
+  var TIME = /^(2[0-3]|[0-1]\p{Nd}|\p{Nd}):([0-5]\p{Nd}|\p{Nd})(?::(6[0-1]|[0-5]\p{Nd}|\p{Nd}))?$/u;
+  function time(add, k, raw) {
+    if (raw === null || raw === undefined || D.strip(String(raw)) === '') return null;
+    var m = TIME.exec(D.strip(String(raw)));
+    var pad = function (s) { return String(D.digits(s)).padStart(2, '0'); };
+    if (!m || (m[3] !== undefined && D.digits(m[3]) > 59)) { add(k, ['Enter a valid time.']); return null; }
+    return pad(m[1]) + ':' + pad(m[2]) + ':' + (m[3] === undefined ? '00' : pad(m[3]));
+  }
+  // A checkbox (Django's BooleanField, not required): false for absent, false, "", "false" and "0".
+  function bool(raw) {
+    if (typeof raw === 'string') return ['', 'false', '0'].indexOf(raw.toLowerCase()) < 0;
+    return !!raw;
+  }
+  var INVALID_CHOICE = 'Select a valid choice. That choice is not one of the available choices.';
+  // A ModelChoiceField: the id of one of `ok(id)`, or null when empty.
+  function choice(add, k, raw, ok) {
+    if (raw === null || raw === undefined || raw === '') return null;
+    if (typeof raw !== 'string' || !ok(raw)) { add(k, [INVALID_CHOICE]); return null; }
+    return raw;
+  }
+  // A ModelMultipleChoiceField: the ids, each one of `ok(id)`, without repeats; [] when empty.
+  function choices(add, k, raw, ok) {
+    if (raw === null || raw === undefined || raw === '') return [];
+    var list = Array.isArray(raw) ? raw : [raw];
+    var bad = list.filter(function (id) { return typeof id !== 'string' || !ok(id); })[0];
+    if (bad !== undefined) { add(k, ['Select a valid choice. ' + String(bad) + ' is not one of the available choices.']); return []; }
+    return Array.from(new Set(list)).sort(U.compareIds);
+  }
+
+  // The person acting as the original's request.user: the label that signs a change of state, the ref of the
+  // person chosen in "Who am I?" ('' when nobody is).
+  function actorName(m, actor) {
+    var p = actor && actor.person ? m.person.get(actor.person) : null;
+    return p ? p.ref : '';
+  }
+
+  // "Today" in the organisation's time zone (STO-0016), by the repository's clock.
+  function today(repo) { return D.parts(new Date(repo.clock()), repo.model.timeZone).date; }
+
   // A record is deleted only when nothing uses it; a file of `folders` that could not be read might (a sync client's
   // conflicted copy, a file broken by hand), so the delete waits until it is fixed (STO-0022).
   // @relation(STO-0022, scope=function)
@@ -111,6 +214,16 @@
       { name: 'Unreadable', paths: paths });
   }
 
-  return { ServiceError: ServiceError, need: need, charField: charField, cleanName: cleanName, sameName: sameName,
-    pyInt: pyInt, intField: intField, formError: formError, plural: plural, needReadable: needReadable };
+  // The ids of `chosen`, sorted, with those of `before` whose file in `folder` could not be read: the form can't
+  // offer them, so saving it would drop the link while the file is broken.
+  // @relation(STO-0023, scope=function)
+  function keepUnread(m, folder, before, chosen) {
+    var kept = (before || []).filter(function (x) { return m.unread.has(folder + '/' + x + '.toml'); });
+    return Array.from(new Set(chosen.concat(kept))).sort(U.compareIds);
+  }
+
+  return { ServiceError: ServiceError, need: need, keepUnread: keepUnread, charField: charField, cleanName: cleanName, sameName: sameName,
+    pyInt: pyInt, intField: intField, formError: formError, plural: plural, needReadable: needReadable,
+    has: has, field: field, existing: existing, form: form, text: text, euro: euro, pyDate: pyDate, date: date, time: time,
+    bool: bool, choice: choice, choices: choices, INVALID_CHOICE: INVALID_CHOICE, actorName: actorName, today: today };
 });

@@ -22,6 +22,10 @@ Some inputs make the original raise an exception (a server error page). The port
 | A supplier or scope whose priced contracts are all worth 0 € | the price chart divides by zero | no chart (CTR-0030) |
 | A journal link whose key has digits of another script that are not decimal, such as `[[tender:²]]` | `int()` fails | not found, as any other missing record |
 | A move of scopes whose summary is longer than 300 characters (two long names) | the database refuses the history row | the summary is cut, ending with `…` |
+| A generated contract number whose sequence passes 2147483647, such as `ctr-2026-99999999999` | the database refuses the counter | refused, "That number is too large." (CTR-0010) |
+| Replan with an offset that puts a due day after the year 9999 | `OverflowError` | refused, nothing changed (TND-0007) |
+| A change of state corrected to a day and time outside the years 1 to 9999 once in UTC, such as 9999-12-31 23:59 in New York | `OverflowError` | refused, "That day and time is outside the years 1 to 9999 once turned into UTC." (CTR-0028, TND-0019) |
+| A budget field named with digits that are not decimal, such as `forecast-²` (only a hand-made request sends one) | `int()` fails | ignored, as any other name that is not a field |
 | Undo a move after someone moved the old parent inside the moved scope | the scopes are put back and their paths no longer agree | refused, and the move is removed from the history (SCP-0010) |
 
 ## Stricter than the original
@@ -40,7 +44,7 @@ Pictures in the notes are files of the data folder, `images/<id>.<ext>`, instead
 
 Withdrawn (marked so in `requirements/`, with the reason): SCP-0003, SCP-0006, SCP-0007, SCP-0008, SCP-0011, UI-0004 (administration site); CTR-0009, TND-0011 (importers); JRN-0007, JTD-0010 (one-time conversions); UI-0002, SEC-0002 (server).
 
-Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree).
+Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), TND-0007 and TND-0009 (as above).
 
 New: the STO area (STO-0001 to STO-0021).
 
