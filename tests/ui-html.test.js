@@ -6,6 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { html, raw, attr, escape, safeUrl, isSafe, join, put, BLOCKED } = require('../app/js/ui/html.js');
+const H = require("../app/js/ui/html.js");
 
 const s = (x) => String(x);
 
@@ -116,4 +117,29 @@ test('a long hostile value is escaped in linear time', () => {
   const out = s(html`<p title="${big}">${big}</p>`);
   assert.ok(Date.now() - t < 1000);
   assert.equal(out.indexOf('<', 1), out.indexOf('</p>'));
+});
+
+// ---- security review of M5: values split across an address, arrays, srcdoc and style
+test('an address split after its leading slashes can\'t become another site; an array is checked whole', () => {
+  const bad = [
+    String(H.html`<a href="/${'/evil.com'}">x</a>`),
+    String(H.html`<a href="${'/'}${'/evil.com'}">x</a>`),
+    String(H.html`<a href="${['javascript', ':alert(1)']}">x</a>`),
+    String(H.html`<a href="${['/', '/evil.com']}">x</a>`),
+    String(H.html`<a href="\\${'\\evil.com'}">x</a>`),
+  ];
+  for (const t of bad) {
+    const href = /href="([^"]*)"/.exec(t)[1];
+    assert.ok(!/^[\s/\\]{2}|javascript:/i.test(href.replace(/&#x?[0-9a-f]+;/gi, '')), t);
+  }
+  // the ordinary uses still work
+  assert.equal(String(H.html`<a href="/${'contracts'}/${'n0ab'}">x</a>`), '<a href="/contracts/n0ab">x</a>');
+  assert.equal(String(H.html`<a href="#/contracts/${'n0ab'}">x</a>`), '<a href="#/contracts/n0ab">x</a>');
+  assert.equal(String(H.html`<a href="${['#/a', '/b']}">x</a>`), '<a href="#/a/b">x</a>');
+});
+
+test('no value can go into srcdoc or style', () => {
+  assert.throws(() => H.html`<iframe srcdoc="${'<b>x</b>'}"></iframe>`, /srcdoc/);
+  assert.throws(() => H.html`<b style="${'color:red'}">x</b>`, /style/);
+  assert.throws(() => H.html`<b STYLE="color: ${'red'}">x</b>`, /style/);
 });

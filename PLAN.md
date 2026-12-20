@@ -132,7 +132,7 @@ The original is the specification and it is executable, so each layer is checked
 | Pure rules | `tools/oracle/` runs the original Python functions (with the original's virtual environment) over tables of inputs that include the border cases of its tests, and writes `tests/vectors/*.json`. The Node tests require identical output. The original already does this for replanning (`tenders/tests/plan_vectors.json`). |
 | Reports | One synthetic dataset is loaded into the original's test database and converted to a data folder (`example/`). The oracle writes each report builder's output; the JavaScript builders must return the same from `example/`. |
 | Services | The border conditions of the Python service tests are rewritten as Node tests over the in-memory storage. HTTP, permission-matrix and cross-tenant tests have no counterpart and are listed as withdrawn. |
-| Presentation | A Playwright script (in `tools/visual/`, not a runtime dependency) photographs every page of the original and of the new app with the same data, light and dark, and puts them side by side. |
+| Presentation | A Node script (`tools/visual/`, `npm run visual`, not a runtime dependency) drives Google Chrome headless through its DevTools protocol, photographs every page of the original and of the new app with the same data, light and dark, and puts them side by side with a figure of the pixels that differ ([Visual Comparison](documentation/Visual%20Comparison.md)). |
 | Behaviour | The UAT suite carried over from `uat/uat-web-data.js`, with ids kept, the access tests withdrawn and storage tests added. |
 
 Three places where a faithful port is easy to get subtly wrong, each with vectors of its own:
@@ -285,7 +285,7 @@ If one model is preferred throughout: Opus 5.5, at medium where the table says S
 
 1. `npm test`: formats, model, rules against the vectors, services, reports against the oracle, the docs check.
 2. `npm start`, open `http://localhost:8000/?demo` in Chrome: no error in the console; every page of the menu and of the dashboard opens.
-3. `tools/visual/`: every page beside the original's, light and dark.
+3. `npm run visual -- --all` (`tools/visual/`): every page beside the original's, light and dark.
 4. Open `index.html` by double click, choose a real folder, create a contract and a journal entry with a picture, close and reopen the browser: the folder reopens with one click and the files on disk match the screen.
 5. Edit a contract's `.toml` in a text editor, return to the app: the change appears. Edit it while the app has unsaved changes to the same contract: the app asks.
 6. Open the folder in Safari: read-only, no editing control.

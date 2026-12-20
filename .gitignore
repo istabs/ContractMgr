@@ -6,3 +6,5 @@ __pycache__/
 # the real data and database dumps never enter git
 /data/
 *.dump.json
+# the pictures of the side-by-side comparison (tools/visual/run.js)
+/tools/visual/out/

@@ -117,8 +117,11 @@
     if (st.mode !== 'value') throw new Error('html``: the value of attribute "' + st.attr + '" must be quoted');
     var name = String(st.attr).toLowerCase();
     if (/^on/.test(name)) throw new Error('html``: no value can go into an event handler (' + name + ')');
+    // srcdoc is a document of its own once the browser decodes it; style can load addresses and hide or move things
+    if (name === 'srcdoc' || name === 'style') throw new Error('html``: no value can go into ' + name);
     if (URL_ATTRS.test(name)) {
-      if (st.text === '') return { kind: 'url', attr: name };
+      // at the start, or after slashes only ("/" + "/evil.com" is another site): the address is checked whole
+      if (/^[\s/\\]*$/.test(st.text)) return { kind: 'url', attr: name, prefix: st.text };
       // a value after the start of an address: until a "/", "?" or "#" settles it, a ":" could make a scheme of
       // what came before ("java" + "script:..."), so it is written as %3A
       if (!/[/?#]/.test(st.text)) return { kind: 'attr', attr: name, noColon: true };
@@ -126,9 +129,24 @@
     return { kind: 'attr', attr: name };
   }
 
+  // A value at the start of an address (after `prefix`, slashes only), checked with what is before it: one the check
+  // refuses gives nothing, or the rest of it.
+  function urlValue(value, ctx) {
+    var kind = ctx.attr === 'src' ? 'src' : 'href';
+    var s = isSafe(value) ? value.text : String(value);
+    if (!ctx.prefix) return escape(safeUrl(s, kind));
+    return safeUrl(ctx.prefix + s, kind) === BLOCKED ? '' : escape(s);
+  }
+
   function one(value, ctx) {
     if (value === null || value === undefined || value === false) return '';
-    if (Array.isArray(value)) return value.map(function (v) { return one(v, ctx); }).join('');
+    if (Array.isArray(value)) {
+      // the parts of an address are one address: joined first, then checked ("javascript" + ":..." is a scheme)
+      if (ctx.kind === 'url') return urlValue(value.map(function (v) {
+        return v === null || v === undefined || v === false ? '' : isSafe(v) ? v.text : String(v);
+      }).join(''), ctx);
+      return value.map(function (v) { return one(v, ctx); }).join('');
+    }
     if (ctx.kind === 'tag') {
       // between attributes a value would write attributes of its own: only attr()'s are accepted
       if (value instanceof SafeAttr) return value.text;
@@ -137,10 +155,10 @@
     if (isSafe(value)) {
       if (ctx.kind === 'text') return value.text;
       // markup in an attribute is text there: escaped like any other value
-      if (ctx.kind === 'url') return escape(safeUrl(value.text, ctx.attr === 'src' ? 'src' : 'href'));
+      if (ctx.kind === 'url') return urlValue(value, ctx); // markup in an address is text there
       return escape(ctx.noColon ? value.text.replace(/:/g, '%3A') : value.text);
     }
-    if (ctx.kind === 'url') return escape(safeUrl(value, ctx.attr === 'src' ? 'src' : 'href'));
+    if (ctx.kind === 'url') return urlValue(value, ctx);
     return escape(ctx.noColon ? String(value).replace(/:/g, '%3A') : value);
   }
 

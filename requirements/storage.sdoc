@@ -447,3 +447,17 @@ showed. A save refused because its file changed elsewhere shall ask, in a dialog
 to reload (the change typed is not saved) or to overwrite.
 <<<
 
+
+[REQUIREMENT]
+UID: STO-0036
+TITLE: The pages compared side by side with the original's
+STATEMENT: >>>
+A tool shall photograph each page of the original and of the application with the
+same data (the oracle's fixture and the example made from it, STO-0018), the same
+window size, the same day as "today", signed in or chosen as the same
+administrator, in the light and in the dark theme, and show each pair side by
+side, the original on the left, with a figure of the pixels that differ. The tool
+shall never write in the original's folder, shall use a database of its own and
+ports of its own, never port 8000, and shall stop every process it started and
+remove its database when it ends, also when it fails or is interrupted.
+<<<
