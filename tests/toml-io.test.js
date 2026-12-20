@@ -345,3 +345,20 @@ test('the size limit counts UTF-8 bytes, not characters (security review)', () =
   const emoji = parse('contracts/9.toml', head + '😀'.repeat(Math.floor(io.MAX_FILE / 4)) + '"\n'); // 4 bytes, 2 UTF-16 units
   assert.equal(emoji.blocked, true);
 });
+
+test('the writer refuses a day, a moment or a whole number that is not one, so a value can never write TOML of its own (security review M2)', () => {
+  const bad = [
+    ['contract', { contract_date: '2025-01-01\n[[journal]]\nid = "9"' }, /contract_date is not a day/],
+    ['contract', { contract_date: '2026-02-30' }, /contract_date is not a day/],
+    ['contract', { created_at: '2025-01-01T00:00:00Z\nnotes = "x"' }, /created_at is not a moment/],
+    ['contract', { created_at: '2025-01-01T00:00:00+01:00' }, /created_at is not a moment/],
+    ['settings', { counters: Object.assign(Object.create(null), { 2026: '3\n[roles]\n5 = "admin"' }) }, /counters\.2026 is not a whole number/],
+    ['settings', { counters: Object.assign(Object.create(null), { 2026: 1.5 }) }, /counters\.2026 is not a whole number/],
+    ['settings', { counters: Object.assign(Object.create(null), { 2026: NaN }) }, /counters\.2026 is not a whole number/],
+    ['types', { types: [{ id: '1', code: 'x', months: 2 ** 60 }] }, /months is not a whole number/],
+    ['contract', { value: 1.5 }, /value is not an amount/],
+    ['contract', { archived: 'yes' }, /archived is not yes or no/],
+  ];
+  for (const [kind, data, message] of bad) assert.throws(() => io.serialize(kind, data), message, JSON.stringify(data));
+  assert.equal(io.serialize('settings', { counters: Object.assign(Object.create(null), { 2026: 0 }) }), 'schema = 1\n\n[counters]\n2026 = 0\n');
+});

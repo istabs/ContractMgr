@@ -1,0 +1,298 @@
+{
+ "module": "contracts.sorting",
+ "today": "2026-12-10",
+ "generated_by": "tools/oracle/oracle.py",
+ "note": "parsing and changing the sort of a table (the ordering itself is in list-orders.json)",
+ "constants": {
+  "MAX_KEYS": 3,
+  "COLUMNS": {
+   "number": [
+    "Number",
+    "text",
+    "number"
+   ],
+   "name": [
+    "Name",
+    "text",
+    "aka"
+   ],
+   "supplier": [
+    "Supplier",
+    "text",
+    "supplier__name"
+   ],
+   "scope": [
+    "Scope",
+    "text",
+    "scope__name"
+   ],
+   "value": [
+    "Value",
+    "value",
+    "value"
+   ],
+   "date": [
+    "Date",
+    "value",
+    "contract_date"
+   ],
+   "period": [
+    "Contractual period",
+    "value",
+    "starts_on"
+   ],
+   "state": [
+    "State",
+    "state",
+    null
+   ]
+  },
+  "NUMERIC": [
+   "value"
+  ],
+  "SUPPLIER_COLUMNS": {
+   "name": [
+    "Name",
+    "text",
+    "name"
+   ],
+   "group": [
+    "Group",
+    "text",
+    "group"
+   ],
+   "contracts": [
+    "Contracts",
+    "value",
+    "n_contracts"
+   ]
+  },
+  "PERSON_COLUMNS": {
+   "ref": [
+    "Ref",
+    "text",
+    "ref"
+   ],
+   "name": [
+    "Name",
+    "text",
+    "name"
+   ],
+   "title": [
+    "Title",
+    "text",
+    "title__name"
+   ],
+   "organisation": [
+    "Organisation",
+    "text",
+    "organisation"
+   ],
+   "role": [
+    "Role",
+    "text",
+    "role"
+   ],
+   "backlinks": [
+    "Backlinks",
+    "value",
+    "n_backlinks"
+   ]
+  },
+  "TITLE_COLUMNS": {
+   "name": [
+    "Title",
+    "text",
+    "name"
+   ],
+   "people": [
+    "People",
+    "value",
+    "n_people"
+   ]
+  },
+  "LOOKUP_NUMERIC": [
+   "backlinks",
+   "contracts",
+   "people"
+  ],
+  "TENDER_COLUMNS": {
+   "reference": [
+    "Reference",
+    "text",
+    "ref_display"
+   ],
+   "name": [
+    "Name",
+    "text",
+    "aka"
+   ],
+   "scope": [
+    "Scope",
+    "text",
+    "scope__name"
+   ],
+   "type": [
+    "Type",
+    "text",
+    "tender_type__code"
+   ],
+   "state": [
+    "State",
+    "value",
+    "state_rank"
+   ],
+   "due": [
+    "Completion due",
+    "value",
+    "state_due"
+   ],
+   "price": [
+    "Base price",
+    "value",
+    "price_base"
+   ]
+  },
+  "TENDER_NUMERIC": [
+   "price"
+  ]
+ },
+ "cases": {
+  "parse_sort": [
+   {"args":[null],"result":[]},
+   {"args":[""],"result":[]},
+   {"args":["date"],"result":[["date",false]]},
+   {"args":["-date"],"result":[["date",true]]},
+   {"args":["DATE"],"result":[["date",false]]},
+   {"args":[" -date , supplier "],"result":[["date",true],["supplier",false]]},
+   {"args":["date,date"],"result":[["date",false]]},
+   {"args":["-date,date"],"result":[["date",true]]},
+   {"args":["x,date"],"result":[["date",false]]},
+   {"args":["date,,supplier"],"result":[["date",false],["supplier",false]]},
+   {"args":["a,b,c"],"result":[]},
+   {"args":["number,name,supplier,scope"],"result":[["number",false],["name",false],["supplier",false]]},
+   {"args":["-value,-period,state,number"],"result":[["value",true],["period",true],["state",false]]},
+   {"args":["--date"],"result":[]},
+   {"args":["-"],"result":[]},
+   {"args":[","],"result":[]},
+   {"args":["state"],"result":[["state",false]]},
+   {"args":["-due,reference,price",{"reference":["Reference","text","ref_display"],"name":["Name","text","aka"],"scope":["Scope","text","scope__name"],"type":["Type","text","tender_type__code"],"state":["State","value","state_rank"],"due":["Completion due","value","state_due"],"price":["Base price","value","price_base"]}],"result":[["due",true],["reference",false],["price",false]]}
+  ],
+  "serialize": [
+   {"args":[[]],"result":""},
+   {"args":[[["date",false]]],"result":"date"},
+   {"args":[[["date",true]]],"result":"-date"},
+   {"args":[[["date",false],["supplier",true]]],"result":"date,-supplier"},
+   {"args":[[["number",false],["name",false],["value",true]]],"result":"number,name,-value"}
+  ],
+  "next_sort": [
+   {"args":[[],"date"],"result":[["date",false]]},
+   {"args":[[],"supplier"],"result":[["supplier",false]]},
+   {"args":[[],"state"],"result":[["state",false]]},
+   {"args":[[],"value"],"result":[["value",false]]},
+   {"args":[[["date",false]],"date"],"result":[["date",true]]},
+   {"args":[[["date",false]],"supplier"],"result":[["supplier",false],["date",false]]},
+   {"args":[[["date",false]],"state"],"result":[["state",false],["date",false]]},
+   {"args":[[["date",false]],"value"],"result":[["value",false],["date",false]]},
+   {"args":[[["date",true]],"date"],"result":[["date",false]]},
+   {"args":[[["date",true]],"supplier"],"result":[["supplier",false],["date",true]]},
+   {"args":[[["date",true]],"state"],"result":[["state",false],["date",true]]},
+   {"args":[[["date",true]],"value"],"result":[["value",false],["date",true]]},
+   {"args":[[["date",false],["supplier",true]],"date"],"result":[["date",true],["supplier",true]]},
+   {"args":[[["date",false],["supplier",true]],"supplier"],"result":[["supplier",false],["date",false]]},
+   {"args":[[["date",false],["supplier",true]],"state"],"result":[["state",false],["date",false],["supplier",true]]},
+   {"args":[[["date",false],["supplier",true]],"value"],"result":[["value",false],["date",false],["supplier",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"date"],"result":[["date",false],["number",false],["name",false]]},
+   {"args":[[["number",false],["name",false],["value",true]],"supplier"],"result":[["supplier",false],["number",false],["name",false]]},
+   {"args":[[["number",false],["name",false],["value",true]],"state"],"result":[["state",false],["number",false],["name",false]]},
+   {"args":[[["number",false],["name",false],["value",true]],"value"],"result":[["value",false],["number",false],["name",false]]}
+  ],
+  "set_direction": [
+   {"args":[[],"date",false],"result":[["date",false]]},
+   {"args":[[],"date",true],"result":[["date",true]]},
+   {"args":[[],"supplier",false],"result":[["supplier",false]]},
+   {"args":[[],"supplier",true],"result":[["supplier",true]]},
+   {"args":[[],"state",false],"result":[["state",false]]},
+   {"args":[[],"state",true],"result":[["state",true]]},
+   {"args":[[],"value",false],"result":[["value",false]]},
+   {"args":[[],"value",true],"result":[["value",true]]},
+   {"args":[[["date",false]],"date",false],"result":[["date",false]]},
+   {"args":[[["date",false]],"date",true],"result":[["date",true]]},
+   {"args":[[["date",false]],"supplier",false],"result":[["date",false],["supplier",false]]},
+   {"args":[[["date",false]],"supplier",true],"result":[["date",false],["supplier",true]]},
+   {"args":[[["date",false]],"state",false],"result":[["date",false],["state",false]]},
+   {"args":[[["date",false]],"state",true],"result":[["date",false],["state",true]]},
+   {"args":[[["date",false]],"value",false],"result":[["date",false],["value",false]]},
+   {"args":[[["date",false]],"value",true],"result":[["date",false],["value",true]]},
+   {"args":[[["date",true]],"date",false],"result":[["date",false]]},
+   {"args":[[["date",true]],"date",true],"result":[["date",true]]},
+   {"args":[[["date",true]],"supplier",false],"result":[["date",true],["supplier",false]]},
+   {"args":[[["date",true]],"supplier",true],"result":[["date",true],["supplier",true]]},
+   {"args":[[["date",true]],"state",false],"result":[["date",true],["state",false]]},
+   {"args":[[["date",true]],"state",true],"result":[["date",true],["state",true]]},
+   {"args":[[["date",true]],"value",false],"result":[["date",true],["value",false]]},
+   {"args":[[["date",true]],"value",true],"result":[["date",true],["value",true]]},
+   {"args":[[["date",false],["supplier",true]],"date",false],"result":[["date",false],["supplier",true]]},
+   {"args":[[["date",false],["supplier",true]],"date",true],"result":[["date",true],["supplier",true]]},
+   {"args":[[["date",false],["supplier",true]],"supplier",false],"result":[["date",false],["supplier",false]]},
+   {"args":[[["date",false],["supplier",true]],"supplier",true],"result":[["date",false],["supplier",true]]},
+   {"args":[[["date",false],["supplier",true]],"state",false],"result":[["date",false],["supplier",true],["state",false]]},
+   {"args":[[["date",false],["supplier",true]],"state",true],"result":[["date",false],["supplier",true],["state",true]]},
+   {"args":[[["date",false],["supplier",true]],"value",false],"result":[["date",false],["supplier",true],["value",false]]},
+   {"args":[[["date",false],["supplier",true]],"value",true],"result":[["date",false],["supplier",true],["value",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"date",false],"result":[["number",false],["name",false],["date",false]]},
+   {"args":[[["number",false],["name",false],["value",true]],"date",true],"result":[["number",false],["name",false],["date",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"supplier",false],"result":[["number",false],["name",false],["supplier",false]]},
+   {"args":[[["number",false],["name",false],["value",true]],"supplier",true],"result":[["number",false],["name",false],["supplier",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"state",false],"result":[["number",false],["name",false],["state",false]]},
+   {"args":[[["number",false],["name",false],["value",true]],"state",true],"result":[["number",false],["name",false],["state",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"value",false],"result":[["number",false],["name",false],["value",false]]},
+   {"args":[[["number",false],["name",false],["value",true]],"value",true],"result":[["number",false],["name",false],["value",true]]}
+  ],
+  "without": [
+   {"args":[[],"date"],"result":[]},
+   {"args":[[],"supplier"],"result":[]},
+   {"args":[[],"state"],"result":[]},
+   {"args":[[],"value"],"result":[]},
+   {"args":[[["date",false]],"date"],"result":[]},
+   {"args":[[["date",false]],"supplier"],"result":[["date",false]]},
+   {"args":[[["date",false]],"state"],"result":[["date",false]]},
+   {"args":[[["date",false]],"value"],"result":[["date",false]]},
+   {"args":[[["date",true]],"date"],"result":[]},
+   {"args":[[["date",true]],"supplier"],"result":[["date",true]]},
+   {"args":[[["date",true]],"state"],"result":[["date",true]]},
+   {"args":[[["date",true]],"value"],"result":[["date",true]]},
+   {"args":[[["date",false],["supplier",true]],"date"],"result":[["supplier",true]]},
+   {"args":[[["date",false],["supplier",true]],"supplier"],"result":[["date",false]]},
+   {"args":[[["date",false],["supplier",true]],"state"],"result":[["date",false],["supplier",true]]},
+   {"args":[[["date",false],["supplier",true]],"value"],"result":[["date",false],["supplier",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"date"],"result":[["number",false],["name",false],["value",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"supplier"],"result":[["number",false],["name",false],["value",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"state"],"result":[["number",false],["name",false],["value",true]]},
+   {"args":[[["number",false],["name",false],["value",true]],"value"],"result":[["number",false],["name",false]]}
+  ],
+  "headers": [
+   {"args":["",[]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=number","asc_href":"?sort=number","desc_href":"?sort=-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name","asc_href":"?sort=name","desc_href":"?sort=-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier","asc_href":"?sort=supplier","desc_href":"?sort=-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope","asc_href":"?sort=scope","desc_href":"?sort=-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value","asc_href":"?sort=value","desc_href":"?sort=-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=date","asc_href":"?sort=date","desc_href":"?sort=-date","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period","asc_href":"?sort=period","desc_href":"?sort=-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state","asc_href":"?sort=state","desc_href":"?sort=-state","direction":null,"priority":null,"remove_href":null,"aria":null}],null]},
+   {"args":["q=adobe&page=3",[]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=adobe&sort=number","asc_href":"?q=adobe&sort=number","desc_href":"?q=adobe&sort=-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?q=adobe&sort=name","asc_href":"?q=adobe&sort=name","desc_href":"?q=adobe&sort=-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=adobe&sort=supplier","asc_href":"?q=adobe&sort=supplier","desc_href":"?q=adobe&sort=-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=adobe&sort=scope","asc_href":"?q=adobe&sort=scope","desc_href":"?q=adobe&sort=-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=adobe&sort=value","asc_href":"?q=adobe&sort=value","desc_href":"?q=adobe&sort=-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?q=adobe&sort=date","asc_href":"?q=adobe&sort=date","desc_href":"?q=adobe&sort=-date","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"period","label":"Contractual period","num":false,"href":"?q=adobe&sort=period","asc_href":"?q=adobe&sort=period","desc_href":"?q=adobe&sort=-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=adobe&sort=state","asc_href":"?q=adobe&sort=state","desc_href":"?q=adobe&sort=-state","direction":null,"priority":null,"remove_href":null,"aria":null}],null]},
+   {"args":["sort=-date&state=active",[]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=number&state=active","asc_href":"?sort=number&state=active","desc_href":"?sort=-number&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name&state=active","asc_href":"?sort=name&state=active","desc_href":"?sort=-name&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier&state=active","asc_href":"?sort=supplier&state=active","desc_href":"?sort=-supplier&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope&state=active","asc_href":"?sort=scope&state=active","desc_href":"?sort=-scope&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value&state=active","asc_href":"?sort=value&state=active","desc_href":"?sort=-value&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=date&state=active","asc_href":"?sort=date&state=active","desc_href":"?sort=-date&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period&state=active","asc_href":"?sort=period&state=active","desc_href":"?sort=-period&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state&state=active","asc_href":"?sort=state&state=active","desc_href":"?sort=-state&state=active","direction":null,"priority":null,"remove_href":null,"aria":null}],null]},
+   {"args":["q=a%26b&page=1&sort=x",[]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=a%26b&sort=number","asc_href":"?q=a%26b&sort=number","desc_href":"?q=a%26b&sort=-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?q=a%26b&sort=name","asc_href":"?q=a%26b&sort=name","desc_href":"?q=a%26b&sort=-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=a%26b&sort=supplier","asc_href":"?q=a%26b&sort=supplier","desc_href":"?q=a%26b&sort=-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=a%26b&sort=scope","asc_href":"?q=a%26b&sort=scope","desc_href":"?q=a%26b&sort=-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=a%26b&sort=value","asc_href":"?q=a%26b&sort=value","desc_href":"?q=a%26b&sort=-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?q=a%26b&sort=date","asc_href":"?q=a%26b&sort=date","desc_href":"?q=a%26b&sort=-date","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"period","label":"Contractual period","num":false,"href":"?q=a%26b&sort=period","asc_href":"?q=a%26b&sort=period","desc_href":"?q=a%26b&sort=-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=a%26b&sort=state","asc_href":"?q=a%26b&sort=state","desc_href":"?q=a%26b&sort=-state","direction":null,"priority":null,"remove_href":null,"aria":null}],null]},
+   {"args":["",[["date",false]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=number%2Cdate","asc_href":"?sort=date%2Cnumber","desc_href":"?sort=date%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name%2Cdate","asc_href":"?sort=date%2Cname","desc_href":"?sort=date%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier%2Cdate","asc_href":"?sort=date%2Csupplier","desc_href":"?sort=date%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2Cdate","asc_href":"?sort=date%2Cscope","desc_href":"?sort=date%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value%2Cdate","asc_href":"?sort=date%2Cvalue","desc_href":"?sort=date%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=-date","asc_href":"?sort=date","desc_href":"?sort=-date","direction":"asc","priority":null,"remove_href":"?","aria":"ascending"},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period%2Cdate","asc_href":"?sort=date%2Cperiod","desc_href":"?sort=date%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2Cdate","asc_href":"?sort=date%2Cstate","desc_href":"?sort=date%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?"]},
+   {"args":["q=adobe&page=3",[["date",false]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=adobe&sort=number%2Cdate","asc_href":"?q=adobe&sort=date%2Cnumber","desc_href":"?q=adobe&sort=date%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?q=adobe&sort=name%2Cdate","asc_href":"?q=adobe&sort=date%2Cname","desc_href":"?q=adobe&sort=date%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=adobe&sort=supplier%2Cdate","asc_href":"?q=adobe&sort=date%2Csupplier","desc_href":"?q=adobe&sort=date%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=adobe&sort=scope%2Cdate","asc_href":"?q=adobe&sort=date%2Cscope","desc_href":"?q=adobe&sort=date%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=adobe&sort=value%2Cdate","asc_href":"?q=adobe&sort=date%2Cvalue","desc_href":"?q=adobe&sort=date%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?q=adobe&sort=-date","asc_href":"?q=adobe&sort=date","desc_href":"?q=adobe&sort=-date","direction":"asc","priority":null,"remove_href":"?q=adobe","aria":"ascending"},{"key":"period","label":"Contractual period","num":false,"href":"?q=adobe&sort=period%2Cdate","asc_href":"?q=adobe&sort=date%2Cperiod","desc_href":"?q=adobe&sort=date%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=adobe&sort=state%2Cdate","asc_href":"?q=adobe&sort=date%2Cstate","desc_href":"?q=adobe&sort=date%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?q=adobe"]},
+   {"args":["sort=-date&state=active",[["date",false]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=number%2Cdate&state=active","asc_href":"?sort=date%2Cnumber&state=active","desc_href":"?sort=date%2C-number&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name%2Cdate&state=active","asc_href":"?sort=date%2Cname&state=active","desc_href":"?sort=date%2C-name&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier%2Cdate&state=active","asc_href":"?sort=date%2Csupplier&state=active","desc_href":"?sort=date%2C-supplier&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2Cdate&state=active","asc_href":"?sort=date%2Cscope&state=active","desc_href":"?sort=date%2C-scope&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value%2Cdate&state=active","asc_href":"?sort=date%2Cvalue&state=active","desc_href":"?sort=date%2C-value&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=-date&state=active","asc_href":"?sort=date&state=active","desc_href":"?sort=-date&state=active","direction":"asc","priority":null,"remove_href":"?state=active","aria":"ascending"},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period%2Cdate&state=active","asc_href":"?sort=date%2Cperiod&state=active","desc_href":"?sort=date%2C-period&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2Cdate&state=active","asc_href":"?sort=date%2Cstate&state=active","desc_href":"?sort=date%2C-state&state=active","direction":null,"priority":null,"remove_href":null,"aria":null}],"?state=active"]},
+   {"args":["q=a%26b&page=1&sort=x",[["date",false]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=a%26b&sort=number%2Cdate","asc_href":"?q=a%26b&sort=date%2Cnumber","desc_href":"?q=a%26b&sort=date%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?q=a%26b&sort=name%2Cdate","asc_href":"?q=a%26b&sort=date%2Cname","desc_href":"?q=a%26b&sort=date%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=a%26b&sort=supplier%2Cdate","asc_href":"?q=a%26b&sort=date%2Csupplier","desc_href":"?q=a%26b&sort=date%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=a%26b&sort=scope%2Cdate","asc_href":"?q=a%26b&sort=date%2Cscope","desc_href":"?q=a%26b&sort=date%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=a%26b&sort=value%2Cdate","asc_href":"?q=a%26b&sort=date%2Cvalue","desc_href":"?q=a%26b&sort=date%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?q=a%26b&sort=-date","asc_href":"?q=a%26b&sort=date","desc_href":"?q=a%26b&sort=-date","direction":"asc","priority":null,"remove_href":"?q=a%26b","aria":"ascending"},{"key":"period","label":"Contractual period","num":false,"href":"?q=a%26b&sort=period%2Cdate","asc_href":"?q=a%26b&sort=date%2Cperiod","desc_href":"?q=a%26b&sort=date%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=a%26b&sort=state%2Cdate","asc_href":"?q=a%26b&sort=date%2Cstate","desc_href":"?q=a%26b&sort=date%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?q=a%26b"]},
+   {"args":["",[["date",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=number%2C-date","asc_href":"?sort=-date%2Cnumber","desc_href":"?sort=-date%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name%2C-date","asc_href":"?sort=-date%2Cname","desc_href":"?sort=-date%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier%2C-date","asc_href":"?sort=-date%2Csupplier","desc_href":"?sort=-date%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2C-date","asc_href":"?sort=-date%2Cscope","desc_href":"?sort=-date%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value%2C-date","asc_href":"?sort=-date%2Cvalue","desc_href":"?sort=-date%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=date","asc_href":"?sort=date","desc_href":"?sort=-date","direction":"desc","priority":null,"remove_href":"?","aria":"descending"},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period%2C-date","asc_href":"?sort=-date%2Cperiod","desc_href":"?sort=-date%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2C-date","asc_href":"?sort=-date%2Cstate","desc_href":"?sort=-date%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?"]},
+   {"args":["q=adobe&page=3",[["date",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=adobe&sort=number%2C-date","asc_href":"?q=adobe&sort=-date%2Cnumber","desc_href":"?q=adobe&sort=-date%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?q=adobe&sort=name%2C-date","asc_href":"?q=adobe&sort=-date%2Cname","desc_href":"?q=adobe&sort=-date%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=adobe&sort=supplier%2C-date","asc_href":"?q=adobe&sort=-date%2Csupplier","desc_href":"?q=adobe&sort=-date%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=adobe&sort=scope%2C-date","asc_href":"?q=adobe&sort=-date%2Cscope","desc_href":"?q=adobe&sort=-date%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=adobe&sort=value%2C-date","asc_href":"?q=adobe&sort=-date%2Cvalue","desc_href":"?q=adobe&sort=-date%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?q=adobe&sort=date","asc_href":"?q=adobe&sort=date","desc_href":"?q=adobe&sort=-date","direction":"desc","priority":null,"remove_href":"?q=adobe","aria":"descending"},{"key":"period","label":"Contractual period","num":false,"href":"?q=adobe&sort=period%2C-date","asc_href":"?q=adobe&sort=-date%2Cperiod","desc_href":"?q=adobe&sort=-date%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=adobe&sort=state%2C-date","asc_href":"?q=adobe&sort=-date%2Cstate","desc_href":"?q=adobe&sort=-date%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?q=adobe"]},
+   {"args":["sort=-date&state=active",[["date",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=number%2C-date&state=active","asc_href":"?sort=-date%2Cnumber&state=active","desc_href":"?sort=-date%2C-number&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name%2C-date&state=active","asc_href":"?sort=-date%2Cname&state=active","desc_href":"?sort=-date%2C-name&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier%2C-date&state=active","asc_href":"?sort=-date%2Csupplier&state=active","desc_href":"?sort=-date%2C-supplier&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2C-date&state=active","asc_href":"?sort=-date%2Cscope&state=active","desc_href":"?sort=-date%2C-scope&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value%2C-date&state=active","asc_href":"?sort=-date%2Cvalue&state=active","desc_href":"?sort=-date%2C-value&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=date&state=active","asc_href":"?sort=date&state=active","desc_href":"?sort=-date&state=active","direction":"desc","priority":null,"remove_href":"?state=active","aria":"descending"},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period%2C-date&state=active","asc_href":"?sort=-date%2Cperiod&state=active","desc_href":"?sort=-date%2C-period&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2C-date&state=active","asc_href":"?sort=-date%2Cstate&state=active","desc_href":"?sort=-date%2C-state&state=active","direction":null,"priority":null,"remove_href":null,"aria":null}],"?state=active"]},
+   {"args":["q=a%26b&page=1&sort=x",[["date",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=a%26b&sort=number%2C-date","asc_href":"?q=a%26b&sort=-date%2Cnumber","desc_href":"?q=a%26b&sort=-date%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?q=a%26b&sort=name%2C-date","asc_href":"?q=a%26b&sort=-date%2Cname","desc_href":"?q=a%26b&sort=-date%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=a%26b&sort=supplier%2C-date","asc_href":"?q=a%26b&sort=-date%2Csupplier","desc_href":"?q=a%26b&sort=-date%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=a%26b&sort=scope%2C-date","asc_href":"?q=a%26b&sort=-date%2Cscope","desc_href":"?q=a%26b&sort=-date%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=a%26b&sort=value%2C-date","asc_href":"?q=a%26b&sort=-date%2Cvalue","desc_href":"?q=a%26b&sort=-date%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?q=a%26b&sort=date","asc_href":"?q=a%26b&sort=date","desc_href":"?q=a%26b&sort=-date","direction":"desc","priority":null,"remove_href":"?q=a%26b","aria":"descending"},{"key":"period","label":"Contractual period","num":false,"href":"?q=a%26b&sort=period%2C-date","asc_href":"?q=a%26b&sort=-date%2Cperiod","desc_href":"?q=a%26b&sort=-date%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=a%26b&sort=state%2C-date","asc_href":"?q=a%26b&sort=-date%2Cstate","desc_href":"?q=a%26b&sort=-date%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?q=a%26b"]},
+   {"args":["",[["date",false],["supplier",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=number%2Cdate%2C-supplier","asc_href":"?sort=date%2C-supplier%2Cnumber","desc_href":"?sort=date%2C-supplier%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name%2Cdate%2C-supplier","asc_href":"?sort=date%2C-supplier%2Cname","desc_href":"?sort=date%2C-supplier%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier%2Cdate","asc_href":"?sort=date%2Csupplier","desc_href":"?sort=date%2C-supplier","direction":"desc","priority":2,"remove_href":"?sort=date","aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2Cdate%2C-supplier","asc_href":"?sort=date%2C-supplier%2Cscope","desc_href":"?sort=date%2C-supplier%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value%2Cdate%2C-supplier","asc_href":"?sort=date%2C-supplier%2Cvalue","desc_href":"?sort=date%2C-supplier%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=-date%2C-supplier","asc_href":"?sort=date%2C-supplier","desc_href":"?sort=-date%2C-supplier","direction":"asc","priority":1,"remove_href":"?sort=-supplier","aria":"ascending"},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period%2Cdate%2C-supplier","asc_href":"?sort=date%2C-supplier%2Cperiod","desc_href":"?sort=date%2C-supplier%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2Cdate%2C-supplier","asc_href":"?sort=date%2C-supplier%2Cstate","desc_href":"?sort=date%2C-supplier%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?"]},
+   {"args":["q=adobe&page=3",[["date",false],["supplier",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=adobe&sort=number%2Cdate%2C-supplier","asc_href":"?q=adobe&sort=date%2C-supplier%2Cnumber","desc_href":"?q=adobe&sort=date%2C-supplier%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?q=adobe&sort=name%2Cdate%2C-supplier","asc_href":"?q=adobe&sort=date%2C-supplier%2Cname","desc_href":"?q=adobe&sort=date%2C-supplier%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=adobe&sort=supplier%2Cdate","asc_href":"?q=adobe&sort=date%2Csupplier","desc_href":"?q=adobe&sort=date%2C-supplier","direction":"desc","priority":2,"remove_href":"?q=adobe&sort=date","aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=adobe&sort=scope%2Cdate%2C-supplier","asc_href":"?q=adobe&sort=date%2C-supplier%2Cscope","desc_href":"?q=adobe&sort=date%2C-supplier%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=adobe&sort=value%2Cdate%2C-supplier","asc_href":"?q=adobe&sort=date%2C-supplier%2Cvalue","desc_href":"?q=adobe&sort=date%2C-supplier%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?q=adobe&sort=-date%2C-supplier","asc_href":"?q=adobe&sort=date%2C-supplier","desc_href":"?q=adobe&sort=-date%2C-supplier","direction":"asc","priority":1,"remove_href":"?q=adobe&sort=-supplier","aria":"ascending"},{"key":"period","label":"Contractual period","num":false,"href":"?q=adobe&sort=period%2Cdate%2C-supplier","asc_href":"?q=adobe&sort=date%2C-supplier%2Cperiod","desc_href":"?q=adobe&sort=date%2C-supplier%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=adobe&sort=state%2Cdate%2C-supplier","asc_href":"?q=adobe&sort=date%2C-supplier%2Cstate","desc_href":"?q=adobe&sort=date%2C-supplier%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?q=adobe"]},
+   {"args":["sort=-date&state=active",[["date",false],["supplier",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=number%2Cdate%2C-supplier&state=active","asc_href":"?sort=date%2C-supplier%2Cnumber&state=active","desc_href":"?sort=date%2C-supplier%2C-number&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name%2Cdate%2C-supplier&state=active","asc_href":"?sort=date%2C-supplier%2Cname&state=active","desc_href":"?sort=date%2C-supplier%2C-name&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier%2Cdate&state=active","asc_href":"?sort=date%2Csupplier&state=active","desc_href":"?sort=date%2C-supplier&state=active","direction":"desc","priority":2,"remove_href":"?sort=date&state=active","aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2Cdate%2C-supplier&state=active","asc_href":"?sort=date%2C-supplier%2Cscope&state=active","desc_href":"?sort=date%2C-supplier%2C-scope&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value%2Cdate%2C-supplier&state=active","asc_href":"?sort=date%2C-supplier%2Cvalue&state=active","desc_href":"?sort=date%2C-supplier%2C-value&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=-date%2C-supplier&state=active","asc_href":"?sort=date%2C-supplier&state=active","desc_href":"?sort=-date%2C-supplier&state=active","direction":"asc","priority":1,"remove_href":"?sort=-supplier&state=active","aria":"ascending"},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period%2Cdate%2C-supplier&state=active","asc_href":"?sort=date%2C-supplier%2Cperiod&state=active","desc_href":"?sort=date%2C-supplier%2C-period&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2Cdate%2C-supplier&state=active","asc_href":"?sort=date%2C-supplier%2Cstate&state=active","desc_href":"?sort=date%2C-supplier%2C-state&state=active","direction":null,"priority":null,"remove_href":null,"aria":null}],"?state=active"]},
+   {"args":["q=a%26b&page=1&sort=x",[["date",false],["supplier",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=a%26b&sort=number%2Cdate%2C-supplier","asc_href":"?q=a%26b&sort=date%2C-supplier%2Cnumber","desc_href":"?q=a%26b&sort=date%2C-supplier%2C-number","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?q=a%26b&sort=name%2Cdate%2C-supplier","asc_href":"?q=a%26b&sort=date%2C-supplier%2Cname","desc_href":"?q=a%26b&sort=date%2C-supplier%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=a%26b&sort=supplier%2Cdate","asc_href":"?q=a%26b&sort=date%2Csupplier","desc_href":"?q=a%26b&sort=date%2C-supplier","direction":"desc","priority":2,"remove_href":"?q=a%26b&sort=date","aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=a%26b&sort=scope%2Cdate%2C-supplier","asc_href":"?q=a%26b&sort=date%2C-supplier%2Cscope","desc_href":"?q=a%26b&sort=date%2C-supplier%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=a%26b&sort=value%2Cdate%2C-supplier","asc_href":"?q=a%26b&sort=date%2C-supplier%2Cvalue","desc_href":"?q=a%26b&sort=date%2C-supplier%2C-value","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"date","label":"Date","num":false,"href":"?q=a%26b&sort=-date%2C-supplier","asc_href":"?q=a%26b&sort=date%2C-supplier","desc_href":"?q=a%26b&sort=-date%2C-supplier","direction":"asc","priority":1,"remove_href":"?q=a%26b&sort=-supplier","aria":"ascending"},{"key":"period","label":"Contractual period","num":false,"href":"?q=a%26b&sort=period%2Cdate%2C-supplier","asc_href":"?q=a%26b&sort=date%2C-supplier%2Cperiod","desc_href":"?q=a%26b&sort=date%2C-supplier%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=a%26b&sort=state%2Cdate%2C-supplier","asc_href":"?q=a%26b&sort=date%2C-supplier%2Cstate","desc_href":"?q=a%26b&sort=date%2C-supplier%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?q=a%26b"]},
+   {"args":["",[["number",false],["name",false],["value",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=-number%2Cname%2C-value","asc_href":"?sort=number%2Cname%2C-value","desc_href":"?sort=-number%2Cname%2C-value","direction":"asc","priority":1,"remove_href":"?sort=name%2C-value","aria":"ascending"},{"key":"name","label":"Name","num":false,"href":"?sort=name%2Cnumber%2C-value","asc_href":"?sort=number%2Cname%2C-value","desc_href":"?sort=number%2C-name%2C-value","direction":"asc","priority":2,"remove_href":"?sort=number%2C-value","aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier%2Cnumber%2Cname","asc_href":"?sort=number%2Cname%2Csupplier","desc_href":"?sort=number%2Cname%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2Cnumber%2Cname","asc_href":"?sort=number%2Cname%2Cscope","desc_href":"?sort=number%2Cname%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value%2Cnumber%2Cname","asc_href":"?sort=number%2Cname%2Cvalue","desc_href":"?sort=number%2Cname%2C-value","direction":"desc","priority":3,"remove_href":"?sort=number%2Cname","aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=date%2Cnumber%2Cname","asc_href":"?sort=number%2Cname%2Cdate","desc_href":"?sort=number%2Cname%2C-date","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period%2Cnumber%2Cname","asc_href":"?sort=number%2Cname%2Cperiod","desc_href":"?sort=number%2Cname%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2Cnumber%2Cname","asc_href":"?sort=number%2Cname%2Cstate","desc_href":"?sort=number%2Cname%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?"]},
+   {"args":["q=adobe&page=3",[["number",false],["name",false],["value",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=adobe&sort=-number%2Cname%2C-value","asc_href":"?q=adobe&sort=number%2Cname%2C-value","desc_href":"?q=adobe&sort=-number%2Cname%2C-value","direction":"asc","priority":1,"remove_href":"?q=adobe&sort=name%2C-value","aria":"ascending"},{"key":"name","label":"Name","num":false,"href":"?q=adobe&sort=name%2Cnumber%2C-value","asc_href":"?q=adobe&sort=number%2Cname%2C-value","desc_href":"?q=adobe&sort=number%2C-name%2C-value","direction":"asc","priority":2,"remove_href":"?q=adobe&sort=number%2C-value","aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=adobe&sort=supplier%2Cnumber%2Cname","asc_href":"?q=adobe&sort=number%2Cname%2Csupplier","desc_href":"?q=adobe&sort=number%2Cname%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=adobe&sort=scope%2Cnumber%2Cname","asc_href":"?q=adobe&sort=number%2Cname%2Cscope","desc_href":"?q=adobe&sort=number%2Cname%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=adobe&sort=value%2Cnumber%2Cname","asc_href":"?q=adobe&sort=number%2Cname%2Cvalue","desc_href":"?q=adobe&sort=number%2Cname%2C-value","direction":"desc","priority":3,"remove_href":"?q=adobe&sort=number%2Cname","aria":null},{"key":"date","label":"Date","num":false,"href":"?q=adobe&sort=date%2Cnumber%2Cname","asc_href":"?q=adobe&sort=number%2Cname%2Cdate","desc_href":"?q=adobe&sort=number%2Cname%2C-date","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"period","label":"Contractual period","num":false,"href":"?q=adobe&sort=period%2Cnumber%2Cname","asc_href":"?q=adobe&sort=number%2Cname%2Cperiod","desc_href":"?q=adobe&sort=number%2Cname%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=adobe&sort=state%2Cnumber%2Cname","asc_href":"?q=adobe&sort=number%2Cname%2Cstate","desc_href":"?q=adobe&sort=number%2Cname%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?q=adobe"]},
+   {"args":["sort=-date&state=active",[["number",false],["name",false],["value",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?sort=-number%2Cname%2C-value&state=active","asc_href":"?sort=number%2Cname%2C-value&state=active","desc_href":"?sort=-number%2Cname%2C-value&state=active","direction":"asc","priority":1,"remove_href":"?sort=name%2C-value&state=active","aria":"ascending"},{"key":"name","label":"Name","num":false,"href":"?sort=name%2Cnumber%2C-value&state=active","asc_href":"?sort=number%2Cname%2C-value&state=active","desc_href":"?sort=number%2C-name%2C-value&state=active","direction":"asc","priority":2,"remove_href":"?sort=number%2C-value&state=active","aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?sort=supplier%2Cnumber%2Cname&state=active","asc_href":"?sort=number%2Cname%2Csupplier&state=active","desc_href":"?sort=number%2Cname%2C-supplier&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2Cnumber%2Cname&state=active","asc_href":"?sort=number%2Cname%2Cscope&state=active","desc_href":"?sort=number%2Cname%2C-scope&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?sort=value%2Cnumber%2Cname&state=active","asc_href":"?sort=number%2Cname%2Cvalue&state=active","desc_href":"?sort=number%2Cname%2C-value&state=active","direction":"desc","priority":3,"remove_href":"?sort=number%2Cname&state=active","aria":null},{"key":"date","label":"Date","num":false,"href":"?sort=date%2Cnumber%2Cname&state=active","asc_href":"?sort=number%2Cname%2Cdate&state=active","desc_href":"?sort=number%2Cname%2C-date&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"period","label":"Contractual period","num":false,"href":"?sort=period%2Cnumber%2Cname&state=active","asc_href":"?sort=number%2Cname%2Cperiod&state=active","desc_href":"?sort=number%2Cname%2C-period&state=active","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2Cnumber%2Cname&state=active","asc_href":"?sort=number%2Cname%2Cstate&state=active","desc_href":"?sort=number%2Cname%2C-state&state=active","direction":null,"priority":null,"remove_href":null,"aria":null}],"?state=active"]},
+   {"args":["q=a%26b&page=1&sort=x",[["number",false],["name",false],["value",true]]],"result":[[{"key":"number","label":"Number","num":false,"href":"?q=a%26b&sort=-number%2Cname%2C-value","asc_href":"?q=a%26b&sort=number%2Cname%2C-value","desc_href":"?q=a%26b&sort=-number%2Cname%2C-value","direction":"asc","priority":1,"remove_href":"?q=a%26b&sort=name%2C-value","aria":"ascending"},{"key":"name","label":"Name","num":false,"href":"?q=a%26b&sort=name%2Cnumber%2C-value","asc_href":"?q=a%26b&sort=number%2Cname%2C-value","desc_href":"?q=a%26b&sort=number%2C-name%2C-value","direction":"asc","priority":2,"remove_href":"?q=a%26b&sort=number%2C-value","aria":null},{"key":"supplier","label":"Supplier","num":false,"href":"?q=a%26b&sort=supplier%2Cnumber%2Cname","asc_href":"?q=a%26b&sort=number%2Cname%2Csupplier","desc_href":"?q=a%26b&sort=number%2Cname%2C-supplier","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?q=a%26b&sort=scope%2Cnumber%2Cname","asc_href":"?q=a%26b&sort=number%2Cname%2Cscope","desc_href":"?q=a%26b&sort=number%2Cname%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"value","label":"Value","num":true,"href":"?q=a%26b&sort=value%2Cnumber%2Cname","asc_href":"?q=a%26b&sort=number%2Cname%2Cvalue","desc_href":"?q=a%26b&sort=number%2Cname%2C-value","direction":"desc","priority":3,"remove_href":"?q=a%26b&sort=number%2Cname","aria":null},{"key":"date","label":"Date","num":false,"href":"?q=a%26b&sort=date%2Cnumber%2Cname","asc_href":"?q=a%26b&sort=number%2Cname%2Cdate","desc_href":"?q=a%26b&sort=number%2Cname%2C-date","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"period","label":"Contractual period","num":false,"href":"?q=a%26b&sort=period%2Cnumber%2Cname","asc_href":"?q=a%26b&sort=number%2Cname%2Cperiod","desc_href":"?q=a%26b&sort=number%2Cname%2C-period","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?q=a%26b&sort=state%2Cnumber%2Cname","asc_href":"?q=a%26b&sort=number%2Cname%2Cstate","desc_href":"?q=a%26b&sort=number%2Cname%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null}],"?q=a%26b"]},
+   {"args":["",[["due",true]],{"reference":["Reference","text","ref_display"],"name":["Name","text","aka"],"scope":["Scope","text","scope__name"],"type":["Type","text","tender_type__code"],"state":["State","value","state_rank"],"due":["Completion due","value","state_due"],"price":["Base price","value","price_base"]},["price"]],"result":[[{"key":"reference","label":"Reference","num":false,"href":"?sort=reference%2C-due","asc_href":"?sort=-due%2Creference","desc_href":"?sort=-due%2C-reference","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"name","label":"Name","num":false,"href":"?sort=name%2C-due","asc_href":"?sort=-due%2Cname","desc_href":"?sort=-due%2C-name","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"scope","label":"Scope","num":false,"href":"?sort=scope%2C-due","asc_href":"?sort=-due%2Cscope","desc_href":"?sort=-due%2C-scope","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"type","label":"Type","num":false,"href":"?sort=type%2C-due","asc_href":"?sort=-due%2Ctype","desc_href":"?sort=-due%2C-type","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"state","label":"State","num":false,"href":"?sort=state%2C-due","asc_href":"?sort=-due%2Cstate","desc_href":"?sort=-due%2C-state","direction":null,"priority":null,"remove_href":null,"aria":null},{"key":"due","label":"Completion due","num":false,"href":"?sort=due","asc_href":"?sort=due","desc_href":"?sort=-due","direction":"desc","priority":null,"remove_href":"?","aria":"descending"},{"key":"price","label":"Base price","num":true,"href":"?sort=price%2C-due","asc_href":"?sort=-due%2Cprice","desc_href":"?sort=-due%2C-price","direction":null,"priority":null,"remove_href":null,"aria":null}],"?"]}
+  ]
+ }
+}

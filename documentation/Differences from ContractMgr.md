@@ -7,7 +7,7 @@ What changes for the people who use ContractMgr, and why. The decisions are numb
 | D1 | Records are TOML files in a folder you choose | readable, comparable, works in OneDrive, Dropbox or git |
 | D2 | Editing only in Chrome and Edge; Safari, Firefox and iOS read only | only Chromium can write a folder |
 | D3 | One data folder is one customer; `/t/<slug>/` disappears | there is no server to keep tenants apart |
-| D4 | No sign-in. "Who am I?" picks a person; roles only decide which controls are shown. **This is not access control** | whoever can write the folder can write everything |
+| D4 | No sign-in. "Who am I?" picks a person; roles only decide which controls are shown. **This is not access control**. The accounts of the original are not migrated: a user's role goes to the key person whose ref is the username ([Migration](Migration%20from%20ContractMgr.md)) | whoever can write the folder can write everything |
 | D5 | No Django administration site | its scope list repeats the Scopes page |
 | D6 | The Obsidian importers are not ported | the vault was already imported |
 | D7 | Several people work through a synchronised folder; a save asks before overwriting | there are no row locks |

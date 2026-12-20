@@ -2,3 +2,4 @@ schema = 1
 number = "ctr-2025-004"
 scope = "7"
 supplier = "3"
+created_at = 2025-12-01T09:00:00Z

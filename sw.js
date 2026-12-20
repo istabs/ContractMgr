@@ -12,6 +12,7 @@ var FILES = [
   'vendor/smol-toml/smol-toml.js',
   'app/js/version.js',
   'app/js/storage.js',
+  'app/js/example-data.js',
   'app/js/proof.js',
   'app/js/main.js',
   'app/js/sw-register.js',

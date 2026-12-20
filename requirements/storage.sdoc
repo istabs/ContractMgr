@@ -73,7 +73,12 @@ STATEMENT: >>>
 There shall be a tool that converts an export of the ContractMgr database into a
 data folder, keeping every record and relation, with the database key inside the
 id of each record so that journal links keep working, and reporting what it could
-not take over.
+not take over. It shall write only into a new or empty folder; it shall stop,
+writing nothing, on a field or a model it does not know and on a key that is not
+an id; a user shall become the key person whose reference is the username,
+ignoring case; addresses of the ContractMgr server in notes shall become
+addresses of the folder; and it shall read the folder it wrote as the
+application does and compare the count of every kind of record with the export.
 <<<
 
 [REQUIREMENT]
@@ -172,4 +177,26 @@ the organisation, kept in the settings of the data folder, as ContractMgr does
 with its TIME_ZONE setting. When the settings name no time zone, or one the
 browser does not know, the system shall use Europe/Lisbon, and in the second
 case report a warning.
+<<<
+
+[REQUIREMENT]
+UID: STO-0017
+TITLE: The original is the specification
+STATEMENT: >>>
+Every rule ported from ContractMgr shall be tested against what the original's own
+code returns for the same inputs: a tool shall run the original's Python, with its
+database, over inputs that reach the border conditions of its tests and over the
+example data, and record the results as vectors that the tests of the port read.
+The tool shall never write in the original's folder, and shall use a database of
+its own, removed after each run. Running it twice shall give the same vectors.
+<<<
+
+[REQUIREMENT]
+UID: STO-0018
+TITLE: One example, made by the migration
+STATEMENT: >>>
+The example data folder shall be the conversion of a synthetic export of the
+ContractMgr database, so that the same data feed the original (for the vectors)
+and the port (for its tests and the demonstration), and the converter is tested on
+every field. The demonstration shall embed the example folder unchanged.
 <<<

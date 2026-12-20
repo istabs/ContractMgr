@@ -502,16 +502,25 @@
     return Array.from(new Set(list)).sort(U.compareIds);
   }
 
+  var MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/; // a moment in memory: UTC, whole seconds
+  // @relation(STO-0011, scope=function)
   function writeValue(field, v, top, where) {
     if (v === null || v === undefined) throw new Error(where + ' is required'); // reached only for a required field
     switch (field.type) {
       case 'str': return top && String(v).indexOf('\n') >= 0 ? mq(v) : q(v);
-      case 'date': case 'datetime': return v;
-      case 'money': return q(U.moneyText(v));
-      case 'int': return String(v);
-      case 'bool': return v ? 'true' : 'false';
-      case 'id': case 'enum': return q(v);
-      case 'ids': return '[' + sortedIds(v).map(q).join(', ') + ']';
+      // Days, moments and numbers are written without quotes: a value that is not one would write TOML of its own
+      // (a table, another field), so it is refused (security review, M2). A value out of range is written: it is a
+      // warning, kept as it was read.
+      case 'date': if (U.isDate(v)) return v; throw new Error(where + ' is not a day');
+      case 'datetime': if (typeof v === 'string' && MOMENT.test(v) && U.isDate(v.slice(0, 10))) return v; throw new Error(where + ' is not a moment');
+      case 'money': if (Number.isSafeInteger(v)) return q(U.moneyText(v)); throw new Error(where + ' is not an amount');
+      case 'int': if (Number.isSafeInteger(v)) return String(v); throw new Error(where + ' is not a whole number');
+      case 'bool': if (typeof v === 'boolean') return v ? 'true' : 'false'; throw new Error(where + ' is not yes or no');
+      case 'id': if (U.isId(v)) return q(v); throw new Error(where + ' is not an id');
+      case 'enum': return q(v);
+      case 'ids':
+        if (!Array.isArray(v) || !v.every(U.isId)) throw new Error(where + ' is not a list of ids');
+        return '[' + sortedIds(v).map(q).join(', ') + ']';
       case 'inline': return inline(field.fields, v, where);
       case 'imap':
         return '{ ' + field.keys.filter(function (k) { return v[k] !== undefined && v[k] !== null; })
