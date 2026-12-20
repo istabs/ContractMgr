@@ -36,7 +36,7 @@ No sign-in. Roles decide what is shown; they do not protect the folder.
 
 ## What changes: working together
 
-Through a synchronised folder; a save asks before overwriting another person's change.
+Through a synchronised folder; a save asks before overwriting another person's change, or that of another tab. The copies a synchronisation client leaves are reported, not ignored. A deletion looks at the folder as it is at that moment, and waits while a file that may use the record can't be read yet.
 
 ---
 

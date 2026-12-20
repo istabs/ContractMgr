@@ -12,10 +12,11 @@
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../util.js') : root.CM.util, node ? require('../domain/days.js') : root.CM.days,
-    node ? require('../domain/names.js') : root.CM.names, node ? require('../domain/money.js') : root.CM.money);
+    node ? require('../domain/names.js') : root.CM.names, node ? require('../domain/money.js') : root.CM.money,
+    node ? require('../toml-io.js') : root.CM.tomlIo);
   if (node) module.exports = api;
   else ((root.CM = root.CM || {}).services = root.CM.services || {}).common = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, D, N, MONEY) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, D, N, MONEY, IO) {
   'use strict';
 
   // `extra.name`: the kind of refusal (ScopeError, ScopeNotEmpty, NothingToUndo, UndoImpossible, ContractsError,
@@ -200,30 +201,116 @@
   // "Today" in the organisation's time zone (STO-0016), by the repository's clock.
   function today(repo) { return D.parts(new Date(repo.clock()), repo.model.timeZone).date; }
 
-  // A record is deleted only when nothing uses it; a file of `folders` that could not be read might (a sync client's
-  // conflicted copy, a file broken by hand), so the delete waits until it is fixed (STO-0022).
-  // @relation(STO-0022, scope=function)
-  function needReadable(m, folders, label) {
-    var paths = Array.from(m.unread).filter(function (p) {
-      return folders.some(function (f) { return p.indexOf(f + '/') === 0; });
-    }).sort();
-    if (!paths.length) return;
-    var shown = paths.slice(0, 5).join(', ') + (paths.length > 5 ? ' and ' + (paths.length - 5) + ' more' : '');
-    throw ServiceError(label + " can't be deleted while " + shown + (paths.length === 1 ? ' is' : ' are') +
-      ' not understood: ' + (paths.length === 1 ? 'it' : 'they') + ' may use it. Fix or remove ' + (paths.length === 1 ? 'that file' : 'those files') + ' first.',
-      { name: 'Unreadable', paths: paths });
+  // ---- files the model knows only in part (STO-0022, STO-0023, STO-0025)
+
+  // How a blocked file is known, for what the person is told to do: 'busy' (the storage could not read it just now:
+  // another program holds it, and trying again is enough), 'unread' (left out whole: not TOML, a newer schema, a name
+  // that is not an id) or 'partly' (read with a field or an entry left out: its problems say which).
+  function stateOf(repo, m, path) {
+    var f = repo && repo.files && typeof repo.files.get === 'function' ? repo.files.get(path) : null;
+    if (f && f.unreadable) return 'busy';
+    return m.unread.has(path) ? 'unread' : 'partly';
   }
 
-  // The ids of `chosen`, sorted, with those of `before` whose file in `folder` could not be read: the form can't
-  // offer them, so saving it would drop the link while the file is broken.
+  // "a", "a and b", "a, b and c"; past five, "a, b, c, d, e and 2 more".
+  function listOf(items) {
+    if (items.length > 5) return items.slice(0, 5).join(', ') + ' and ' + (items.length - 5) + ' more';
+    return items.length === 1 ? items[0] : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+  }
+
+  var STATES = ['unread', 'partly', 'busy'];
+  var STATE = { unread: ['is not understood', 'are not understood'], partly: ['is only partly understood', 'are only partly understood'],
+    busy: ['could not be read just now', 'could not be read just now'] };
+  var IN_USE = 'another program, such as a synchronisation client, may be using ';
+
+  // Refuses `what` while any of `paths` (blocked files) is not fully known: "<head> while <files> <state>: <why>.
+  // <what to do>." Each kind of file is told what helps: a file in use is tried again, the others are fixed. The
+  // ServiceError is 'Unreadable', with the paths.
+  // @relation(STO-0022, scope=function)
+  function waitFor(repo, m, paths, head, why) {
+    paths = Array.from(new Set(paths)).sort();
+    if (!paths.length) return;
+    var groups = { unread: [], partly: [], busy: [] };
+    paths.forEach(function (p) { groups[stateOf(repo, m, p)].push(p); });
+    var used = STATES.filter(function (k) { return groups[k].length; });
+    var parts = used.map(function (k) { return listOf(groups[k]) + ' ' + STATE[k][groups[k].length === 1 ? 0 : 1]; });
+    var advice;
+    if (used.length === 1) {
+      var one = paths.length === 1;
+      advice = {
+        unread: 'Fix or remove ' + (one ? 'that file' : 'those files') + ' first.',
+        partly: 'Fix ' + (one ? 'that file first: its' : 'those files first: their') + ' problems say what is wrong.',
+        busy: 'Try again in a moment: ' + IN_USE + (one ? 'it.' : 'them.')
+      }[used[0]];
+    } else {
+      var pieces = used.map(function (k) {
+        var single = groups[k].length === 1, which = single ? 'the one' : 'the files';
+        return {
+          unread: 'fix or remove ' + which + ' not understood',
+          partly: 'fix ' + which + ' only partly understood (' + (single ? 'its' : 'their') + ' problems say what is wrong)',
+          busy: 'try again in a moment for ' + which + ' that could not be read: ' + IN_USE + (single ? 'it' : 'them')
+        }[k];
+      });
+      var text = pieces.length === 2 ? pieces.join(' and ') : pieces.slice(0, -1).join(', ') + ', and ' + pieces[pieces.length - 1];
+      advice = text.charAt(0).toUpperCase() + text.slice(1) + '.';
+    }
+    throw ServiceError(head + ' while ' + listOf(parts) + ': ' + why(paths.length) + '. ' + advice, { name: 'Unreadable', paths: paths });
+  }
+
+  // The blocked files of the model (unread ones included) that hold records of one of `kinds` (toml-io's kinds:
+  // 'contract', 'tender', 'settings'...), but `except`. A file that is no record (a PDF kept in contracts/, a copy of
+  // settings.toml at the top) holds none.
+  function blockedFiles(m, kinds, except) {
+    return Array.from(m.blocked).filter(function (p) {
+      var what = IO.kindOf(p);
+      return p !== except && !!what && kinds.indexOf(what.kind) >= 0;
+    }).sort();
+  }
+
+  // A record is deleted only when nothing uses it. A file that may use it and is not fully known (not understood,
+  // read with a field left out, or in use by another program for now: a sync client's conflicted copy, a reference
+  // written without quotes) may name it, so the delete waits for it (STO-0022). `kinds`: the kinds of record that can
+  // refer to the one deleted (model.js, deriveRefs); `except`: the file of the record deleted, which can't.
+  // @relation(STO-0022, scope=function)
+  function needReadable(repo, m, kinds, label, except) {
+    waitFor(repo, m, blockedFiles(m, kinds, except), label + " can't be deleted", function (n) { return n === 1 ? 'it may use it' : 'they may use it'; });
+  }
+
+  // The file that would hold a record of `kind` (a map of the model: supplier, person, title, type, scope, contract,
+  // tender) with id `id`.
+  var HOLDER = { supplier: 'suppliers.toml', person: 'people.toml', title: 'people.toml', type: 'tender-types.toml', scope: 'scopes.toml' };
+  function holderOf(kind, id) { return HOLDER[kind] || IO.pathOf(kind, id); }
+
+  // Whether a link to record `id` of `kind` can't be checked now: the model does not have it and the file that would
+  // hold it is blocked, so it may be there all the same. A list file read in part may have left out exactly that entry;
+  // a record file read in part still holds its record, which is then checked as usual (STO-0023).
   // @relation(STO-0023, scope=function)
-  function keepUnread(m, folder, before, chosen) {
-    var kept = (before || []).filter(function (x) { return m.unread.has(folder + '/' + x + '.toml'); });
+  function unknown(m, kind, id) {
+    if (typeof id !== 'string' || !U.isId(id) || m[kind].has(id)) return false;
+    return m.blocked.has(holderOf(kind, id));
+  }
+
+  // A ModelChoiceField that keeps the stored link while it can't be checked (STO-0023): the form can't offer it, so
+  // sending none keeps it and sending it back is accepted. Any other id goes through `ok`, as choice; with the file
+  // readable, clearing clears and an id that does not exist is refused, as before.
+  // @relation(STO-0023, scope=function)
+  function link(add, k, raw, ok, m, kind, stored) {
+    if (stored && unknown(m, kind, stored) && (raw === null || raw === undefined || raw === '' || raw === stored)) return stored;
+    return choice(add, k, raw, ok);
+  }
+
+  // The same for a ModelMultipleChoiceField (inherited contracts, lots): the stored ids that can't be checked stay,
+  // and may be sent back.
+  // @relation(STO-0023, scope=function)
+  function links(add, k, raw, ok, m, kind, stored) {
+    var kept = (stored || []).filter(function (x) { return unknown(m, kind, x); });
+    var chosen = choices(add, k, raw, function (x) { return ok(x) || kept.indexOf(x) >= 0; });
     return Array.from(new Set(chosen.concat(kept))).sort(U.compareIds);
   }
 
-  return { ServiceError: ServiceError, need: need, keepUnread: keepUnread, charField: charField, cleanName: cleanName, sameName: sameName,
-    pyInt: pyInt, intField: intField, formError: formError, plural: plural, needReadable: needReadable,
+  return { ServiceError: ServiceError, need: need, charField: charField, cleanName: cleanName, sameName: sameName,
+    pyInt: pyInt, intField: intField, formError: formError, plural: plural, needReadable: needReadable, waitFor: waitFor,
+    blockedFiles: blockedFiles, unknown: unknown, link: link, links: links,
     has: has, field: field, existing: existing, form: form, text: text, euro: euro, pyDate: pyDate, date: date, time: time,
     bool: bool, choice: choice, choices: choices, INVALID_CHOICE: INVALID_CHOICE, actorName: actorName, today: today };
 });

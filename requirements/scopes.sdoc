@@ -211,3 +211,16 @@ marked as such. A scope without contracts says so; a scope of another tenant or
 one that does not exist is not found; contracts of a scope whose id merely starts
 with the same digits are not included; the page only answers GET.
 <<<
+
+[REQUIREMENT]
+UID: SCP-0016
+TITLE: The scope tree is at most 32 levels deep
+STATEMENT: >>>
+The system shall refuse to create a scope below the 32nd level of the tree, and
+to move scopes, or undo a move, when a scope carried along, however far below the
+one moved, would end below it, saying which scope; nothing is written. A scope at
+exactly the 32nd level is accepted. (New in ContractMgr2: the reader of the data
+folder shows a deeper scope at the top level, so that a chain of parents written
+by hand can't make the page slow; the original's tree has no limit.) A tree
+written by hand that is already deeper does not stop other changes.
+<<<

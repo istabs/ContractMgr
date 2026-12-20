@@ -281,3 +281,39 @@ dashboard (DSH-0005), the Gantt by scope (GNT-0005) and the priorities (PRI-0003
 it, so that they always show the same date for the same tender. It is not calculated
 without a real Go date, nor when no phase is left to replay.
 <<<
+
+[REQUIREMENT]
+UID: TND-0023
+TITLE: Deleting a tender keeps its shared entries as they are now
+STATEMENT: >>>
+When a tender is deleted, each journal entry it shares that is stored in its file
+shall move to the first of the entry's other tenders whose file is in the folder,
+as it is now: if that tender already holds a copy (a deletion retried after its
+last step failed, or a copy a synchronisation client left), the copy shall be
+replaced, so that a change made to the entry in between is not lost. A copy in
+the deleted tender's file that is not the one shown shall not move. The other
+tenders of the entry whose file is not in the folder (it may not have arrived
+yet) shall stay in its list of tenders, as the reader keeps them and shows the
+entry on such a tender when its file arrives; when none of the entry's other
+tenders is in the folder, the entry goes with the deleted tender.
+<<<
+
+[REQUIREMENT]
+UID: TND-0024
+TITLE: A tender whose file has a problem is not deleted
+STATEMENT: >>>
+The system shall refuse to delete a tender while its own file was read with a
+part left out, naming the file and saying to fix it, because a journal entry it
+shares with other tenders may be what was left out, and would be lost for them.
+<<<
+
+[REQUIREMENT]
+UID: TND-0025
+TITLE: An entry common to all the lots waits for the files that may hold a lot
+STATEMENT: >>>
+The system shall refuse to write a journal entry common to all the lots of a
+tender (TND-0014) while a tender file that may hold a lot of it is not fully
+known: it cannot be read, its list of lots was not understood, or another program
+holds it for now. The refusal names those files and says what to do, as for a
+deletion (STO-0022). An entry for the tender alone is written.
+<<<

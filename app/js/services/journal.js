@@ -28,19 +28,23 @@
   // The values of the entry form (JournalForm): date, author, description, todo, owner, due. `modalToday` is the day
   // the "Log" modal forces, whatever was sent (CTR-0021), or undefined. `entry` is the entry being changed (undefined
   // for a new one): a change without `todo` (undefined, not false) leaves its kind, owner and due date as they are
-  // (the services' todo=None, JTD-0003); a new entry without it is a note. Throws a FormError.
+  // (the services' todo=None, JTD-0003); a new entry without it is a note. The author and the owner of an entry
+  // changed are kept while people.toml can't be read for now (STO-0023); an owner only while it stays a todo, as a
+  // note has none. A new entry has none stored: an id that can't be checked is refused. Throws a FormError.
   // @relation(CTR-0021, scope=function)
   // @relation(JTD-0002, scope=function)
   // @relation(JTD-0009, scope=function)
+  // @relation(STO-0023, scope=function)
   function entryForm(m, fields, modalToday, entry) {
     return C.form(function (add) {
       var person = function (id) { return m.person.has(id); };
+      var todo = field(fields, 'todo') === undefined && entry ? undefined : C.bool(field(fields, 'todo'));
       var v = {
         date: C.date(add, 'date', modalToday !== undefined ? modalToday : field(fields, 'date'), { required: true }),
-        author: C.choice(add, 'author', field(fields, 'author'), person),
+        author: C.link(add, 'author', field(fields, 'author'), person, m, 'person', entry && entry.author),
         description: C.text(add, 'description', field(fields, 'description'), { required: true, max: DESCRIPTION_MAX }),
-        todo: field(fields, 'todo') === undefined && entry ? undefined : C.bool(field(fields, 'todo')),
-        owner: C.choice(add, 'owner', field(fields, 'owner'), person),
+        todo: todo,
+        owner: C.link(add, 'owner', field(fields, 'owner'), person, m, 'person', entry && todo !== false ? entry.owner : null),
         due: C.date(add, 'due', field(fields, 'due'))
       };
       if (v.description !== null) {

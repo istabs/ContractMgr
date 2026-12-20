@@ -20,7 +20,7 @@ A complete folder that uses every field and relation is in [`example/`](../examp
   images/<id>.<ext>      pictures of journal notes: png, jpg, gif or webp
 ```
 
-Hidden files (`.DS_Store`) and files outside `contracts/`, `tenders/` and `images/` that are not listed above are ignored. Anything else inside those three folders, such as `12 (conflicted copy).toml` left by a synchronisation client, is reported (see [Problems](#problems)).
+Hidden files (`.DS_Store`), files in other folders and files at the top that are not TOML (`notes.txt`, `README.md`) are ignored. Anything else inside those three folders, such as `12 (conflicted copy).toml` left by a synchronisation client or a PDF kept beside the records, and a file at the top whose name ends in `.toml` (in any case) but is not exactly one of the names above, such as `suppliers (conflicted copy).toml`, `settings (1).toml` or `Suppliers.toml`, is reported (see [Problems](#problems)) and not read.
 
 ## Rules of every file
 
@@ -73,10 +73,41 @@ Everything read from the folder is untrusted. The reader never fails on a bad fi
 
 | Level | When | What happens |
 |---|---|---|
-| error | the file is not valid TOML; has a date that is not a day of the calendar (2026-02-30); has another schema; its name is not an id; is larger than 5 MB (counted in bytes, before the file is read); a required field is missing; a value has the wrong type or format; there is a key that is not a field (including names such as `constructor` or `__proto__`); two entries of a list have the same id | what was not understood is left out (the field, the entry, or the whole file). The file is **blocked**: the application does not write it until it is fixed, because writing it would lose what was left out |
+| error | the file is not valid TOML; has a date that is not a day of the calendar (2026-02-30); has another schema; its name is not an id; is larger than 5 MB (counted in bytes, before the file is read); could not be read (another program holds it); is not a file of the application (in `contracts/`, `tenders/` or `images/`, or a `.toml` at the top); a required field is missing; a value has the wrong type or format; there is a key that is not a field (including names such as `constructor` or `__proto__`); two entries of a list have the same id | what was not understood is left out (the field, the entry, or the whole file). The file is **blocked**: the application does not write it until it is fixed, because writing it would lose what was left out |
 | warning | a rule is broken (too long, blank, negative, end before start, a name used twice, a scope with sub-scopes where a leaf is needed, a note with an owner, notes that point at an address of the ContractMgr server); a reference names something that does not exist; a cycle of parents; a scope more than 32 levels deep, which is shown at the top level | the value is kept as written and saved again as it is. A reference that names nothing is left out of the derived relations; it is found again when the missing file arrives, for instance through synchronisation |
 
 The impossible date is checked by the application because the TOML library turns 2026-02-30 into 2026-03-02 without a word.
+
+A file whose problem depends on its name alone is not read, only its size and time are asked, and a change to it is not a change of the records (STO-0028):
+
+| File | Message |
+|---|---|
+| a record whose name is not an id, `contracts/12 (conflicted copy).toml` | has a name that is not an id: compare it with the record it copies, then remove or rename it |
+| anything else in `contracts/`, `tenders/` or `images/`, `contracts/signed.pdf` | is not a file of the data folder |
+| a `.toml` at the top whose name starts with the name of one of the files above (the longest that fits, ignoring case): the copies Dropbox (`suppliers (Ana's conflicted copy 2026-12-20).toml`), OneDrive (`suppliers-DESKTOP-7Q.toml`), Google Drive (`settings (1).toml`), iCloud (`people 2.toml`) and Syncthing (`scopes.sync-conflict-20261220-101500-ABCDEFG.toml`) leave, or `Suppliers.toml` | looks like a copy of suppliers.toml, such as a synchronisation client leaves when two people change it at once, and is not read: compare it with suppliers.toml, copy into that file what is missing, then remove the copy |
+| any other `.toml` at the top, `backup.toml` | is not a file of the application and is not read: move it out of the data folder |
+
+These files are blocked and counted among the files that could not be read (`model.unread`), as before. A copy at the top does not stop the application writing the file it copies, and no deletion waits for it: deletions wait only for the record files that may refer to the one deleted (below, STO-0022). A copy of a list file only holds what the person must merge by hand; a reference it makes to a record deleted meanwhile becomes a warning once merged, not a loss (STO-0029). A file in `contracts/` that is not a record, such as a PDF, holds no deletion back either.
+
+### What waits for a file that is not fully known
+
+A file is *not fully known* when it is not understood (left out whole: not TOML, a newer schema, a name that is not an id), when it was read with a field or an entry left out (blocked: a reference written without quotes is read as no reference), or when another program holds it for now. Such a file may name records the application does not see, so:
+
+| Action | Waits for | Why |
+|---|---|---|
+| delete a supplier | the contract files | a contract names its supplier |
+| delete a procedure type | the tender files | a tender names its type |
+| delete a key person | the contract and tender files, and `settings.toml` | managers, focal points, roles (STO-0021); journal authors and owners do not count, as they may name a deleted person |
+| delete a scope | the contract and tender files | they name their scope; sub-scopes are in `scopes.toml`, the file written |
+| delete a contract | the other contract files | they hold `inherits` |
+| delete a tender | the contract files and the other tender files; its own file when it was read with a part left out | contracts name it; tenders hold it as a lot or share entries; what was left out of its own file may be an entry it shares (TND-0024) |
+| an entry common to all the lots | the tender files not understood, or whose `lots` was not understood | they may hold a lot pair (TND-0025) |
+
+The refusal (`Unreadable`) names the files and says for each what to do: fix or remove a file not understood, fix one read in part (its problems say what is wrong), try again in a moment for one in use. A title needs no other file: it is named only in `people.toml`, the file the delete writes, which is not written while it has a problem. Every delete reads the folder again first and decides on what it finds (STO-0030).
+
+Saving a record keeps a link it has to a record that can't be checked for now: the record is not among those read and the file that would hold it (`suppliers.toml`, `people.toml`, `scopes.toml`, `tender-types.toml`, or the record's own file in `contracts/` or `tenders/`) is not fully known. The form can't offer such a record, so the link is kept when it sends none and accepted when it sends it back; another id is refused (STO-0023). A record file read in part still holds its record, which is checked as usual; a list file read in part may have left out the very entry.
+
+A file the browser can't read, because another program (a synchronisation client, an antivirus) holds it or it changed while it was read, is an error of that file only: the rest of the folder is read, the message names the file and gives the browser's reason, the file is blocked and counted among the files that can't be read, so deletions wait for it. It is read again each time the page reads the folder again, even when its time and size have not changed; a file read before whose reading now fails is no longer shown with the content last read. A save that would write it writes nothing and says that it could not be read just now and to try again in a moment, not that it must be fixed; the save reads the folder again at once, so that trying again works as soon as the other program lets go (STO-0025).
 
 The journal author and the todo owner may name a person who was deleted: they read as nobody, without a warning (the database's `SET NULL`). The scopes of a move in `scopes-history.toml` may have been deleted too.
 
@@ -340,6 +371,10 @@ The fields of `[[journal]]` and `[[events]]` are those of a contract, with two d
 
 A picture of the notes of a journal entry (JRN-0005), with the extension of its type: `png`, `jpg`, `gif` or `webp`, never `svg`. Its bytes are read only when it is shown, and checked then by their first bytes. A picture is written before the entry that shows it, so that an interrupted save leaves at worst a picture nobody shows.
 
+## The size limit when writing
+
+The application never writes a file it would refuse to read: a save whose text for any file is larger than 5 MB, counted in UTF-8 bytes as on disk (an accented letter is two bytes, an emoji four), is refused before anything is written, naming the file and saying to make the notes or journal entries of the record shorter or to delete entries no longer needed. A file of exactly 5 MB is written (STO-0026).
+
 ## Actions that write two files
 
 They write in a fixed order that leaves a readable folder if the second write fails. Nothing is written when either file was changed outside or has an error; if the second write fails, the page says which file was saved and which was not (STO-0020):
@@ -348,10 +383,10 @@ They write in a fixed order that leaves a readable folder if the second write fa
 |---|---|---|
 | move scopes, with a person chosen in "Who am I?" | `scopes.toml` | `scopes-history.toml` (if it fails, the move is made and can't be undone) |
 | undo a move of scopes | `scopes.toml` | `scopes-history.toml` (if it fails, the move is undone but still offered: a second undo is refused, as the scopes are no longer where it left them, and drops it) |
-| create a contract with a generated number | `settings.toml` (counter) | the contract |
+| create a contract with a generated number | `settings.toml` (counter; the number given skips every number a contract already has, CTR-0010) | the contract |
 | a journal note with a new picture | the picture | the contract or tender |
 | delete a contract that others inherit from | the contracts that inherit | delete the contract |
-| delete a tender | each other tender that receives one of its shared entries (the first of the entry's other tenders, by id) or loses a lot pair or an `also` naming it | delete the tender (if it fails, a moved entry is in two files: the reader uses the first and reports it) |
+| delete a tender | each other tender that receives one of its shared entries (the first of the entry's other tenders that is in the folder, by id; a tender whose file is not there stays in `also`) or loses a lot pair or an `also` naming it | delete the tender (if it fails, a moved entry is in two files: the reader uses the first and reports it; the change is made in that copy, and the retry replaces the other with it, TND-0023) |
 | change the lots of a tender | the tender | each other tender that stored a pair now removed |
 
 ## Not carried over from the database

@@ -245,26 +245,136 @@ TITLE: A person with a role is kept
 STATEMENT: >>>
 The system shall refuse to delete a key person who holds a role (administrator,
 editor or viewer) in the data folder, and shall say to change the role in
-Settings first, so that nobody loses access to "Who am I?" by a deletion.
+Settings first, so that nobody loses access to "Who am I?" by a deletion. While
+settings.toml, which holds the roles, cannot be read, is read with a part left
+out (such as a role line it does not understand) or is in use by another program,
+the deletion shall wait for it as for the files of STO-0022.
 <<<
 
 [REQUIREMENT]
 UID: STO-0022
-TITLE: Nothing is deleted while a file that may use it cannot be read
+TITLE: Nothing is deleted while a file that may use it is not fully known
 STATEMENT: >>>
 The system shall refuse to delete a scope, a supplier, a key person, a procedure
-type, a contract or a tender while a file of contracts/ or tenders/ that could
-refer to it cannot be read at all (not valid TOML, a newer schema, a name that is not an id such as a
-synchronisation client's conflicted copy), and shall name those files, so that a
-record is never deleted while something may still use it.
+type, a contract or a tender while a record file that could refer to it (a
+contract for a supplier; a tender for a procedure type; a contract or a tender for
+a scope, a key person, a contract or a tender, other than the record deleted) is
+not fully known: it cannot be read at all (not valid TOML, a newer schema, a
+name that is not an id such as a synchronisation client's conflicted copy), it
+was read with a field or an entry left out (such as a reference written without
+quotes), or another program holds it for now. The refusal shall name those files
+and say for each what to do: fix or remove a file not understood, fix a file
+only partly understood, try again in a moment for a file in use. A file that is
+not a record (a PDF kept in contracts/) and a copy at the top of the folder
+(STO-0029) shall not hold a deletion back. A record is never deleted while
+something may still use it, as the original's foreign keys ensure.
 <<<
 
 [REQUIREMENT]
 UID: STO-0023
 TITLE: A link to a file that cannot be read is kept when saving
 STATEMENT: >>>
-The system shall keep, when a contract or a tender is saved, its links to
-inherited contracts or to lots whose file cannot be read for now, as the form
-cannot offer them, so that a broken file does not make another record lose its
-link.
+When a contract, a tender or a journal entry is changed and a record it links to
+cannot be checked, because the record is not among those read and the file that
+would hold it (suppliers.toml, people.toml, scopes.toml, tender-types.toml, or
+the record's own file) cannot be read, is read with a part left out, or is in use
+by another program, the system shall keep the stored link when the form sends
+none, and accept it when the form sends it back, as the form cannot offer it. This
+holds for the supplier, manager, scope, tender and inherited contracts of a
+contract; the scope, procedure type, focal points and lots of a tender; and the
+author and owner of a journal entry, of contracts and of tenders (an owner only
+while the entry stays a todo). Any other id that cannot be checked, and an id for
+a new record, shall be refused as a choice that does not exist. With the file
+readable, clearing a link clears it and an id that does not exist is refused, as
+before.
+<<<
+
+[REQUIREMENT]
+UID: STO-0024
+TITLE: Reading the folder again either succeeds or changes nothing
+STATEMENT: >>>
+When reading the data folder, or reading again what changed in it, fails part
+way, the system shall keep exactly what it had before: the records shown, the
+problems reported and the texts it compares to find a change made elsewhere,
+so that a change made elsewhere is still seen by the next save and the next
+reading.
+<<<
+
+[REQUIREMENT]
+UID: STO-0025
+TITLE: A file that cannot be read does not stop the folder opening
+STATEMENT: >>>
+When the browser cannot read one file of the data folder (another program such
+as a synchronisation client or an antivirus holds it, or it changed while it
+was read), the system shall read the rest of the folder, report that file as an
+error that names it and gives the reason, refuse to write it, treat it as a file
+that cannot be read for deletions (STO-0022), and try to read it again each time
+it reads again what changed, even when its time and size have not changed. A
+file read before whose reading now fails shall no longer be shown with the
+content last read. A save that would write such a file shall write nothing, say
+that the file could not be read just now and to try again in a moment (not that
+it must be fixed), and read the folder again at once, so that trying again works
+as soon as the other program lets go.
+<<<
+
+[REQUIREMENT]
+UID: STO-0026
+TITLE: Nothing is written that could not be read back
+STATEMENT: >>>
+The system shall refuse a save, writing nothing, when the text of any file it
+would write is larger than the limit of a file of the data folder (5 MB counted
+in UTF-8 bytes, STO-0014), and shall name that file and say how to make it
+smaller. A file of exactly the limit shall be written.
+<<<
+
+[REQUIREMENT]
+UID: STO-0027
+TITLE: Saves in several tabs do not overwrite each other
+STATEMENT: >>>
+When the same data folder is open in several tabs or windows of one browser, the
+system shall check a file for changes made elsewhere and write it as one step
+that no other tab can interleave with, so that of two saves of the same file at
+the same moment the second sees the first as a change made elsewhere (STO-0006).
+If that step cannot be reserved, nothing shall be written and the person shall
+be told to try again.
+<<<
+
+[REQUIREMENT]
+UID: STO-0028
+TITLE: Files the application does not use are not read
+STATEMENT: >>>
+A file of contracts/, tenders/ or images/ that is not a record or a picture of
+the application (such as a PDF kept beside the records), and a record file whose
+name is not an id, shall be reported from its name and size without its content
+being read or kept in memory, with the same problem as when it was read.
+Changing such a file elsewhere shall not count as a change of the records.
+<<<
+
+[REQUIREMENT]
+UID: STO-0029
+TITLE: A copy of a file at the top of the folder is reported
+STATEMENT: >>>
+A file at the top of the data folder whose name ends in .toml, in any case, and
+is not exactly the name of one of the application's files (such as a copy left
+by a synchronisation client: "suppliers (conflicted copy).toml",
+"settings (1).toml", "Suppliers.toml") shall be reported as an error and not
+read. When its name starts with the name of one of the application's files, the
+message shall say that it looks like a copy of that file and to compare the two,
+then remove the copy. It shall not stop the application writing its own file,
+nor a deletion. Other files at the top of the folder (notes.txt, README.md) and
+hidden files shall be ignored without a problem.
+<<<
+
+[REQUIREMENT]
+UID: STO-0030
+TITLE: A deletion is decided on the folder as it is now
+STATEMENT: >>>
+Before it deletes a scope, a supplier, a title, a key person, a procedure type, a
+contract or a tender, the system shall read again what changed in the data
+folder and decide whether anything uses the record on what it finds, so that a
+file brought meanwhile by a synchronisation client (a contract naming the
+supplier, a tender holding the one deleted as a lot) is seen. If the folder cannot
+be read again, the deletion shall fail and write nothing. A change saved between
+that reading and the deletion's own writing shall make the deletion write nothing
+and ask to try again (STO-0006).
 <<<
