@@ -5,7 +5,7 @@
  * bound Django form shows them. Pure except values(), which reads a form of the page.
  *
  *   field(spec, value, errors)     spec: {name, label, type: text|textarea|select|multiselect|date|dateinput|number|
- *                                  checkbox, max, required, options: [{value, label}], help (helpClass: its class),
+ *                                  time, checkbox, max, required, options: [{value, label}], help (helpClass: its class),
  *                                  rows (of a textarea), blank: label of the empty choice}; dateinput is the
  *                                  browser's date picker, date a text box; multiselect takes a list of ids
  *   form(opts)                     <form class="stack narrow" id="record-form" data-form="..."> with its fields;
@@ -49,6 +49,8 @@ ${(spec.options || []).map(function (o) { return html`  <option value="${o.value
         return html`<input type="checkbox" name="${spec.name}" id="${id}"${attr('checked', !!value)}>`;
       case 'dateinput': // Django's DateInput with input_type "date" (the original's ContractForm)
         return html`<input type="date" name="${spec.name}" value="${str(value)}"${attr('required', !!spec.required)} id="${id}">`;
+      case 'time': // Django's TimeInput with input_type "time" (the original's EventForm)
+        return html`<input type="time" name="${spec.name}" value="${str(value)}"${attr('required', !!spec.required)} id="${id}">`;
       case 'date':
         return html`<input type="text" name="${spec.name}" value="${str(value)}" placeholder="YYYY-MM-DD"${attr('required', !!spec.required)} id="${id}">`;
       case 'number':

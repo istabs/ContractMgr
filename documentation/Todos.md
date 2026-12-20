@@ -1,6 +1,6 @@
 # Todos
 
-A todo is a journal entry of a contract or a tender with the kind `todo` (JTD-0001). Adapted from the original's `Todos.md`. The page and the badge of the menu come with M8 and will be described here then.
+A todo is a journal entry of a contract or a tender with the kind `todo` (JTD-0001). Adapted from the original's `Todos.md`. The page and the number in the menubar are M6c's (below).
 
 ## Model
 
@@ -20,3 +20,7 @@ When the owner is deleted, the todo stays, without an owner (the original's `SET
 | `services/todos.js` | reading only: `todo_rows(model, today, show)` lists every todo of both journals, filtered by `open` (overdue ones included), `overdue`, `done` or `all` (TOD-0009); `counts(model, today)` gives open and overdue (TOD-0013) |
 
 A todo common to the lots of a tender is one entry, so it is listed once, for the first of its tenders by id, as the original lists it for the tender with the smallest key.
+
+## The page and the menubar (M6c)
+
+`app/js/ui/pages/todos.js` draws `todos/list.html`: the filter `show` (open, overdue, done, all; anything else is open), the sort of the headers (`domain/todos.js` `COLUMNS` through `ui/table.js`; default due date, none last), and for editors **Done** / **Reopen** (a form `todo-done` naming the record's kind, id and the entry, sent to `complete_journal_todo` of the contract's or tender's service, TOD-0005) and **Edit** (the entry form of the journal, TOD-0006). The number beside **Todos** in the menubar is `services/todos.counts(model, today)[0]`, open ones with the overdue ones (TOD-0011), drawn by `main.js` `paintBar` after every action that succeeds and after a refresh of the folder.

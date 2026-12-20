@@ -477,7 +477,7 @@ window.UAT_DATA = {
           expected: "Only matching contracts show, with their count and total above the table; the sort stays after Filter; the choices are in the address and come back with Back and Forward; Clear shows the active contracts again." },
         { id: "WEB-CTR-029", title: "Contract page in the side panel; Archive and Restore in place (M6b)",
           steps: ["Switch Open as to Side panel and click a contract number", "Press Archive in the panel, then Restore", "Press Open as page, then Back"],
-          expected: "The contract opens beside the list; Archive keeps the panel open and shows the archived badge and a Restore button, Restore reverses it; the page has the same sections: facts, inheritance, tender, budget summary and journal (read only until M6c and M7)." },
+          expected: "The contract opens beside the list; Archive keeps the panel open and shows the archived badge and a Restore button, Restore reverses it; the page has the same sections: facts, inheritance, tender, budget summary (read only until M7) and journal." },
         { id: "WEB-CTR-030", title: "Contract form: suggested number and refusals (M6b)",
           steps: ["Press New contract and read the number", "Type -5 as the value and an end date before the start, Save", "Correct, Save, then Edit the contract and make the number empty"],
           expected: "The number is suggested as ctr-YYYY-xxx; the refused form keeps what was typed with a message under each field; a saved contract shows Saved '...' and its page; an empty number is refused." },
@@ -512,14 +512,20 @@ window.UAT_DATA = {
           steps: ["As an editor open a contract, open its Journal and click Notes on a line", "Type a title and press H2; write two lines and press • List; select a word and press B, another and press I", "Select a word, press Link and give example.com; press Link again and give javascript:alert(1)", "Press Save", "Open Notes on the line in the Journal", "Repeat on a line of a tender"],
           expected: "The page has a toolbar and opens with the notes already written (empty the first time). After Save you are back at the contract and the toast says Notes saved. The Journal shows the heading, the list, the bold and italic text and the example.com link (opens in a new tab); the javascript: address is refused with a message and makes no link. Same on the tender." },
         { id: "WEB-JRN-002", title: "Tables and pictures in the notes",
-          steps: ["On the Notes page press Table, answer 3 and 2, type in the cells", "Put the cursor in a cell and press + Row, then + Column", "Press Delete table, confirm; insert it again", "Press Image and choose a small PNG; then a .txt file or a file over 2 MB", "Save and reopen the notes", "Open the picture's address in a private window"],
-          expected: "A table with a header row appears; rows and columns are added next to the cursor; Delete table asks first. The PNG appears where the cursor was; the other file is refused with a message in the line under the editor. After Save the table and picture are in the Journal. In the private window (not signed in) the picture is not shown." },
+          steps: ["On the Notes page press Table, answer 3 and 2, type in the cells", "Put the cursor in a cell and press + Row, then + Column", "Press Delete table, confirm; insert it again", "Press Image and choose a small PNG; then a .txt file or a file over 2 MB", "Save and reopen the notes", "Look in the folder images/ of the data folder"],
+          expected: "A table with a header row appears; rows and columns are added next to the cursor; Delete table asks first. The PNG appears where the cursor was; the other file is refused with a message in the line under the editor. After Save the table and picture are in the Journal. images/ holds the picture as <id>.png (in ContractMgr2 there is no address to open: the picture is a file of the folder, JRN-0005)." },
         { id: "WEB-JRN-003", title: "Who can write notes, and what is kept",
           steps: ["As a viewer open the Journal of a contract with notes", "Try the address of the Notes page of a line", "As an editor paste text copied from a web page into the editor and save", "Empty the editor and save", "Open the Edit form of a line that has notes and save it"],
           expected: "The viewer reads the notes, sees no Notes link and gets 403 on the page. Pasted text keeps only the formats of the toolbar (no colours or fonts). An empty editor leaves the line without notes (no Notes fold-out). The Edit form has no Details box and saving it keeps the notes."  },
         { id: "WEB-JRN-004", title: "A link with a name",
           steps: ["On a Notes page select a word and press Link, give example.com; in the second question change the name to Our supplier", "Press Link with nothing selected, give https://example.org and leave the name as proposed, then once more with the name cleared", "Press Link and cancel the second question", "Press Save and open the Journal"],
-          expected: "The first link shows Our supplier, the second the address, the third too (blank name); cancelling makes no link. The links open in a new tab. A name such as <b>x</b> is shown as typed, not as bold." }
+          expected: "The first link shows Our supplier, the second the address, the third too (blank name); cancelling makes no link. The links open in a new tab. A name such as <b>x</b> is shown as typed, not as bold." },
+        { id: "WEB-JRN-005", title: "Pictures are read from the data folder (M6c)",
+          steps: ["Open a contract whose notes have a picture, open its Journal and the Notes fold-out", "Open the browser's network panel and reload", "In the data folder rename that picture in images/, then give the window the focus", "Put a text file renamed x.png in images/ and write <img src=\"images/x.png\"> and <img src=\"images/../settings.toml\"> into a note's body in its .toml file; reload"],
+          expected: "The picture shows, from a blob: address: the network panel has no request for images/…. A renamed or missing picture shows an empty box whose title says it is not in the data folder, with no error message; the text file shows the same box ('not a PNG picture'); the ../ address is dropped from the note and nothing is read." },
+        { id: "WEB-JRN-006", title: "Pasting and dropping into the notes (M6c)",
+          steps: ["On a Notes page copy a picture (a screenshot) and paste it with Ctrl+V / Cmd+V", "Drag a PNG file from the desktop onto the editor", "Copy part of a web page with colours, a link and a picture and paste it", "Paste a text file renamed .png", "Save and open the Journal"],
+          expected: "The pasted and the dropped pictures appear where the cursor or the drop was and are written to images/; the web page arrives with its bold, links and lists only (no colours, fonts, scripts or its pictures); the renamed file is refused in the line under the editor; after Save the Journal shows the same." }
       ],
     },
     {
@@ -652,6 +658,9 @@ window.UAT_DATA = {
         { id: "WEB-TOD-005", title: "Owner and due date need the todo tick",
           steps: ["Press +, give an Owner but do not tick 'This is a todo', save", "Choose a person that exists only in another organisation (not offered)", "Write a note with no tick"],
           expected: "The first is refused with a message and nothing is saved; the other organisation's people are not offered; the plain note has no check box." },
+        { id: "WEB-TOD-006", title: "The number of open todos in the menubar follows every change (M6c)",
+          steps: ["Note the number beside Todos in the menubar", "Log a todo with + on a contract; tick it in the journal; untick it", "In Todos press Done on it", "In a text editor add done_at = 2026-01-01T10:00:00Z to an open todo in a contract file and give the window the focus"],
+          expected: "The number goes up when the todo is logged, down when it is ticked or Done is pressed, up when unticked, and down after the file is changed outside and the window gets the focus; it is not shown when there is no open todo." }
       ],
     },
     {

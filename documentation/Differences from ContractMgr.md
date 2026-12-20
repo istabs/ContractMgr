@@ -56,7 +56,15 @@ The collapsed state of the scope tree is kept per data folder, not per tenant. U
 
 ## Contracts (M6b)
 
-**Filter** on the contracts list keeps the sort (the original dropped it); the filters are in the address. The picture of a journal note is not shown yet and the budget is read only until M7 (both are scheduled, not removed). The original's *Edit* page prints a stray template comment under the buttons; it is not reproduced.
+**Filter** on the contracts list keeps the sort (the original dropped it); the filters are in the address. The budget is read only until M7 (scheduled, not removed). The original's *Edit* page prints a stray template comment under the buttons; it is not reproduced.
+
+## Journals, notes and todos (M6c)
+
+- **Pictures** of the notes are files of the data folder, read by the page and shown from a `blob:` address (JRN-0009); nothing is asked of a server. A picture that is missing, unreadable, larger than 2 MB or not the kind its name says shows as an empty box with a title saying why (the original showed the browser's broken picture for a picture it could not serve). "Image" writes the file at once, as the original uploaded it at once; the status line says *Saving the picture…* instead of *Sending the picture…*.
+- A picture can also be **pasted or dropped** into the notes editor (the original took pictures only from **Image**), and what is pasted or dropped is **cleaned before it enters the editor** (JRN-0010); the original let the browser paste anything and cleaned it on save.
+- **Enter** in the search box of *Link to…* searches; in the original's Log window it sent the entry.
+- After the **Log window** saves, the journal is shown open with the new line (the original reloaded the page at `#journal`); after the entry form, the notes page or the correction of a change of state, the record's journal is open as well.
+- The **Todos** list links to the contract or tender page; the original's link also scrolled to its journal (`#journal`), which a hash address can't hold.
 
 ## The shell
 
@@ -74,12 +82,12 @@ Pictures in the notes are files of the data folder, `images/<id>.<ext>`, instead
 
 Withdrawn (marked so in `requirements/`, with the reason): SCP-0003, SCP-0006, SCP-0007, SCP-0008, SCP-0011, UI-0004 (administration site); CTR-0009, TND-0011 (importers); JRN-0007, JTD-0010 (one-time conversions); UI-0002, SEC-0002 (server).
 
-Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), SCP-0005 (what is collapsed is kept by the browser for each folder), SCP-0009 and CTR-0025 (the drop and the grid ask the page, which calls the service), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), TND-0007 and TND-0009 (as above); CTR-0010 again (a generated number skips those in use); STO-0004 and STO-0005 (read only and the demonstration as built in M5), UI-0012 (Settings) and UI-0014 (hash addresses; after a save or a delete, the list as it was left).
+Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), SCP-0005 (what is collapsed is kept by the browser for each folder), SCP-0009 and CTR-0025 (the drop and the grid ask the page, which calls the service), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), CTR-0021 (the + window: no fallback page without JavaScript, the page has none), TND-0007 and TND-0009 (as above); CTR-0010 again (a generated number skips those in use); STO-0004 and STO-0005 (read only and the demonstration as built in M5), UI-0012 (Settings) and UI-0014 (hash addresses; after a save or a delete, the list as it was left).
 
-New: the STO area (STO-0001 to STO-0035); UI-0019 to UI-0023 (addresses, the shell, refused forms, questions, a page the role may not open); SEC-0004 (values of the folder shown as text, the policy of links); TND-0023 to TND-0025 (deleting a tender and the entries common to the lots while files are not fully known); SCP-0016 (the depth of the tree).
+New: the STO area (STO-0001 to STO-0035); UI-0019 to UI-0023 (addresses, the shell, refused forms, questions, a page the role may not open); SEC-0004 (values of the folder shown as text, the policy of links); TND-0023 to TND-0025 (deleting a tender and the entries common to the lots while files are not fully known); SCP-0016 (the depth of the tree); JRN-0009 and JRN-0010 (pictures read from the folder; pasting and dropping into the notes).
 
 The other requirements are carried over as written. Where they speak of a tenant, read the data folder; where they speak of signing in, of the server or of another tenant, they are revised or withdrawn by the milestone that implements them, at the latest in M9.
 
 ## Acceptance tests
 
-Five ids of the original name two tests each (WEB-CTR-011, WEB-CTR-020, WEB-UI-006, WEB-UI-007, WEB-UI-015); they are kept. WEB-ACC-001 and WEB-ACC-002 are withdrawn; WEB-STO-001 to WEB-STO-020 and WEB-UI-017 to WEB-UI-022 are new.
+Five ids of the original name two tests each (WEB-CTR-011, WEB-CTR-020, WEB-UI-006, WEB-UI-007, WEB-UI-015); they are kept. WEB-ACC-001 and WEB-ACC-002 are withdrawn; WEB-STO-001 to WEB-STO-020, WEB-UI-017 to WEB-UI-022, WEB-JRN-005, WEB-JRN-006 and WEB-TOD-006 are new; WEB-JRN-002 checks the folder's images/ instead of the picture's address in a private window.

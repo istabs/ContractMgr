@@ -57,4 +57,6 @@ An entry is `[[journal]]` of the contract: day, author, description (required, a
 - `update_journal_notes`, `complete_journal_todo`, `delete_journal_entry` (administrators).
 - `journal_rows(model, id, today)`: entries and changes of state together, newest first, each change with its time in the organisation's zone.
 
+The pages (M6c) are `app/js/ui/pages/journal.js`: the journal block of the detail (`CM.parts.journal.section`), the Log window, the entry form, the notes page and the correction of a change of state; [Architecture](Architecture.md#the-helpers-of-every-page-appjsui).
+
 Notes are cleaned by the sanitiser every time they are saved (JRN-0002, JRN-0006): at most 100 000 characters of HTML. A picture for the notes (`add_journal_image`) is checked by its first bytes (PNG, JPEG, GIF or WebP, never SVG; at most 2 MB, inclusive) and written as `images/<id>.<ext>` before the entry that shows it.
