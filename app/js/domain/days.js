@@ -11,8 +11,12 @@
 
   var DAY_MS = 86400000;
 
-  // Date.UTC would read the years 0 to 99 as 1900 to 1999.
-  function number(iso) { return new Date(0).setUTCFullYear(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY_MS; }
+  // Date.UTC would read the years 0 to 99 as 1900 to 1999. The year 10000 (the day after the last a file can hold,
+  // which make() writes with five digits) is read too.
+  function number(iso) {
+    var p = iso.split('-');
+    return new Date(0).setUTCFullYear(+p[0], +p[1] - 1, +p[2]) / DAY_MS;
+  }
   // Held to the years the files can write, 0001 to 9999: a result past them would not read back as a day.
   function iso(n) {
     var first = number('0001-01-01'), last = number('9999-12-31');
@@ -47,6 +51,57 @@
   }
   function round(x, n) { return +fixed(x, n); }
 
+  // int() of Python over decimal digits of any script (\p{Nd}): each script has its digits as runs of ten code points
+  // from zero, so a digit is worth its distance from the start of its run, modulo 10. A text that is not all decimal
+  // digits (the empty one included) is NaN, where int() raises.
+  var DECIMAL = /^\p{Nd}$/u;
+  function digits(text) {
+    var chars = Array.from(String(text));
+    if (!chars.length) return NaN;
+    return chars.reduce(function (n, c) {
+      if (!DECIMAL.test(c)) return NaN;
+      var cp = c.codePointAt(0), start = cp;
+      while (start > 0 && DECIMAL.test(String.fromCodePoint(start - 1))) start--;
+      return n * 10 + (cp - start) % 10;
+    }, 0);
+  }
+
+  // Python's white space (str.isspace, \s of its regular expressions), not JavaScript's: \x1c to \x1f and \x85 are,
+  // U+FEFF is not. All of it is in the BMP.
+  var SPACE = '\\t\\n\\v\\f\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+  var IS_SPACE = new RegExp('^[' + SPACE + ']$');
+  // str.strip() of Python, in linear time (a regular expression for the end of the text retries every position of a
+  // run of white space inside it).
+  function strip(text) {
+    var a = 0, b = text.length;
+    while (a < b && IS_SPACE.test(text[a])) a++;
+    while (b > a && IS_SPACE.test(text[b - 1])) b--;
+    return text.slice(a, b);
+  }
+
+  // sum() of Python 3.12 and later over numbers: floats are added with Neumaier's compensation, which can change the
+  // last digit of the plain running total. Whole numbers below 2^53 add exactly either way.
+  function sum(values) {
+    var total = 0, c = 0;
+    for (var i = 0; i < values.length; i++) {
+      var x = values[i], t = total + x;
+      c += Math.abs(total) >= Math.abs(x) ? (total - t) + x : (x - t) + total;
+      total = t;
+    }
+    return c && isFinite(c) ? total + c : total;
+  }
+
+  // a // b of Python over floats (float_floor_div): from fmod, the remainder taking the sign of b, then snapped to the
+  // nearest whole number. Not always Math.floor(a / b).
+  function floordiv(a, b) {
+    if (b === 0) throw new RangeError('float floor division by zero');
+    var mod = a % b, div = (a - mod) / b;
+    if (mod && (b < 0) !== (mod < 0)) div -= 1;
+    if (!div) return (a / b < 0 || Object.is(a / b, -0)) ? -0 : 0;
+    var floor = Math.floor(div);
+    return div - floor > 0.5 ? floor + 1 : floor;
+  }
+
   // f"{x:g}": six significant digits, without trailing zeros.
   function g(x) { return String(+x.toPrecision(6)); }
 
@@ -72,6 +127,6 @@
     return new Date(ms).toISOString().replace('.000Z', 'Z');
   }
 
-  return { number: number, iso: iso, add: add, between: between, make: make, year: year, month: month, weekday: weekday,
-    compare: compare, fixed: fixed, round: round, g: g, parts: parts, instant: instant };
+  return { SPACE: SPACE, strip: strip, number: number, iso: iso, add: add, between: between, make: make, year: year, month: month, weekday: weekday,
+    compare: compare, fixed: fixed, round: round, sum: sum, floordiv: floordiv, digits: digits, g: g, parts: parts, instant: instant };
 });

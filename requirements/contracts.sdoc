@@ -463,6 +463,7 @@ a tooltip with the supplier, term, value, price per month and the charge of each
 period, flagging charges outside the term; the contract number is written on the
 step when it fits. Under the chart: the years covered (time with several contracts
 counts once), the total value and the mean price per month. A contract without a
-value or without a whole term is not drawn; with none to draw there is no chart.
+value or without a whole term is not drawn; with none to draw, or when every
+contract drawn is worth 0, there is no chart.
 The chart is drawn by the server, without script, in the colours of the theme.
 <<<

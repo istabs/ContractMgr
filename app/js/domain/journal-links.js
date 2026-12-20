@@ -1,0 +1,92 @@
+// Links to other content in the text of a journal entry (contracts/journal_links.py, CTR-0019). A person writes
+// [[kind:key]] or [[kind:key|label]]; when the entry is shown the token becomes a link. The text is escaped first, so
+// the only markup that comes out is the links built here, to this application's addresses (#/contracts/12 for the
+// original's /t/<tenant>/contracts/12/). A target that is gone is shown as plain muted text.
+// What a token names is found by `lookup`, given by the caller over the loaded data:
+//   lookup.contract(number)  the contract with that number, case ignored: {id, title, archived} or null
+//   lookup.person(ref)       the person with that reference, case ignored: {label} or null
+//   lookup.tender(id), lookup.supplier(id), lookup.scope(id): {title, archived} / {name} / {name} or null
+// Tenders, suppliers and scopes are named by their number (01 is 1), at most 9 digits, as in the original.
+// @relation(CTR-0019, scope=file)
+(function (root, factory) {
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('./richtext.js') : root.CM.richtext, node ? require('./days.js') : root.CM.days);
+  if (node) module.exports = api;
+  else (root.CM = root.CM || {}).journalLinks = api;
+})(typeof self !== 'undefined' ? self : globalThis, function (RT, D) {
+  'use strict';
+
+  var KINDS = ['contract', 'tender', 'supplier', 'person', 'scope', 'report'];
+  // report name -> label; its address is #/<name>
+  var REPORTS = { activity: 'Activity', budget: 'Budget', durations: 'Durations', fulfilment: 'Fulfilment plan', gantt: 'Gantt',
+    priority: 'Priority', workflow: 'Workflow' };
+  // @relation(CTR-0019, scope=line)
+  var TOKEN = new RegExp('\\[\\[(' + KINDS.join('|') + '):([^\\]|\\r\\n]{1,80}?)(?:\\|([^\\]\\r\\n]{1,80}))?\\]\\]', 'gu');
+  var strip = D.strip; // Python's str.strip()
+  var DIGITS = /^\p{Nd}+$/u;
+
+  // The labels of the original: a contract is "number - name", a tender "reference (else identifier) - name", a person
+  // "ref - name"; with neither, "Contract 12".
+  function contract_title(c) { return [c.number, c.aka].filter(Boolean).join(' - ') || 'Contract ' + c.id; }
+  function tender_title(t) { return [t.reference || t.internal_id, t.aka].filter(Boolean).join(' - ') || 'Tender ' + t.id; }
+  function person_label(p) { return p.name ? p.ref + ' - ' + p.name : p.ref; }
+
+  // [url, label, archived] of what a token names, or null when there is no such thing.
+  function target(kind, key, lookup) {
+    key = strip(key);
+    if (kind === 'report') {
+      var name = key.toLowerCase();
+      return Object.prototype.hasOwnProperty.call(REPORTS, name) ? ['#/' + name, REPORTS[name], false] : null;
+    }
+    var obj;
+    if (kind === 'contract') {
+      obj = lookup.contract(key);
+      return obj ? ['#/contracts/' + obj.id, obj.title, !!obj.archived] : null;
+    }
+    if (kind === 'person') {
+      obj = lookup.person(key);
+      return obj ? ['#/contracts/people', obj.label, false] : null;
+    }
+    // tender, supplier and scope are named by their id. The original reads any digit that Python's isdigit()
+    // accepts and fails on a superscript; here only decimal digits name something.
+    if (!DIGITS.test(key) || Array.from(key).length > 9) return null;
+    var id = String(D.digits(key));
+    if (kind === 'tender') {
+      obj = lookup.tender(id);
+      return obj ? ['#/tenders/' + id, obj.title, !!obj.archived] : null;
+    }
+    if (kind === 'supplier') {
+      obj = lookup.supplier(id);
+      return obj ? ['#/contracts/suppliers', obj.name, false] : null;
+    }
+    obj = lookup.scope(id);
+    return obj ? ['#/scopes', obj.name, false] : null;
+  }
+
+  // `escaped` (text already HTML-escaped) with its tokens turned into links; the only markup added is built here from
+  // escaped labels and addresses.
+  // @relation(CTR-0019, scope=function)
+  function link_tokens(escaped, lookup) {
+    var found = new Map();
+    return escaped.replace(TOKEN, function (all, kind, rawKey, rawLabel) {
+      var key = RT.unescape(rawKey), label = RT.unescape(rawLabel || '');
+      var at = kind + '\u0000' + key;
+      if (!found.has(at)) found.set(at, target(kind, key, lookup));
+      var t = found.get(at);
+      if (t === null) return '<span class="jlink jlink-missing" title="Not found">' + RT.escape(label || kind + ':' + strip(key)) + '</span>';
+      var shown = RT.escape(strip(label) || t[1]);
+      return '<a class="jlink jlink-' + kind + '" href="' + RT.escape(t[0]) + '">' + shown + '</a>' +
+        (t[2] ? ' <span class="badge archived">archived</span>' : '');
+    });
+  }
+
+  // The text of a journal entry as safe HTML, with its tokens turned into links and its lines kept.
+  // @relation(CTR-0019, scope=function)
+  function render(text, lookup) {
+    var html = link_tokens(RT.escape(String(text || '')), lookup);
+    return html.split('\r\n').join('\n').split('\n').join('<br>');
+  }
+
+  return { KINDS: KINDS, REPORTS: REPORTS, contract_title: contract_title, tender_title: tender_title, person_label: person_label,
+    target: target, link_tokens: link_tokens, render: render };
+});

@@ -26,7 +26,9 @@ The ports of the original's rules are tested against what the original's own Pyt
 npm run oracle
 ```
 
-It runs with the original's virtual environment (`../ContractMgr/code/.venv`; set `CONTRACTMGR` when the original is elsewhere) and its PostgreSQL server. It creates a database of its own, `contractmgr2_oracle`, loads `tools/oracle/fixture.json`, runs the cases and drops the database; it writes nothing in the original's folder. A run takes a few seconds and gives the same files every time: `git diff tests/vectors` shows what the original now does differently.
+It runs with the original's virtual environment (`../ContractMgr/code/.venv`; set `CONTRACTMGR` when the original is elsewhere) and its PostgreSQL server. It creates a database of its own, `contractmgr2_oracle`, loads `tools/oracle/fixture.json`, runs the cases and drops the database; it writes nothing in the original's folder. A run takes about half a minute and gives the same files every time: `git diff tests/vectors` shows what the original now does differently.
+
+It also writes two tables of the page: `app/js/domain/collation-data.js`, the weights of the database's collation and PostgreSQL's lower case (STO-0019), and `app/js/domain/entities-data.js`, Python's HTML character references. The collation is the C library's `en_US.UTF-8` of the original's server, which is macOS; run on another system, the oracle stops when its model of the collation disagrees with the database, rather than write different tables.
 
 It connects with the original's database settings (`DB_HOST`, `DB_USER`...) and replaces any database already named `contractmgr2_oracle` on that server. Run it against a development server, never with the production environment loaded.
 

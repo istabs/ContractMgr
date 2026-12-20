@@ -2,8 +2,10 @@
 journal links, and every report builder over the fixture (tools/oracle/fixture.json, which converts to example/)."""
 # @relation(STO-0017, scope=file)
 import datetime as dt
+import json
 import random
 from decimal import Decimal
+from pathlib import Path
 
 from django.db import connection
 from django.db.models import Count
@@ -18,6 +20,18 @@ NAMES = ["DGA", "dga", "Dga", "Apps", "apps", "Água", "agua", "Agua", "água", 
          "", "z", "Z", "Zz", "zZ", "Outsystems", "OutSystems", "out systems", "Formação", "Formacao", "Comunicações", "Comunicacoes"]
 
 
+def corpus():
+    """600 short strings over letters with and without accents, case, digits, punctuation, spaces, symbols without a
+    weight in the database's collation, combining marks and characters outside the BMP: both collations and lower()."""
+    rng = random.Random(17)
+    pool = list("aAbBcCeEoOzZáÁàÃãâçÇéÉêíóÔõúüñßæœøåÅ0123456789 -_./()[]#@€$%&+'\"’–—“”ªº²½ΔΩωσςΣ中日한😀") + [
+        "e\u0301", "\u0301", "\u00a0", "\t", "ǅ", "İ", "ﬁ", "Ⅻ", "\u212b", "Ǆ", "\u212a"]
+    out = {}
+    while len(out) < 600:
+        out["".join(rng.choice(pool) for _ in range(rng.randint(1, 6)))] = None
+    return list(out)
+
+
 def names(R):
     r = R("names", "the order of names in the original: lists sort lower(x) with the ICU collation (und-x-icu); "
           "the scope tree and Django's default orderings use the database's collation")
@@ -30,19 +44,149 @@ def names(R):
             ("database_lower", "select x from unnest(%s::text[]) x order by lower(x), x"),
             ("database", "select x from unnest(%s::text[]) x order by x"),
         ]:
-            for chunk in (NAMES, NAMES[::-1]):
+            for chunk in (NAMES, NAMES[::-1], corpus()):
                 c.execute(sql, [chunk])
                 r.record(name, [chunk], [row[0] for row in c.fetchall()])
-        c.execute("select x, lower(x), upper(x) from unnest(%s::text[]) x", [NAMES])
-        r.record("lower_upper", [NAMES], [list(row) for row in c.fetchall()])
+        for chunk in (NAMES, corpus()):
+            c.execute("select x, lower(x), upper(x) from unnest(%s::text[]) x", [chunk])
+            r.record("lower_upper", [chunk], [list(row) for row in c.fetchall()])
     r.write("names.json")
+
+
+def collation_data():
+    """app/js/domain/collation-data.js: what the port needs to order names as the original's database does (names.js).
+
+    - weights: the libc collation of the database (en_US.UTF-8 on macOS, four forward levels). strxfrm gives the
+      weights of each character; strcoll compares, level by level, the weights of the characters of each string (a
+      character without weights is ignored, a level that is the start of the other comes first), then the code
+      points. The level separator (1) is also a weight, so each character's split into levels is
+      the one that reproduces the keys of the character doubled and next to others. strxfrm refuses Å (U+00C5) and
+      the Ångström sign (U+212B), which strcoll orders as an uppercase å; they get å's weights with that case.
+    - lower: PostgreSQL's lower() (towlower, character by character), as runs of code points.
+    The result is checked against strcoll on random strings before it is written."""
+    import itertools
+    import locale
+
+    with connection.cursor() as c:
+        c.execute("select datcollate, datlocprovider from pg_database where datname = current_database()")
+        collate, provider = c.fetchone()
+        assert provider == "c", f"the database collation is {collate}/{provider}, not libc"
+        c.execute("select c, ascii(lower(chr(c))) from generate_series(1, 1114111) c "
+                  "where (c < 55296 or c > 57343) and lower(chr(c)) <> chr(c) order by c")
+        lower = c.fetchall()
+    saved = locale.setlocale(locale.LC_COLLATE)
+    locale.setlocale(locale.LC_COLLATE, collate)
+    try:
+        def key(s):
+            try:
+                return [ord(x) for x in locale.strxfrm(s)]
+            except OSError:
+                return None
+
+        def join(chars):
+            out = []
+            for level in range(4):
+                if level:
+                    out.append(1)
+                for w in chars:
+                    out += w[level]
+            return out
+
+        table, refused, open_ = {}, [], {}
+        for cp in itertools.chain(range(1, 0xD800), range(0xE000, 0x110000)):
+            ch = chr(cp)
+            k = key(ch)
+            if k is None:
+                refused.append(cp)
+                continue
+            if not k:
+                continue
+            ones = [i for i, w in enumerate(k) if w == 1]
+            good = [s for s in ([k[:a], k[a + 1:b], k[b + 1:c], k[c + 1:]] for a, b, c in itertools.combinations(ones, 3))
+                    if join([s, s]) == key(ch + ch)]
+            assert good, f"U+{cp:04X}: no split of {k}"
+            if len(good) == 1:
+                table[cp] = good[0]
+            else:
+                open_[cp] = good
+        for cp, good in open_.items():  # beside characters whose weights are not all 1, which are known by now
+            for h in ("\u00e1", "\u00c1", "\u00e6"):
+                if len(good) > 1:
+                    good = [s for s in good if join([s, table[ord(h)], s]) == key(chr(cp) + h + chr(cp))]
+            assert len(good) == 1, f"U+{cp:04X}: {len(good)} splits"
+            table[cp] = good[0]
+        assert refused == [0xC5, 0x212B], [hex(x) for x in refused]
+        ring = table[0xE5]  # å: Å is the same at the first two levels, uppercase at the third, the next at the fourth
+        for cp in refused:
+            table[cp] = [ring[0], ring[1], [table[0x41][2][0]] + ring[2][1:], [ring[3][0] + 1]]
+
+        def model(a, b):  # level by level, a level that is the start of the other first; then code point order
+            for level in range(4):
+                ka = [w for x in a if ord(x) in table for w in table[ord(x)][level]]
+                kb = [w for x in b if ord(x) in table for w in table[ord(x)][level]]
+                if ka != kb:
+                    return (ka > kb) - (ka < kb)
+            return (a > b) - (a < b)
+
+        rng = random.Random(5)
+        pool = list(table) + list(range(1, 0x80)) * 8 + [0x20AC, 0x394, 0x2013, 0xB2, 0x4E2D, 0x1F600]
+        for _ in range(200000):
+            a, b = ("".join(chr(rng.choice(pool)) for _ in range(rng.randint(0, 5))) for _ in "ab")
+            s = locale.strcoll(a, b)
+            assert (s > 0) - (s < 0) == model(a, b), (a, b)
+    finally:
+        locale.setlocale(locale.LC_COLLATE, saved)
+
+    weights = " ".join(":".join([_b36(cp)] + [".".join(_b36(w) for w in level) for level in table[cp]]) for cp in sorted(table))
+    runs, i = [], 0
+    while i < len(lower):
+        start, to = lower[i]
+        delta, step, n = to - start, None, 1
+        if i + 1 < len(lower) and lower[i + 1][1] - lower[i + 1][0] == delta:
+            step = lower[i + 1][0] - start
+            while i + n < len(lower) and lower[i + n][1] - lower[i + n][0] == delta and lower[i + n][0] - lower[i + n - 1][0] == step:
+                n += 1
+        runs.append(f"{_b36(start)}:{_b36(n)}:{_b36(step or 1)}:{'-' if delta < 0 else ''}{_b36(abs(delta))}")
+        i += n
+    text = f"""// Generated by tools/oracle/oracle.py from the original's database ({collate}): do not edit.
+// weights: "<code point>:<level 1>:<level 2>:<level 3>:<level 4>", each level its weights joined by ".", base 36;
+// a character not listed has no weight. lower: "<first>:<count>:<step>:<delta>", base 36: PostgreSQL's lower().
+// @relation(STO-0017, scope=file)
+// @relation(STO-0019, scope=file)
+(function (root, factory) {{
+  var node = typeof module === 'object' && module.exports;
+  var api = factory();
+  if (node) module.exports = api;
+  else (root.CM = root.CM || {{}}).collationData = api;
+}})(typeof self !== 'undefined' ? self : globalThis, function () {{
+  'use strict';
+  return {{
+    collation: {json.dumps(collate)},
+    weights: {json.dumps(weights)},
+    lower: {json.dumps(" ".join(runs))}
+  }};
+}});
+"""
+    path = Path(__file__).resolve().parent.parent.parent / "app" / "js" / "domain" / "collation-data.js"
+    path.write_text(text, encoding="utf-8")
+    print(f"  {path.name}: {len(table)} weighted characters, {len(lower)} lowercase mappings in {len(runs)} runs")
+
+
+def _b36(n):
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = ""
+    while True:
+        n, d = divmod(n, 36)
+        out = digits[d] + out
+        if not n:
+            return out
 
 
 def synthetic_tenant(today):
     """A second tenant with contracts and tenders whose values meet every rule of the list order: blanks, nulls,
     equal values, accents, case, planned and archived contracts. Built through the original's services."""
     from contracts import services as cs
-    from contracts.models import Contract, ContractCharge, KeyPerson, Supplier
+    from contracts.models import Contract, ContractCharge, KeyPerson, Supplier, Title
     from scopes import services as ss
     from tenants.context import use_tenant
     from tenants.models import Tenant
@@ -80,6 +224,18 @@ def synthetic_tenant(today):
                                   scope=rng.choice(leaves + [None]), tender_type=rng.choice(types + [None]),
                                   state=rng.choice(["lead", "go", "tramitacao", "contrato", "sucesso", "perdido"]),
                                   state_due=rng.choice(days), price_base=rng.choice(values), archived=rng.random() < 0.15)
+        # titles and people with every kind of value, made last and with a generator of their own, so that the
+        # records above (and their vectors) keep their ids
+        rng = random.Random(43)
+        titles = [Title.objects.create(name=n) for n in ["Diretor", "diretora", "Água", "agua 2", "10", "9", "Zé"]]
+        for n in range(14):
+            KeyPerson.objects.create(ref=f"{rng.choice(['p', 'P', 'Á', 'z'])}{n}", name=rng.choice(["", "Ana", "ana", "Óscar", "oscar", "  "]),
+                                     title=rng.choice(titles + [None]), organisation=rng.choice(["", "UMC", "umc", "Éter"]),
+                                     role=rng.choice(["", "Gestor", "gestor", "10"]))
+        # scopes that ended, for the line of the price chart: one before the day of the vectors, one after it
+        from scopes.models import Scope
+        Scope.objects.filter(pk=top[2].pk).update(ended=D(2026, 6, 30))
+        Scope.objects.filter(pk=leaves[2].pk).update(ended=D(2027, 3, 1))
     return tenant
 
 
@@ -134,7 +290,8 @@ def by_supplier_and_scope(R, tenants, today):
     from tenants.context import use_tenant
 
     r = R("contracts.by_year, contracts.price_chart", "the contracts of each supplier and scope by year, and their price chart, "
-          "as the detail pages build them; contracts are {$model, pk}")
+          "as the detail pages build them; contracts are {$model, pk}; a scope's case has the day it ended (its own or its "
+          "nearest group's) last")
     for tenant in tenants:
         with use_tenant(tenant):
             r.constant(f"contracts of {tenant.slug}", [
@@ -149,7 +306,7 @@ def by_supplier_and_scope(R, tenants, today):
             for scope in Scope.objects.order_by("pk"):
                 contracts = Contract.objects.filter(scope__path__startswith=scope.path).select_related("scope", "supplier").prefetch_related("charges")
                 won = by_year.by_year(contracts)
-                r.record("scope", [tenant.slug, scope.pk, today],
+                r.record("scope", [tenant.slug, scope.pk, today, _end_of(scope)],
                          lambda: {"won": won, "chart": price_chart.build([c for g in won["groups"] for c in g["rows"]], today, _end_of(scope))})
     r.write("by-year.json")
 
@@ -218,13 +375,98 @@ def reports(R, tenant, today):
     r.write("reports.json")
 
 
+# Contracts for the budgeting of the services (CTR-0014 to CTR-0016): value, contract date, contractual and real
+# term, forecast mode and charges [key, forecast, plan, real].
+BUDGET_CONTRACTS = {
+    "plain": dict(value="10000.00", starts_on=D(2025, 7, 1), ends_on=D(2027, 6, 30), charges=[]),
+    "charged": dict(value="10000.00", starts_on=D(2025, 7, 1), ends_on=D(2027, 6, 30), forecast_dist="monthly", charges=[
+        ["2025", "3000.00", "3000.00", None], ["2026", "5000.00", None, None], ["2027", None, "1000.00", "500.00"],
+        ["2026-Q2", "100.00", None, None], ["2026-M04-e", None, None, "50.00"], ["2026-m4", "7.00", None, None],
+        ["x", "1.00", None, None], ["2024-Q1", "9.00", "9.00", None], ["2029", None, None, "0.00"]]),
+    "over": dict(value="1000.00", starts_on=D(2026, 1, 1), ends_on=D(2028, 12, 31), charges=[
+        ["2026", "900.00", "900.00", None], ["2027", "300.00", None, None]]),
+    "no value": dict(value=None, starts_on=D(2026, 1, 1), ends_on=D(2026, 12, 31), charges=[["2026", "5.00", None, None]]),
+    "zero": dict(value="0.00", starts_on=D(2026, 1, 1), ends_on=D(2027, 12, 31), charges=[]),
+    "no end": dict(value="5000.00", starts_on=D(2026, 1, 1), ends_on=None, charges=[["2026", "1.00", None, None]]),
+    "backwards": dict(value="5000.00", starts_on=D(2026, 5, 1), ends_on=D(2026, 4, 1), charges=[]),
+    "real dates": dict(value="1234.56", starts_on=D(2025, 1, 1), ends_on=D(2025, 12, 31), real_starts_on=D(2025, 3, 1),
+                       real_ends_on=D(2026, 2, 28), charges=[]),
+    "contract date": dict(value="999.99", contract_date=D(2026, 11, 15), ends_on=D(2027, 1, 31), charges=[]),
+    "one day": dict(value="0.01", starts_on=D(2026, 12, 31), ends_on=D(2026, 12, 31), charges=[]),
+    "long": dict(value="999999999999.99", starts_on=D(2026, 1, 1), ends_on=D(2030, 12, 31), charges=[]),
+}
+
+
+def budgeting(R):
+    """The budgeting of the services over fresh contracts of a tenant of their own, made last so that the other
+    vectors keep their ids: each case starts from the contract as listed, runs one service and records what it returns
+    (or its error) and the charges afterwards, sorted by key."""
+    from contracts import services as cs
+    from contracts.models import Contract, ContractCharge
+    from tenants.context import use_tenant
+    from tenants.models import Tenant
+
+    r = R("contracts.services (budgeting)", "set_budget_amount, distribute_forecast, budget_table, set_period, delete_period, "
+          "term_years and vigencia over the contracts of the constants; a case records the result and the charges after it")
+    r.constant("contracts", BUDGET_CONTRACTS)
+    r.constant("FORECAST_DISTS", [list(x) for x in cs.FORECAST_DISTS])
+    dec = lambda v: None if v is None else Decimal(v)  # noqa: E731
+    tenant = Tenant.objects.create(slug="budget", name="Budget")
+
+    def run(name, fn, *args):
+        spec = dict(BUDGET_CONTRACTS[name])
+        charges = spec.pop("charges")
+        with use_tenant(tenant):
+            c = Contract(number="B-" + name, **{k: (dec(v) if k == "value" else v) for k, v in spec.items()})
+            c.save()
+            for key, f, p, rl in charges:
+                ContractCharge.objects.create(contract=c, key=key, forecast=dec(f), plan=dec(p), real=dec(rl))
+            case = {"args": [name] + [encode_arg(a) for a in args]}
+            try:
+                case["result"] = fn(Contract.objects.get(pk=c.pk), *args)
+            except cs.BudgetError as e:
+                case["error"] = {"type": type(e).__name__, "message": str(e)}
+            after = Contract.objects.get(pk=c.pk)
+            case["charges"] = [[x.key, x.forecast, x.plan, x.real] for x in sorted(after.charges.all(), key=lambda x: x.key)]
+            case["forecast_dist"] = after.forecast_dist
+            c.delete()
+        r.record(fn.__name__, case["args"], lambda: {k: v for k, v in case.items() if k != "args"})
+
+    def encode_arg(a):
+        return str(a) if isinstance(a, Decimal) else a
+
+    amounts = [None, Decimal("0"), Decimal("1234.56"), Decimal("10000"), Decimal("10000.01"), Decimal("-1"), Decimal("1.234")]
+    for name, spec in BUDGET_CONTRACTS.items():
+        run(name, cs.term_years)
+        run(name, cs.vigencia)
+        run(name, cs.budget_table)
+        for mode in ["manual", "9x5", "24x7", "monthly", "annual", "weekly"]:
+            run(name, cs.distribute_forecast, mode)
+        years = sorted({2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031})
+        for year in years:
+            for field in ["forecast", "plan", "real"]:
+                for amount in amounts:
+                    run(name, cs.set_budget_amount, year, field, amount)
+        run(name, cs.set_budget_amount, 2026, "value", Decimal("1"))
+    for name in ["charged", "plain"]:
+        for key in ["2026-Q2", "2026-q2", " 2026-m4-E ", "2026-M04", "2026-M4", "2026", "2026-e", "nope", "2026-Q5", "", "x"]:
+            for f, p, rl in [(None, None, None), (Decimal("1"), None, None), (Decimal("1.5"), Decimal("2"), Decimal("3")),
+                             (Decimal("-1"), None, None), (None, Decimal("0.001"), None), (Decimal("0"), Decimal("0"), Decimal("0"))]:
+                run(name, cs.set_period, key, f, p, rl)
+        for key in ["2026-Q2", "2026-q2", "2026", "2026-M04-e", "2026-m4", "x", "nope", "2024-Q1", ""]:
+            run(name, cs.delete_period, key)
+    r.write("budgeting.json")
+
+
 def run(R, today):
     from tenants.models import Tenant
 
     fixture = Tenant.objects.get(slug="exemplo")
     names(R)
+    collation_data()
     journal_links(R, fixture)
     reports(R, fixture, today)
     synthetic = synthetic_tenant(today)
     list_orders(R, synthetic)
     by_supplier_and_scope(R, [fixture, synthetic], today)
+    budgeting(R)
