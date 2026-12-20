@@ -45,15 +45,32 @@
     if (has < RANK[role]) throw ServiceError(NEEDS[role], { name: 'Forbidden' });
   }
 
+  // Django's own messages of the form fields, as the original shows them: its LANGUAGE_CODE is pt-pt and nothing
+  // switches the language, so these come in Portuguese while the rest of the interface is English (taken from Django's
+  // pt catalogue, word for word, its omissions included: "não se encontra opções").
+  // @relation(UI-0024, scope=function)
+  var DJANGO = {
+    required: 'Este campo é obrigatório.',
+    maxLength: function (max, n) { return 'Garanta que este valor tenha no máximo ' + max + ' ' + (max === 1 ? 'caractere' : 'caracteres') + ' (tem ' + n + ').'; },
+    nullChar: 'Não são permitidos caracteres nulos.',
+    date: 'Introduza uma data válida.',
+    time: 'Introduza uma hora válida.',
+    integer: 'Introduza um número inteiro.',
+    min: function (v) { return 'Garanta que este valor seja maior ou igual a ' + v + '.'; },
+    max: function (v) { return 'Garanta que este valor seja menor ou igual a ' + v + '.'; },
+    modelChoice: 'Selecione uma opção válida. Esse valor não se encontra opções disponíveis.',
+    choice: function (v) { return 'Selecione uma opção válida. ' + v + ' não se encontra nas opções disponíveis.'; }
+  };
+
   // A value typed in a form field, as Django's CharField cleans it: text, without white space at the ends (Python's),
   // required or not, at most `max` characters, no null character. {value} or {errors}: every check that fails, as
   // Django runs them all.
   function charField(raw, opts) {
     var value = D.strip(raw === null || raw === undefined ? '' : String(raw));
-    if (!value) return opts.required ? { errors: ['This field is required.'] } : { value: '' };
+    if (!value) return opts.required ? { errors: [DJANGO.required] } : { value: '' };
     var n = U.charLength(value), errors = [];
-    if (opts.max && n > opts.max) errors.push('Ensure this value has at most ' + opts.max + ' characters (it has ' + n + ').');
-    if (value.indexOf('\u0000') >= 0) errors.push('Null characters are not allowed.');
+    if (opts.max && n > opts.max) errors.push(DJANGO.maxLength(opts.max, n));
+    if (value.indexOf('\u0000') >= 0) errors.push(DJANGO.nullChar);
     return errors.length ? { errors: errors } : { value: value };
   }
 
@@ -79,12 +96,12 @@
   // An integer field (Django's IntegerField with min_value and max_value): null when empty (only "" is empty: blanks
   // are not a number). {value} or {errors}.
   function intField(raw, opts) {
-    if (raw === null || raw === undefined || raw === '') return opts.required ? { errors: ['This field is required.'] } : { value: null };
+    if (raw === null || raw === undefined || raw === '') return opts.required ? { errors: [DJANGO.required] } : { value: null };
     var n = typeof raw === 'number' ? raw : pyInt(raw);
-    if (!Number.isSafeInteger(n)) return { errors: ['Enter a whole number.'] };
+    if (!Number.isSafeInteger(n)) return { errors: [DJANGO.integer] };
     var errors = [];
-    if (opts.min !== undefined && n < opts.min) errors.push('Ensure this value is greater than or equal to ' + opts.min + '.');
-    if (opts.max !== undefined && n > opts.max) errors.push('Ensure this value is less than or equal to ' + opts.max + '.');
+    if (opts.min !== undefined && n < opts.min) errors.push(DJANGO.min(opts.min));
+    if (opts.max !== undefined && n > opts.max) errors.push(DJANGO.max(opts.max));
     return errors.length ? { errors: errors } : { value: n };
   }
 
@@ -151,23 +168,23 @@
     var day = D.make(D.digits(m[1]), D.digits(m[2]), D.digits(m[3].trim()));
     return D.digits(m[1]) >= 1 && U.isDate(day) ? day : null;
   }
-  // A date field: YYYY-MM-DD or null when empty; "Enter a valid date." otherwise.
+  // A date field: YYYY-MM-DD or null when empty; the Django message for a date otherwise.
   function date(add, k, raw, opts) {
     if (raw === null || raw === undefined || D.strip(String(raw)) === '') {
-      if (opts && opts.required) add(k, ['This field is required.']);
+      if (opts && opts.required) add(k, [DJANGO.required]);
       return null;
     }
     var day = pyDate(raw);
-    if (!day) add(k, ['Enter a valid date.']);
+    if (!day) add(k, [DJANGO.date]);
     return day;
   }
-  // A time field ("%H:%M:%S" or "%H:%M"): "HH:MM:SS" or null when empty; "Enter a valid time." otherwise.
+  // A time field ("%H:%M:%S" or "%H:%M"): "HH:MM:SS" or null when empty; the Django message for a time otherwise.
   var TIME = /^(2[0-3]|[0-1]\p{Nd}|\p{Nd}):([0-5]\p{Nd}|\p{Nd})(?::(6[0-1]|[0-5]\p{Nd}|\p{Nd}))?$/u;
   function time(add, k, raw) {
     if (raw === null || raw === undefined || D.strip(String(raw)) === '') return null;
     var m = TIME.exec(D.strip(String(raw)));
     var pad = function (s) { return String(D.digits(s)).padStart(2, '0'); };
-    if (!m || (m[3] !== undefined && D.digits(m[3]) > 59)) { add(k, ['Enter a valid time.']); return null; }
+    if (!m || (m[3] !== undefined && D.digits(m[3]) > 59)) { add(k, [DJANGO.time]); return null; }
     return pad(m[1]) + ':' + pad(m[2]) + ':' + (m[3] === undefined ? '00' : pad(m[3]));
   }
   // A checkbox (Django's BooleanField, not required): false for absent, false, "", "false" and "0".
@@ -175,7 +192,7 @@
     if (typeof raw === 'string') return ['', 'false', '0'].indexOf(raw.toLowerCase()) < 0;
     return !!raw;
   }
-  var INVALID_CHOICE = 'Select a valid choice. That choice is not one of the available choices.';
+  var INVALID_CHOICE = DJANGO.modelChoice;
   // A ModelChoiceField: the id of one of `ok(id)`, or null when empty.
   function choice(add, k, raw, ok) {
     if (raw === null || raw === undefined || raw === '') return null;
@@ -187,7 +204,7 @@
     if (raw === null || raw === undefined || raw === '') return [];
     var list = Array.isArray(raw) ? raw : [raw];
     var bad = list.filter(function (id) { return typeof id !== 'string' || !ok(id); })[0];
-    if (bad !== undefined) { add(k, ['Select a valid choice. ' + String(bad) + ' is not one of the available choices.']); return []; }
+    if (bad !== undefined) { add(k, [DJANGO.choice(String(bad))]); return []; }
     return Array.from(new Set(list)).sort(U.compareIds);
   }
 
@@ -309,7 +326,7 @@
   }
 
   return { ServiceError: ServiceError, need: need, charField: charField, cleanName: cleanName, sameName: sameName,
-    pyInt: pyInt, intField: intField, formError: formError, plural: plural, needReadable: needReadable, waitFor: waitFor,
+    pyInt: pyInt, intField: intField, formError: formError, DJANGO: DJANGO, plural: plural, needReadable: needReadable, waitFor: waitFor,
     blockedFiles: blockedFiles, unknown: unknown, link: link, links: links,
     has: has, field: field, existing: existing, form: form, text: text, euro: euro, pyDate: pyDate, date: date, time: time,
     bool: bool, choice: choice, choices: choices, INVALID_CHOICE: INVALID_CHOICE, actorName: actorName, today: today };

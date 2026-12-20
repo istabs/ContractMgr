@@ -284,7 +284,7 @@ If one model is preferred throughout: Opus 5.5, at medium where the table says S
 ## Verification, end to end
 
 1. `npm test`: formats, model, rules against the vectors, services, reports against the oracle, the docs check.
-2. `npm start`, open `http://localhost:8000/?demo` in Chrome: no error in the console; every page of the menu and of the dashboard opens.
+2. `npm start`, open `http://localhost:8437/?demo` in Chrome: no error in the console; every page of the menu and of the dashboard opens.
 3. `npm run visual -- --all` (`tools/visual/`): every page beside the original's, light and dark.
 4. Open `index.html` by double click, choose a real folder, create a contract and a journal entry with a picture, close and reopen the browser: the folder reopens with one click and the files on disk match the screen.
 5. Edit a contract's `.toml` in a text editor, return to the app: the change appears. Edit it while the app has unsaved changes to the same contract: the app asks.

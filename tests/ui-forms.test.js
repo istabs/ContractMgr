@@ -16,7 +16,7 @@ test('a text field as Django renders it: id_<name>, maxlength, required; the val
 });
 
 test('errors: has-error and one span per message, only for that field', () => {
-  const errors = { name: ['This field is required.', 'Second <b>'], group: ['other'] };
+  const errors = { name: ['Este campo é obrigatório.', 'Second <b>'], group: ['other'] };
   const out = s(F.field({ name: 'name', label: 'Name' }, '', errors));
   assert.match(out, /<p class="field has-error">/);
   assert.equal(out.match(/class="field-error"/g).length, 2);

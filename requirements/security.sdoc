@@ -57,3 +57,13 @@ nowhere. A value can not be put in an event handler, in an unquoted attribute or
 between the attributes of a tag.
 <<<
 
+[REQUIREMENT]
+UID: SEC-0005
+TITLE: The remembered folders are not shared with other local pages
+STATEMENT: >>>
+The local server shall listen by default on a port that other common local tools do
+not use (8437), and the Installation guide and the User Manual shall say that the
+folders a browser remembers belong to the address the page is opened from: any page
+served from the same address, and any local file opened by double click when the
+application is opened that way, could ask for them.
+<<<

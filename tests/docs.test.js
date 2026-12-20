@@ -76,3 +76,13 @@ test('no document is empty or left with a placeholder', () => {
     assert.doesNotMatch(read(file), /\bTODO\b|\bFIXME\b|lorem ipsum/, path.basename(file));
   }
 });
+
+// StrictDoc stops reading a file at two blank lines between requirements and ignores the rest of it, with no test
+// failing: one blank line, and a newline at the end.
+test('the requirements files have one blank line between requirements and end with a newline', () => {
+  for (const f of fs.readdirSync(path.join(ROOT, 'requirements')).filter((x) => x.endsWith('.sdoc'))) {
+    const text = read(path.join(ROOT, 'requirements', f));
+    assert.ok(!/\n\n\n/.test(text), f + ': two blank lines in a row');
+    assert.ok(text.endsWith('\n'), f + ': no newline at the end');
+  }
+});

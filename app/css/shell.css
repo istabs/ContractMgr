@@ -1,7 +1,7 @@
 /* What the shell adds to the original's styles (app.css, unchanged): the start view, the banner of the demonstration
    and of a folder open for reading only, the problems of the folder in the menubar, "Who am I?" and the dialogs.
    Only the original's variables are used, so both themes apply (UI-0013). */
-.top .who { display: inline-flex; align-items: center; gap: .3rem; color: var(--muted); font-size: .9em; white-space: nowrap; }
+.top .who { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; } /* as the original's "csa · Administrator" */
 .top .who select { padding: .15rem .3rem; font-size: .95em; max-width: 16rem; }
 .top .problems-link { font-size: .85em; text-decoration: none; color: var(--muted); white-space: nowrap; }
 .top .problems-link.has-errors { color: var(--danger); }

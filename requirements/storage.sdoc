@@ -447,7 +447,6 @@ showed. A save refused because its file changed elsewhere shall ask, in a dialog
 to reload (the change typed is not saved) or to overwrite.
 <<<
 
-
 [REQUIREMENT]
 UID: STO-0036
 TITLE: The pages compared side by side with the original's

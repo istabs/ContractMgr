@@ -22,7 +22,7 @@ ContractMgr (`../ContractMgr`) without an application server or a database: a st
 
 ## Commands
 
-- `npm start` — local server at http://localhost:8000 (`NO_OPEN=1` does not open the browser)
+- `npm start` — local server at http://localhost:8437 (`NO_OPEN=1` does not open the browser)
 - `npm test` — all tests (Node's built-in runner, Node ≥ 20, no dependencies)
 - `npm run bump -- patch|minor|major` — raise the version
 - `npm run oracle` — recompute `tests/vectors/` from the original's Python (its venv and PostgreSQL; writes nothing there)

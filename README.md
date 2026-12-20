@@ -7,7 +7,7 @@ Public-procurement contract management (scopes, contracts, tenders, journals, to
 ## Open it
 
 - Double click `index.html` in Chrome or Edge, or
-- run `npm start` (needs Node 20 or later) and use http://localhost:8000.
+- run `npm start` (needs Node 20 or later) and use http://localhost:8437.
 
 ## Limits and security
 

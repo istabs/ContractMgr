@@ -34,10 +34,10 @@ test('the other codes of the repository: a message that stays; drawn again when 
 });
 
 test('a FormError goes back to its form, with the message of each field', () => {
-  const e = C.formError({ name: ['This field is required.'], group: ['Too long.', 'Bad.'] });
+  const e = C.formError({ name: ['Este campo é obrigatório.'], group: ['Too long.', 'Bad.'] });
   const d = E.describe(e);
   assert.equal(d.show, 'form');
-  assert.deepEqual(d.errors, { name: ['This field is required.'], group: ['Too long.', 'Bad.'] });
+  assert.deepEqual(d.errors, { name: ['Este campo é obrigatório.'], group: ['Too long.', 'Bad.'] });
   assert.equal(E.leftOver(d.errors, ['name', 'group']), '');
   assert.equal(E.leftOver(d.errors, ['name']), 'Too long. Bad.', 'what no field shows is one message');
   assert.equal(E.leftOver({}, []), '');

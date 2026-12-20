@@ -49,10 +49,10 @@ test('an empty time zone means Europe/Lisbon; an unknown one, too long or a null
   assert.equal(repo.model.timeZone, 'Europe/Lisbon');
   await assert.rejects(S.save_settings(repo, ADMIN, { time_zone: 'Mars/Base' }), (e) => e.name === 'FormError' && /time zone such as Europe\/Lisbon/.test(e.errors.time_zone[0]));
   await assert.rejects(S.save_settings(repo, ADMIN, { organisation: 'x'.repeat(201), time_zone: 'y'.repeat(65) }),
-    (e) => e.name === 'FormError' && /at most 200/.test(e.errors.organisation[0]) && /at most 64/.test(e.errors.time_zone[0]));
+    (e) => e.name === 'FormError' && /no máximo 200 /.test(e.errors.organisation[0]) && /no máximo 64 /.test(e.errors.time_zone[0]));
   await S.save_settings(repo, ADMIN, { organisation: 'x'.repeat(200) });
   assert.equal(repo.model.settings.organisation.length, 200, 'exactly the maximum');
-  await assert.rejects(S.save_settings(repo, ADMIN, { organisation: 'a\u0000b' }), refused('FormError', /Null characters/));
+  await assert.rejects(S.save_settings(repo, ADMIN, { organisation: 'a\u0000b' }), refused('FormError', /caracteres nulos/));
   await assert.rejects(S.save_settings(repo, ADMIN, { time_zone: '../../etc' }), refused('FormError'));
   await S.save_settings(repo, ADMIN, null);
   assert.equal(repo.model.settings.organisation, '', 'no fields: both empty');
@@ -81,7 +81,7 @@ test('roles: a person that does not exist, a value that is no role, or nothing t
   const { repo, storage } = await world();
   const before = storage.files['settings.toml'].text;
   await assert.rejects(S.set_roles(repo, ADMIN, { 99: 'admin' }), (e) => e.name === 'FormError' && /no longer exists/.test(e.errors.role_99[0]));
-  await assert.rejects(S.set_roles(repo, ADMIN, { 4: 'root' }), (e) => e.name === 'FormError' && /Select a valid choice/.test(e.errors.role_4[0]));
+  await assert.rejects(S.set_roles(repo, ADMIN, { 4: 'root' }), (e) => e.name === 'FormError' && /Selecione uma opção válida/.test(e.errors.role_4[0]));
   await assert.rejects(S.set_roles(repo, ADMIN, { 4: 'Admin' }), refused('FormError'), 'case counts');
   await assert.rejects(S.set_roles(repo, ADMIN, { constructor: 'admin' }), refused('FormError'));
   await assert.rejects(S.set_roles(repo, ADMIN, { __proto__: 'admin' }), refused('SettingsError', /Nothing to change/));
@@ -123,4 +123,22 @@ test('a person given a role can not be deleted until it is taken away here (STO-
   await S.set_roles(repo, ADMIN, { 3: '' });
   await L.delete_person(repo, ADMIN, '3');
   assert.equal(repo.model.person.has('3'), false);
+});
+
+// Django's own form messages in the original's language, pt-pt (UI-0024): the texts its pt catalogue gives, printed by
+// the original's Django 2026-12-20 (forms.CharField(max_length=1).clean('ab') and so on), its omissions included.
+// @relation(UI-0024, scope=function)
+test('Django\'s form messages are the original\'s, in Portuguese, word for word', () => {
+  const { DJANGO } = require('../app/js/services/common.js');
+  assert.equal(DJANGO.required, 'Este campo é obrigatório.');
+  assert.equal(DJANGO.maxLength(1, 2), 'Garanta que este valor tenha no máximo 1 caractere (tem 2).');
+  assert.equal(DJANGO.maxLength(5, 7), 'Garanta que este valor tenha no máximo 5 caracteres (tem 7).');
+  assert.equal(DJANGO.date, 'Introduza uma data válida.');
+  assert.equal(DJANGO.time, 'Introduza uma hora válida.');
+  assert.equal(DJANGO.integer, 'Introduza um número inteiro.');
+  assert.equal(DJANGO.min(1), 'Garanta que este valor seja maior ou igual a 1.');
+  assert.equal(DJANGO.max(9), 'Garanta que este valor seja menor ou igual a 9.');
+  assert.equal(DJANGO.nullChar, 'Não são permitidos caracteres nulos.');
+  assert.equal(DJANGO.modelChoice, 'Selecione uma opção válida. Esse valor não se encontra opções disponíveis.');
+  assert.equal(DJANGO.choice('zz'), 'Selecione uma opção válida. zz não se encontra nas opções disponíveis.');
 });

@@ -171,7 +171,7 @@
       var title = field(fields, 'title');
       if (title === '' || title === undefined) title = null;
       if (title !== null && !(typeof title === 'string' && m.title.has(title))) {
-        add('title', ['Select a valid choice. That choice is not one of the available choices.']);
+        add('title', [C.INVALID_CHOICE]);
         title = null;
       }
       return { ref: ref, name: text(add, 'name', field(fields, 'name'), { max: 200 }), title: title,

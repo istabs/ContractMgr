@@ -306,3 +306,13 @@ folder open for reading only, shall show the original's "403 Forbidden" page wit
 the menubar still there, say how to choose a person in "Who am I?", and show no form.
 <<<
 
+[REQUIREMENT]
+UID: UI-0024
+TITLE: Django's form messages as the original shows them
+STATEMENT: >>>
+The messages a form field gives that come from Django itself (a required field, a
+text too long, a date, a time or a whole number not understood, a number out of its
+range, a null character, a choice that is not offered) shall be the original's, word
+for word: Portuguese (pt-pt), as the original's language setting makes them, while
+the original's own messages and the rest of the interface are in English.
+<<<

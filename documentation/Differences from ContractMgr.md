@@ -11,7 +11,14 @@ What changes for the people who use ContractMgr, and why. The decisions are numb
 | D5 | No Django administration site | its scope list repeats the Scopes page |
 | D6 | The Obsidian importers are not ported | the vault was already imported |
 | D7 | Several people work through a synchronised folder; a save asks before overwriting | there are no row locks |
-| D8 | The interface is in English | as the original |
+| D8 | The interface is in English, and Django's own form messages ("Este campo é obrigatório.") in Portuguese | as the original, whose language setting is pt-pt (UI-0024) |
+
+## Pages drawn differently
+
+| Page | Original | ContractMgr2 |
+|---|---|---|
+| Not Found (an address that is no page) | Django's bare 404 page: white, serif, no menubar, white in the dark theme too | the same two lines inside the application, with the menubar, the theme and a link to the Dashboard (UI-0019): a static page has no server page to fall back to |
+| Save and Delete of every form | prints the text of a template comment above the buttons (`{# Save, and (for an existing record, administrators only) Delete beside it. … #}`): Django's `{# #}` comments end at the end of the line | not printed; the buttons stand right under the fields |
 
 ## Where the original fails
 

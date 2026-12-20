@@ -22,6 +22,8 @@ ContractMgr2 has no sign-in and no server: your organisation's records are text 
 
 To use another folder, open **Settings** and press **Close the folder** (or **Leave the demonstration**).
 
+The browser remembers your folders for the address the application was opened from (`http://localhost:8437`, the published site, or a file opened by double click). Other pages served from that same address could ask for them, so open nothing else there, and when the application was opened by double click don't choose "Allow on every visit" (see [Installation](Installation.md)).
+
 Whoever can open the data folder can change anything in it, with this application or with a text editor: the roles below decide what the pages show, they do not protect the files. Keep the folder where only the right people can reach it.
 
 ## The menubar
