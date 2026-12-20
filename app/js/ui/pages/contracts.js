@@ -17,7 +17,8 @@
  *   list, create, edit, detail    the four pages (contracts:list, contracts:create, contracts:edit, contracts:detail)
  *
  * Published as CM.parts for the pages that include the same partials: budgetSection (_budget.html, which M7 makes
- * editable), journalLookup, linkedText (journal text with its links) and richNotes (the cleaned notes).
+ * editable). The journal block, its forms and the journal text are journal.js's (CM.parts.journal, M6c), re-exported
+ * here as journalLookup, linkedText and richNotes.
  * Every value read from the folder goes through html`` (escaped); the notes through the sanitiser (richtext.js).
  */
 // @relation(CTR-0001, scope=file)
@@ -53,7 +54,7 @@
     node ? require('../../model.js') : CM.model, node ? require('../../domain/journal-links.js') : CM.journalLinks,
     node ? require('../../domain/richtext.js') : CM.richtext, node ? require('../../domain/budgeting.js') : CM.budgeting,
     node ? require('./shell-pages.js') : CM.pages, node ? require('../../services/contracts.js') : CM.services.contracts,
-    node ? require('../../services/scopes.js') : CM.services.scopes, root);
+    node ? require('../../services/scopes.js') : CM.services.scopes, node ? require('./journal.js') : CM.parts.journalPage, root);
   if (node) module.exports = api;
   else {
     var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
@@ -63,12 +64,9 @@
     pages['contracts:detail'] = api.detail;
     var parts = root.CM.parts = root.CM.parts || {};
     parts.budgetSection = api.budgetSection;
-    parts.journalLookup = api.journalLookup;
-    parts.linkedText = api.linkedText;
-    parts.richNotes = api.richNotes;
     api.wire(root.document);
   }
-})(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, D, MONEY, FMT, M, J, RT, B, P, CS, SC, root) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, D, MONEY, FMT, M, J, RT, B, P, CS, SC, JP, root) {
   'use strict';
 
   var html = H.html, attr = H.attr, raw = H.raw;
@@ -179,47 +177,9 @@
       journal: CS.journal_rows(m, c.id, today || null), budget: B.budget_table(c) };
   }
 
-  /* ---------------- journal text (the filters `links` and `rich` of the original) ---------------- */
+  /* ---------------- journal text: journal.js (CM.parts.journal) ---------------- */
 
-  // What [[kind:key]] names: a contract by number (case ignored; of several, the first in the list's order), a person
-  // by reference, a tender, supplier and scope by id.
-  // @relation(CTR-0019, scope=function)
-  function journalLookup(m) {
-    var byNumber = null, byRef = null;
-    return {
-      contract: function (key) {
-        if (!byNumber) {
-          byNumber = new Map();
-          ordered(m.contracts).forEach(function (c) { var k = N.upper(c.number); if (!byNumber.has(k)) byNumber.set(k, c); });
-        }
-        var c = byNumber.get(N.upper(key));
-        return c ? { id: c.id, title: titleOf(c), archived: c.archived } : null;
-      },
-      person: function (key) {
-        if (!byRef) {
-          byRef = new Map();
-          m.people.slice().sort(function (a, b) { return N.compare_lower_database(a.ref, b.ref) || byId(a, b); })
-            .forEach(function (p) { var k = N.upper(p.ref); if (!byRef.has(k)) byRef.set(k, p); });
-        }
-        var p = byRef.get(N.upper(key));
-        return p ? { label: J.person_label(p) } : null;
-      },
-      tender: function (id) { var t = m.tender.get(id); return t ? { title: J.tender_title(t), archived: t.archived } : null; },
-      supplier: function (id) { var s = m.supplier.get(id); return s ? { name: s.name } : null; },
-      scope: function (id) { var s = m.scope.get(id); return s ? { name: s.name } : null; }
-    };
-  }
-
-  // {{ r.text|links }}: escaped text with its tokens as links and its lines kept
-  function linkedText(value, lookup) { return raw(J.render(value, lookup)); }
-  // {{ r.body|rich }}: the notes cleaned again every time they are shown, their tokens as links outside links and code
-  // A picture of the notes is the data folder's (images/<id>.<ext>), which the page can't ask for as an address: its
-  // `src` is kept in `data-folder-src` until the notes pages (M6c) read the bytes of the file, so that nothing asks
-  // the server for it (the sanitiser only lets through this exact form, so the pattern can't be fooled).
-  function richNotes(body, lookup) {
-    var clean = RT.render(body, function (t) { return J.link_tokens(t, lookup); });
-    return raw(clean.replace(/<img src="(images\/[a-z0-9][a-z0-9-]{0,39}\.(?:png|jpg|gif|webp))"/g, '<img data-folder-src="$1"'));
-  }
+  var journalLookup = JP.journalLookup, linkedText = JP.linkedText, richNotes = JP.richNotes;
 
   // Django's |linebreaksbr over escaped text
   function linebreaks(value) {
@@ -322,45 +282,6 @@ ${DP.layout(main)}`;
 </section>`;
   }
 
-  // _journal_todo.html: the completion box of a todo; for those who can't edit, a box that does nothing
-  // @relation(CTR-0031, scope=function)
-  function todoBox(ctx, c, r) {
-    if (!ctx.can.edit) return html`<input type="checkbox"${attr('disabled', true)}${attr('checked', r.done)} aria-label="Done">`;
-    return html`<form method="post" class="inline todo-check" data-form="todo-done"><input type="hidden" name="entry" value="${r.entry.id}"><input type="hidden" name="done" value="${r.done ? '0' : '1'}"><input type="checkbox" data-todo-check id="todo-${r.entry.id}"${attr('checked', r.done)} aria-label="Done"></form>`;
-  }
-
-  // The journal of _detail.html: its lines newest first, the "+" for editors, and the controls of each line.
-  // The "+" is a link to the page of a new entry; the Log modal over it, the pages Edit, Notes and the correction of
-  // a change of state are M6c's.
-  // @relation(CTR-0017, scope=function)
-  function journalSection(ctx, d, lookup) {
-    var c = d.contract, m = ctx.model;
-    var line = function (r) {
-      var done = r.todo && r.done_at ? D.parts(r.done_at, m.timeZone).date : '';
-      return html`<tr>
-    <td class="nowrap">${r.date}</td>
-    <td>${r.author || '—'}</td>
-    <td>${r.todo ? todoBox(ctx, c, r) : ''}${linkedText(r.text, lookup)}
-      ${r.todo ? html`<br><span class="todo-meta muted todo-${r.status}">Todo · ${r.status} · owner: ${r.owner || '—'}${r.due ? ' · due ' + r.due : ''}${done ? ' · done ' + done : ''}</span>` : ''}
-      ${r.body ? html`<details><summary>Notes</summary><div class="journal-body rt-content">${richNotes(r.body, lookup)}</div></details>` : ''}
-      ${r.event && ctx.can.admin ? html`<span class="actions-row"><a href="${R.href('contracts:event-edit', { id: c.id, event: r.event.id })}">Edit</a></span>` : ''}
-      ${r.entry && ctx.can.edit ? html`<span class="actions-row">
-        <a href="${R.href('contracts:journal-edit', { id: c.id, entry: r.entry.id })}">Edit</a>
-        <a href="${R.href('contracts:journal-notes', { id: c.id, entry: r.entry.id })}">Notes</a>
-        ${ctx.can.admin ? html`<form method="post" class="inline" data-form="journal-delete" data-confirm="Delete this journal entry?"><input type="hidden" name="entry" value="${r.entry.id}"><button type="submit" class="link danger">Delete</button></form>` : ''}
-      </span>` : ''}</td>
-  </tr>`;
-    };
-    return html`<details class="collapsible" id="journal">
-<summary><h2>Journal</h2> <span class="muted">(${d.journal.length})</span>
-  ${ctx.can.edit ? html`<a class="button" href="${R.href('contracts:journal-add', { id: c.id })}" data-journal-log title="Log an entry" aria-label="Log an entry">+</a>` : ''}</summary>
-${d.journal.length ? html`<table class="data journal">
-  <thead><tr><th>Date</th><th>Author</th><th>Description</th></tr></thead>
-  <tbody>${d.journal.map(line)}</tbody>
-</table>` : html`<p class="muted">No journal entries yet.</p>`}
-</details>`;
-  }
-
   // _detail.html (inside <div id="detail-body">): all of it, as the page and as the body of the side panel.
   // @relation(CTR-0031, scope=function)
   // @relation(CTR-0005, scope=function)
@@ -403,7 +324,7 @@ ${d.journal.length ? html`<table class="data journal">
   <dt>Notes</dt><dd>${c.notes ? linebreaks(c.notes) : '—'}</dd>
 </dl>
 
-${journalSection(ctx, d, lookup)}
+${JP.section(ctx, 'contract', c, d.journal, lookup)}
 
 ${budgetSection(ctx, c, d.budget)}
 </div>`;
@@ -477,17 +398,7 @@ ${F.actions({ canDelete: !!c && ctx.can.admin, deleteMessage: 'Delete this contr
 
   /* ---------------- the actions ---------------- */
 
-  // An action of the detail that leaves the view where it is: drawn again, the side panel open again when it was one
-  // (UI-0016: the original replaces the detail where it stands), and the Journal open when it was.
-  // @relation(UI-0016, scope=function)
-  function stay(ctx, message) {
-    var doc = root.document, journal = doc && doc.getElementById ? doc.getElementById('journal') : null, open = !!(journal && journal.open);
-    ctx.done(message, null);
-    var shell = root.CM && root.CM.shell;
-    if (ctx.panel && shell && shell.panel) shell.panel.reopen(ctx.route.url);
-    var now = open && doc.getElementById('journal');
-    if (now) now.open = true;
-  }
+  var stay = JP.stay; // drawn again in place, the side panel and the Journal open again (UI-0016)
 
   // Saved: "Saved '<title>'." and the contract's page, as the original redirects.
   // @relation(CTR-0004, scope=function)
@@ -512,20 +423,6 @@ ${F.actions({ canDelete: !!c && ctx.can.admin, deleteMessage: 'Delete this contr
   async function remove(ctx) {
     var id = ctx.route.params.id, c = contractOf(ctx.model, id), title = c ? titleOf(c) : '';
     if (await ctx.run(function (repo) { return CS.delete_contract(repo, ctx.actor, id); })) ctx.done("Deleted '" + title + "'.", ctx.backTo(listHref()));
-  }
-
-  // The box of a todo (JTD-0004), as journal_done: no message of its own.
-  // @relation(CTR-0031, scope=function)
-  async function todoDone(ctx, values) {
-    var id = ctx.route.params.id;
-    if (await ctx.run(function (repo) { return CS.complete_journal_todo(repo, ctx.actor, id, values.entry, values.done === '1'); })) stay(ctx, null);
-  }
-
-  // "Journal entry deleted." (administrators), as journal_delete.
-  // @relation(CTR-0018, scope=function)
-  async function journalDelete(ctx, values) {
-    var id = ctx.route.params.id;
-    if (await ctx.run(function (repo) { return CS.delete_journal_entry(repo, ctx.actor, id, values.entry); })) stay(ctx, 'Journal entry deleted.');
   }
 
   // Filter: the words and the choices become the address (the sort stays, the page does not); the state "active" is
@@ -567,7 +464,8 @@ ${F.actions({ canDelete: !!c && ctx.can.admin, deleteMessage: 'Delete this contr
   var detail = {
     title: function (ctx) { var c = contractOf(ctx.model, ctx.route.params.id); return c ? titleOf(c) : P.notfound.title(ctx); },
     render: renderDetail,
-    forms: { archive: archive, delete: remove, 'todo-done': todoDone, 'journal-delete': journalDelete }
+    forms: Object.assign({ archive: archive, delete: remove }, JP.detailForms),
+    actions: Object.assign({}, JP.detailActions)
   };
 
   // Browser: ticking the box of a todo sends its form (the original's todo-check.js).

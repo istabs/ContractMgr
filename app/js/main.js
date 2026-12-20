@@ -168,7 +168,13 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
       console.error(e);
       body = html`<h1>This page could not be shown</h1><p class="msg error">${e && e.message ? e.message : String(e)}</p>`;
     }
+    if (CM.pictures) { // the blob: addresses of the pictures of the view replaced, and of its side panel
+      CM.pictures.release(target);
+      var inner = inPanel ? null : target.querySelector('#detail-panel');
+      if (inner) CM.pictures.release(inner);
+    }
     H.put(target, inPanel ? html`${DP.bar('#' + route.url)}${body}` : body);
+    if (CM.pictures) CM.pictures.show(target, shell.storage); // the pictures of the notes, read from the folder (JRN-0009)
     return { page: page, ctx: ctx };
   }
 
@@ -268,6 +274,10 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
   // @relation(STO-0006, scope=function)
   async function refreshNow() {
     if (!shell.repo || refreshing || shell.busy || document.querySelector('dialog[open]')) return;
+    // a form being typed in keeps the folder as it was read when the form was drawn: reading it again now would make
+    // its save compare with the new texts and overwrite a colleague's change without asking (STO-0035); the save
+    // finds the change itself and asks to reload or overwrite
+    if (shell.dirty) return;
     refreshing = true;
     var before = shell.repo.model;
     try {
@@ -293,6 +303,7 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
     paintBar(); paintBanner(); clearMessages();
     document.title = 'ContractMgr';
     var r = shell.remembered;
+    if (CM.pictures) CM.pictures.release(view);
     H.put(view, html`<div class="start">
 <h1>ContractMgr</h1>
 <p>Contracts, tenders, their journals and budgets, kept as text files in a folder of your computer: no server and no database.
@@ -369,12 +380,22 @@ ${CM.storage.canPick
     return { page: pageOf(route), ctx: context(route, !!panel) };
   }
 
+  // An action of the page that owns `el`, called by a script of the page rather than by a click (the notes editor
+  // gives a picture's bytes: journal.js 'rt-picture'). Returns what the action returns, or null.
+  shell.invoke = async function (el, name, arg) {
+    if (!shell.repo || !el) return null;
+    var o = owner(el), fn = o.page.actions && Object.prototype.hasOwnProperty.call(o.page.actions, name) ? o.page.actions[name] : null;
+    return fn ? fn(o.ctx, el, arg) : null;
+  };
+
   var SHELL_ACTIONS = { 'choose-folder': chooseFolder, 'reopen-folder': reopenFolder, 'close-folder': closeFolder };
 
   document.addEventListener('click', async function (ev) {
     if (ev.defaultPrevented) return;
     var a = ev.target.closest && ev.target.closest('a[href]');
-    if (a && !ev.button && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && !a.hasAttribute('data-back') && !a.hasAttribute('data-back-own')) leaving(a);
+    // a link that is an action of the page (the "+" of a journal opens a modal) leaves nothing
+    if (a && !ev.button && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && !a.hasAttribute('data-back') && !a.hasAttribute('data-back-own') &&
+      !a.hasAttribute('data-action')) leaving(a);
     var el = ev.target.closest && ev.target.closest('[data-action]');
     if (!el || el.tagName === 'INPUT') return;
     var name = el.getAttribute('data-action');

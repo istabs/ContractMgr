@@ -129,7 +129,9 @@
     var tick = D.make(D.year(t0), D.month(t0), 1);
     tick = add_months(tick, -((D.month(tick) - 1) % Math.min(step, 12)));
     var ticks = [];
-    while (tick < t1) {
+    // a month past 9999-12 is written with five digits, which sorts before "9999-…" as text: it ends the axis (the
+    // original fails there, M6c)
+    while (tick.length === 10 && tick < t1) {
       if (tick >= t0) {
         var january = D.month(tick) === 1;
         ticks.push({ left: pos(tick), year: january, label: step >= 12 || january ? String(D.year(tick)) : MONTHS[D.month(tick) - 1] });

@@ -329,7 +329,7 @@ test('detail: every section as _detail.html draws it, for an editor', () => {
   assert.match(out, /<dt>Notes<\/dt><dd>n1<br>n2<\/dd>/);
   assert.match(out, /<dt>Inherits from<\/dt>\s*<dd><a href="#\/contracts\/c2">5\/2022 - Antes<\/a><\/dd>/, 'a missing contract and itself are left out');
   assert.match(out, /<dt>Inherited by<\/dt>\s*<dd><a href="#\/contracts\/c4">8\/2025<\/a>, <a href="#\/contracts\/c3">9\/2025<\/a><\/dd>/, 'newest contract date first');
-  assert.match(out, /<details class="collapsible" id="journal">\s*<summary><h2>Journal<\/h2> <span class="muted">\(0\)<\/span>\s*<a class="button" href="#\/contracts\/c1\/journal\/new" data-journal-log title="Log an entry" aria-label="Log an entry">\+<\/a><\/summary>\s*<p class="muted">No journal entries yet\.<\/p>/);
+  assert.match(out, /<details class="collapsible" id="journal">\s*<summary><h2>Journal<\/h2> <span class="muted">\(0\)<\/span>\s*<a class="button" href="#\/contracts\/c1\/journal\/new" data-journal-log data-action="journal-log" title="Log an entry" aria-label="Log an entry">\+<\/a><\/summary>\s*<p class="muted">No journal entries yet\.<\/p>/);
   assert.match(out, /<section id="budget" class="budget">\s*<h2>Budgeting<\/h2>/);
   assert.equal(C.detail.title(H.ctx(m, { hash: '#/contracts/c1' })), '10/2024 - Adobe CC');
 });

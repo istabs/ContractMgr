@@ -95,3 +95,30 @@ in Markdown's [name](address). The name proposed is the selected text, or the ad
 name shows the address. The name is inserted as text (never as markup), with its blanks collapsed. Cancelling either
 question makes no link, and an address refused by JRN-0003 makes no link.
 <<<
+
+[REQUIREMENT]
+UID: JRN-0009
+TITLE: Pictures shown from the data folder
+STATEMENT: >>>
+(New in ContractMgr2.) A picture of the notes, kept as images/<id>.<ext> in the data folder, shall be shown in the
+journal and in the notes editor by reading the bytes of that file from the folder and giving the picture a blob:
+address that the page alone can use; nothing is asked of a server. The path is checked again before anything is read:
+exactly images/, an id as the data format defines it and one of the extensions png, jpg, gif or webp; a path with
+"..", an absolute path, another folder, a scheme or any other form is never read. A file larger than 2 MB, or whose
+first bytes are not of the kind its extension says, is not shown. A picture that is missing, can't be read, is too big
+or is not a picture shows an empty box with a title that says why, once, with no error message and no retry. The
+blob: addresses of a view are released when the view is drawn again or replaced. Each file is read once for all the
+pictures of a view that name it, one file after the other; beyond 100 distinct files or 500 pictures in one view the
+rest are shown as empty boxes, so that a note written to exhaust the page is not read without end.
+<<<
+
+[REQUIREMENT]
+UID: JRN-0010
+TITLE: Pasting and dropping into the notes editor
+STATEMENT: >>>
+(New in ContractMgr2.) A picture pasted into the notes editor, or dropped on it, shall be kept as one chosen with the
+Image button (JRN-0005): the same checks, the same messages in the line under the editor, inserted where the cursor
+is (or where it was dropped). Formatted text pasted or dropped in shall be cleaned by the same allow-list as stored
+notes (JRN-0002, JRN-0003, JRN-0005) before it enters the editor, so that no script, event attribute, style, foreign
+picture or refused address reaches the page even before it is saved; plain text is inserted as text.
+<<<

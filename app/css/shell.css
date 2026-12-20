@@ -23,3 +23,6 @@ table.data.roles td { vertical-align: middle; }
 table.data.roles tr.has-error select { border-color: var(--danger); }
 .cm-dialog { background: var(--bg); color: var(--fg); max-width: 30rem; }
 .cm-dialog button.danger.default { background: var(--danger); color: var(--bg); border-color: var(--danger); }
+
+/* M6c: a picture of the notes that the data folder does not have, or that is not a picture (JRN-0009): an empty box */
+.rt-content img.img-missing, .rt-editor img.img-missing { display: inline-block; min-width: 6rem; min-height: 4rem; border: 1px dashed var(--line); background: transparent; }

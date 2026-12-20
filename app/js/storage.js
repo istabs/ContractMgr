@@ -7,6 +7,8 @@
  *   write(path, data) -> lastModified                  (text, or the bytes of a picture as a Uint8Array; creates the
  *                                                       folders needed)
  *   remove(path)      -> removes one file (ignored when it does not exist)
+ *   readBytes(path, max) -> {bytes, size, lastModified} | null  (the bytes of a picture as a Uint8Array; bytes null
+ *                        when the file has more than `max` bytes, so that it is never loaded; M6c, JRN-0009)
  * Paths are relative to the data folder, with "/" (e.g. "contracts/ctr-12.toml"); "." and ".." are refused.
  * FileListStorage reads a folder chosen with <input type="file" webkitdirectory> in browsers that cannot write one
  * (STO-0004): read only, and what was chosen then. demoStorage() is the example folder in memory (STO-0005).
@@ -61,6 +63,15 @@
       return { text: await file.text(), size: file.size, lastModified: file.lastModified };
     } catch (e) { if (isNotFound(e)) return null; throw e; }
   };
+  FolderStorage.prototype.readBytes = async function (path, max) {
+    var parts = filePath(path), name = parts.pop();
+    try {
+      var d = await this._dir(parts);
+      var file = await (await d.getFileHandle(name)).getFile();
+      if (max !== undefined && file.size > max) return { bytes: null, size: file.size, lastModified: file.lastModified };
+      return { bytes: new Uint8Array(await file.arrayBuffer()), size: file.size, lastModified: file.lastModified };
+    } catch (e) { if (isNotFound(e)) return null; throw e; }
+  };
   FolderStorage.prototype.write = async function (path, data) {
     var parts = filePath(path), name = parts.pop();
     var d = await this._dir(parts, true);
@@ -108,6 +119,13 @@
     var size = new TextEncoder().encode(f.text).length;
     return { text: max !== undefined && size > max ? null : f.text, size: size, lastModified: f.lastModified };
   };
+  MemoryStorage.prototype.readBytes = async function (path, max) {
+    var f = this.files[filePath(path).join('/')];
+    if (!f) return null;
+    var bytes = f.bytes ? f.bytes : new TextEncoder().encode(f.text);
+    if (max !== undefined && bytes.length > max) return { bytes: null, size: bytes.length, lastModified: f.lastModified };
+    return { bytes: bytes.slice(), size: bytes.length, lastModified: f.lastModified };
+  };
   MemoryStorage.prototype.write = async function (path, data) {
     var f = this.files[filePath(path).join('/')] = data instanceof Uint8Array
       ? { text: null, bytes: data.slice(), lastModified: ++this.clock }
@@ -145,6 +163,12 @@
     if (!f) return null;
     if (max !== undefined && f.size > max) return { text: null, size: f.size, lastModified: f.lastModified };
     return { text: await f.text(), size: f.size, lastModified: f.lastModified };
+  };
+  FileListStorage.prototype.readBytes = async function (path, max) {
+    var f = this.files[filePath(path).join('/')];
+    if (!f) return null;
+    if (max !== undefined && f.size > max) return { bytes: null, size: f.size, lastModified: f.lastModified };
+    return { bytes: new Uint8Array(await f.arrayBuffer()), size: f.size, lastModified: f.lastModified };
   };
   FileListStorage.prototype.write = async function () { throw readOnlyError(); };
   FileListStorage.prototype.remove = async function () { throw readOnlyError(); };

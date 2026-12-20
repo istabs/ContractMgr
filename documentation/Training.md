@@ -41,3 +41,23 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 3. Press **New contract**. Result to expect: the number is already filled with ctr-YYYY-xxx. Type `-5` as the value and an end date before the start, then **Save**: the form comes back with what you typed and a message under each field. Correct and save: *Saved '…'.* and the new contract's page.
 4. On that page tick a todo of the journal, if it has one: it turns to done and the journal stays open. Press **Edit**, write a real number and save: the contract is now *active*.
 5. Press **Delete** and accept. Result to expect: *Deleted '…'.* and the list. Choose a viewer: no Edit, Archive or Delete, and the New contract address shows *403 Forbidden*.
+
+## Module 4: the journal, notes and todos (editor, administrator)
+
+Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
+
+1. Open a contract and press **+** on *Journal* without opening it. Result to expect: a window dated today, the cursor in Description and you as the author. Type a description, tick **This is a todo**, choose an owner and a due date in the past, then press **Enter**. Result to expect: the window closes, *Journal entry added.*, the journal open with the new line first, marked *overdue*, and the number beside **Todos** in the menubar one higher.
+2. Press **+** again, leave the description empty and press **Save**: the window stays with the reason. Press **Esc**: nothing is saved.
+3. Click **Notes** on a line. Write a heading (press **H2**), a list, a bold word; under **Link to…** choose *Contract*, type part of a number and click a result. Take a screenshot and paste it into the editor. Press **Save**. Result to expect: *Notes saved.*, the line's *Notes* fold-out with the formatting, the link to the contract and the picture; the data folder has a new file in `images/`.
+4. Open **Todos**. Result to expect: your todo under *Open* and *Overdue*, about the contract (a link). Press **Done**: it leaves the list and the number in the menubar goes down; *Done* shows it with **Reopen**.
+5. Archive and restore the contract, then press **Edit** on the *Archived* line of its journal, change the time and save. Press **Delete** on a line and accept. Result to expect: *Change of state saved.*, *Journal entry deleted.* Choose an editor: no Delete and no Edit on the changes of state; choose a viewer: no +, the boxes greyed and the Notes address shows *403 Forbidden*.
+
+## Module 5: tenders (editor, administrator)
+
+Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
+
+1. Open **Tenders**. Result to expect: the open tenders, the earliest completion due first, with their count and the total of their base prices. Choose *All* in the group list, a type in *Any type* and press **Filter**: the list narrows and the choices are in the address. Click the header **State**: the tenders in workflow order.
+2. Press **New tender**, give an identifier, a short name, a scope and, as base price, `abc`; in **Workflow** give a due date to *Go*. Press **Save**. Result to expect: the form comes back with what you typed and a message under the base price. Write `10.000,50`, choose another tender under **Lots of the same procedure** and save: *Saved '…'.* and the new tender's page, *Lead*, with that tender under *Lots*; open the lot: it lists the new tender too.
+3. In the workflow box choose **Go** and press **Change**. Result to expect: *'…' is now Go.*, the badge *Go*, the journal line *Lead → Go* with your name. Press **Edit**, give a real date to *Go* and save: the **Workflow** chart appears. Hover a row: its dates and durations.
+4. Press **Replan due dates** and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
+5. Press **Archive**, then **Restore**: the page stays, the badge and the button change, and the journal has both lines. Open a tender that a contract comes from and press **Delete**: the refusal links to the contract. Delete the new tender: *Deleted '…'.* and the list. Choose a viewer: no workflow box, Edit, Archive or Delete, and the New tender address shows *403 Forbidden*.
