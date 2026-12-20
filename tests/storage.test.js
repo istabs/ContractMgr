@@ -20,7 +20,7 @@ function directory(name, children = new Map()) {
       if (!children.has(n)) {
         if (!o || !o.create) throw notFound();
         const file = { kind: 'file', text: '' };
-        file.getFile = async () => ({ lastModified: 1, text: async () => file.text });
+        file.getFile = async () => ({ lastModified: 1, size: new TextEncoder().encode(file.text).length, text: async () => file.text });
         file.createWritable = async () => ({ write: async (t) => { file.text = t; }, close: async () => {} });
         children.set(n, file);
       }
@@ -76,3 +76,16 @@ test('other errors of the folder are not swallowed', async () => {
 });
 
 test('outside a browser there is no folder chooser', () => assert.equal(canPick, false));
+
+test('a file larger than the limit is not read into memory (security review)', async () => {
+  for (const s of [new MemoryStorage({ 'big.toml': 'x'.repeat(100), 'small.toml': 'x = 1\n' }), new FolderStorage(directory('data'))]) {
+    if (s instanceof FolderStorage) { await s.write('big.toml', 'x'.repeat(100)); await s.write('small.toml', 'x = 1\n'); }
+    const big = await s.read('big.toml', 99);
+    assert.equal(big.text, null);
+    assert.equal(big.size, 100);
+    assert.equal((await s.read('big.toml', 100)).text.length, 100);
+    assert.equal((await s.read('small.toml', 99)).text, 'x = 1\n');
+    assert.equal((await s.read('big.toml')).text.length, 100, 'no limit given: read');
+  }
+  assert.equal((await new MemoryStorage({ 'a.toml': 'é'.repeat(50) }).read('a.toml', 99)).text, null, 'the limit is in bytes');
+});

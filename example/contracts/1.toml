@@ -4,7 +4,7 @@ contract_date = 2025-03-01
 aka = "Adobe CC"
 description = """
 Licenças Adobe Creative Cloud
-para a DGA e as escolas.
+para a DGA e as escolas.\
 """
 value = "45000.00"
 scope = "3"
@@ -20,7 +20,7 @@ forecast_dist = "monthly"
 created_at = 2025-03-02T11:20:00Z
 notes = """
 Preço "fechado" até 2027; ver C:\\Contratos\\Adobe.
-# Não é um comentário: é texto.
+# Não é um comentário: é texto.\
 """
 
 [[charges]]
@@ -50,7 +50,7 @@ created_at = 2025-04-15T14:02:00Z
 description = "Arranque do contrato"
 body = """
 <p>Reunião com a <strong>Adobe</strong> sobre [[tender:1|o concurso]].</p>
-<p><img src="images/1.png" alt="Quadro"></p>
+<p><img src="images/1.png" alt="Quadro"></p>\
 """
 
 [[journal]]

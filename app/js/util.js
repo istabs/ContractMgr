@@ -18,12 +18,13 @@
 
   function isId(v) { return typeof v === 'string' && ID.test(v); }
 
-  // A new id: a letter and seven letters or digits, so it never looks like a migrated database key (digits only).
+  // A new id: "n", the time it was made (milliseconds, 9 digits in base 36, enough until the year 5138) and 5 random
+  // letters or digits. It starts with a letter, so it never looks like a migrated database key (digits only), and has
+  // a fixed length, so ids sort in the order they were made, as the database's keys did ("-pk" orders of the original).
   // @relation(STO-0012, scope=function)
-  function newId(random) {
-    random = random || cryptoBytes;
-    var bytes = random(8), out = ALPHABET[bytes[0] % 26];
-    for (var i = 1; i < 8; i++) out += ALPHABET[bytes[i] % 36];
+  function newId(random, now) {
+    var bytes = (random || cryptoBytes)(5), out = 'n' + Math.floor(now === undefined ? Date.now() : now).toString(36).padStart(9, '0');
+    for (var i = 0; i < 5; i++) out += ALPHABET[bytes[i] % 36];
     return out;
   }
   function cryptoBytes(n) {

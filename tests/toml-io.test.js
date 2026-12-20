@@ -189,9 +189,9 @@ test('an entry that lacks what it needs is left out and reported; a repeated id 
 
 test('tables of fixed or checked keys refuse anything else, without polluting objects', () => {
   const s = parse('settings.toml', 'schema = 1\n[counters]\n2026 = 3\n26 = 1\n2025 = -1\n__proto__ = 5\n[roles]\n1 = "admin"\nA = "editor"\n2 = "boss"\n"__proto__" = "admin"\n');
-  assert.deepEqual(s.data.counters, { 2026: 3 });
-  assert.deepEqual(s.data.roles, { 1: 'admin' });
-  assert.equal(Object.getPrototypeOf(s.data.roles), Object.prototype);
+  assert.deepEqual({ ...s.data.counters }, { 2026: 3 });
+  assert.deepEqual({ ...s.data.roles }, { 1: 'admin' });
+  assert.equal(Object.getPrototypeOf(s.data.roles), null, 'keys come from the file: no inherited ones');
   assert.equal({}.admin, undefined);
   assert.equal(errors(s).length, 6);
   const t = tender('[phases]\nfinal = { due_on = 2026-01-01 }\ngo = { due_on = 2026-01-01, when = 1 }\nstart = "2026-01-01"\n');
@@ -262,4 +262,86 @@ test('paths, what each file of the folder is, and the pictures', () => {
   const bad = io.imageFile('images/Photo 1.png');
   assert.equal(bad.blocked, true);
   assert.equal(bad.problems.length, 1);
+});
+
+/* ---------- Gate A and security review of M1 ---------- */
+
+test('a text ending in a carriage return keeps it (Gate A 1)', () => {
+  for (const s of ['a\nb\r', '\n\r', 'x\r\n\r', 'a\r', '\r\n']) {
+    const data = parse('contracts/9.toml', 'schema = 1\n').data;
+    data.notes = s;
+    assert.equal(parse('contracts/9.toml', io.serialize('contract', data)).data.notes, s, JSON.stringify(s));
+  }
+});
+
+test('a text is what TOML says it is: a final line break written by hand is kept (security review)', () => {
+  assert.equal(contract('notes = "abc\\n"\n').data.notes, 'abc\n');
+  assert.equal(contract('notes = """\nabc\n"""\n').data.notes, 'abc\n');
+  const r = contract('notes = "abc\\n"\n');
+  assert.equal(parse('contracts/9.toml', io.serialize('contract', r.data)).data.notes, 'abc\n');
+  // and a standard TOML reader sees in our files exactly the value we keep
+  const data = r.data;
+  data.notes = 'two\nlines';
+  assert.equal(require('../vendor/smol-toml/smol-toml.js').parse(io.serialize('contract', data)).notes, 'two\nlines');
+});
+
+test('an empty required text is written, so the record is not lost on the next save (Gate A 2)', () => {
+  for (const [kind, path, text] of [
+    ['suppliers', 'suppliers.toml', 'schema = 1\n[[suppliers]]\nid = "1"\nname = ""\n'],
+    ['scopes', 'scopes.toml', 'schema = 1\n[[scopes]]\nid = "1"\nname = ""\n'],
+    ['contract', 'contracts/9.toml', 'schema = 1\n[[charges]]\nkey = ""\nplan = "1.00"\n'],
+  ]) {
+    const r = parse(path, text);
+    assert.equal(r.blocked, false, path);
+    const again = parse(path, io.serialize(kind, r.data));
+    assert.deepEqual(errors(again), [], path);
+    assert.deepEqual(again.data, r.data, path);
+  }
+});
+
+test('the writer refuses a record without a required value instead of writing a file that can not be read', () => {
+  assert.throws(() => io.serialize('highlights', { highlights: [{ id: '1', user: 'CSA', date: null, created_at: null, text: 'x' }] }), /highlights\[id 1\]\.date is required/);
+  assert.throws(() => io.serialize('tender', Object.assign(tender('').data, { state: null })), /state is required/);
+});
+
+test('keys named like JavaScript object members are unknown keys like any other (security review)', () => {
+  for (const name of ['constructor', 'valueOf', 'toString', 'hasOwnProperty', '__proto__']) {
+    const top = contract(name + ' = "x"\n');
+    assert.deepEqual(wheres(top), [name], name);
+    assert.equal(top.blocked, true);
+    const inEntry = contract('[[journal]]\nid = "1"\ndate = 2026-01-01\n' + name + ' = "x"\n');
+    assert.deepEqual(wheres(inEntry), ['journal[id 1].' + name], name);
+    const inline = tender('[phases]\ngo = { due_on = 2026-01-01, ' + name + ' = 1 }\n');
+    assert.deepEqual(wheres(inline), ['phases.go'], name);
+  }
+});
+
+test('an id may be any word, even one JavaScript objects already have (security review)', () => {
+  const r = parse('suppliers.toml', 'schema = 1\n[[suppliers]]\nid = "constructor"\nname = "A"\n[[suppliers]]\nid = "to-string"\nname = "B"\n');
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.data.suppliers.length, 2);
+  const s = parse('settings.toml', 'schema = 1\n[roles]\n1 = "admin"\n');
+  assert.equal(s.data.roles.constructor, undefined, 'a person without a role has none');
+  assert.equal(s.data.roles.toString, undefined);
+});
+
+test('long lists of ids are read and written in linear time (security review)', () => {
+  const ids = Array.from({ length: 100000 }, (_, i) => '"a' + i + '"');
+  const started = Date.now();
+  const r = contract('inherits = [' + ids.join(', ') + ', "a5"]\n');
+  assert.equal(r.data.inherits.length, 100000);
+  io.serialize('contract', r.data);
+  assert.ok(Date.now() - started < 2000, 'took ' + (Date.now() - started) + ' ms');
+});
+
+test('the size limit counts UTF-8 bytes, not characters (security review)', () => {
+  const head = 'schema = 1\nnotes = "';
+  const fits = Math.floor((io.MAX_FILE - head.length - 2) / 3); // 一 is 3 bytes in UTF-8
+  const over = parse('contracts/9.toml', head + '一'.repeat(fits + 1) + '"\n');
+  assert.equal(over.blocked, true);
+  assert.match(over.problems[0].message, /larger than 5 MB/);
+  const exact = parse('contracts/9.toml', head + '一'.repeat(fits) + '"\n');
+  assert.deepEqual(exact.problems.filter((p) => p.level === 'error'), []);
+  const emoji = parse('contracts/9.toml', head + '😀'.repeat(Math.floor(io.MAX_FILE / 4)) + '"\n'); // 4 bytes, 2 UTF-16 units
+  assert.equal(emoji.blocked, true);
 });

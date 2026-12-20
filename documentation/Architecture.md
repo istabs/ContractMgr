@@ -41,6 +41,13 @@ model + changed record ──toml-io.serialize──▶ file text
 
 The vendored TOML parser turns an impossible day (2026-02-30) into another one silently; `toml-io.impossibleDate` scans the text first, outside strings and comments, and refuses the file.
 
+The folder is untrusted, so reading it must not be steered by its content:
+
+- maps whose keys come from a file (`[counters]`, `[roles]`, the head of a file) are objects without a prototype, and sets of names are `Set`s, so a key such as `constructor` or `__proto__` is just a key, and an unknown one is an error like any other;
+- the scope tree is derived in time proportional to the number of scopes (each chain is walked once, with a `Set` of the scopes on it), and cut at `MAX_DEPTH` (32) levels, so a deep or cyclic chain written by hand can't make loading slow;
+- a file is limited to `toml-io.MAX_FILE` (5 MB) in UTF-8 bytes, twice: `storage.read(path, max)` checks the size on disk before reading the text (the loader of M4a must always pass `MAX_FILE`), and `parseFile` counts the bytes of the text it is given;
+- the time zone of the organisation (`settings.toml` `time_zone`, `Europe/Lisbon` by default) is checked with `Intl.DateTimeFormat` and kept as `model.timeZone`.
+
 ## Conventions
 
 The wrapper of a pure module is that of `app/js/storage.js`. A file of the page is listed in `index.html` and in `sw.js` (a test checks it).

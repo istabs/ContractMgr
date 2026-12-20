@@ -34,7 +34,7 @@ test('the example loads without a problem', () => {
   assert.deepEqual([m.scopes, m.suppliers, m.titles, m.people, m.types, m.highlights, m.moves, m.contracts, m.tenders, m.images].map((l) => l.length),
     [8, 3, 3, 3, 2, 2, 2, 4, 3, 1]);
   assert.equal(m.settings.organisation, 'Ministério Exemplo');
-  assert.deepEqual(m.settings.counters, { 2025: 4, 2026: 1 });
+  assert.deepEqual({ ...m.settings.counters }, { 2025: 4, 2026: 1 });
   assert.equal(m.contract.get('1').value, 4500000);
   assert.equal(m.image.get('1').ext, 'png');
 });
@@ -227,4 +227,40 @@ test('an empty folder is an empty model', () => {
 test('every relation is stored on one side only: no field names its reverse', () => {
   const names = Object.values(io.SCHEMAS).flatMap((s) => (s.top || []).concat(...(s.arrays || []).map((a) => a.fields)).map((f) => f.name));
   for (const reverse of ['contracts', 'tenders', 'children', 'inherited_by', 'people', 'journal_of', 'path']) assert.ok(!names.includes(reverse), reverse);
+});
+
+/* ---------- Gate A and security review of M1 ---------- */
+
+test('the days of the organisation are in its time zone, Lisbon unless settings.toml says otherwise (Gate A 4)', () => {
+  assert.equal(M.build(files()).timeZone, 'Europe/Lisbon');
+  assert.equal(withFiles(edit('settings.toml', 'time_zone = "Europe/Lisbon"', 'time_zone = "Atlantic/Azores"')).timeZone, 'Atlantic/Azores');
+  assert.equal(withFiles(edit('settings.toml', 'time_zone = "Europe/Lisbon"\n', '')).timeZone, 'Europe/Lisbon');
+  const bad = withFiles(edit('settings.toml', 'time_zone = "Europe/Lisbon"', 'time_zone = "Lisbon"'));
+  assert.deepEqual(warnings(bad), ['settings.toml time_zone is not a time zone (such as Europe/Lisbon); Europe/Lisbon is used']);
+  assert.equal(bad.timeZone, 'Europe/Lisbon');
+});
+
+test('a note that still points at an address of the ContractMgr server is reported (Gate A 5)', () => {
+  for (const [from, to] of [['<p><img src="images/1.png" alt="Quadro"></p>', '<p><img src="/t/mne/contracts/images/12/" alt="x"></p>'],
+    ['sobre [[tender:1|o concurso]]', 'sobre <a href="/t/mne/tenders/1/">o concurso</a>']]) {
+    assert.deepEqual(warnings(withFiles(edit('contracts/1.toml', from, to))),
+      ['contracts/1.toml journal[id 1].body points at an address of the ContractMgr server (/t/...); it opens nothing here']);
+  }
+  assert.deepEqual(warnings(withFiles(edit('tenders/2.toml', '<p>Comum aos dois lotes.</p>', "<p><a href='/t/x/'>x</a></p>"))),
+    ['tenders/2.toml journal[id 2].body points at an address of the ContractMgr server (/t/...); it opens nothing here']);
+  assert.deepEqual(warnings(withFiles(edit('tenders/2.toml', '<p>Comum aos dois lotes.</p>', "<p><a href='#/tenders/3'>x</a> /t/ as text</p>"))), []);
+});
+
+test('a chain of scopes as deep as a file can hold loads in linear time; past 32 levels it is cut (security review)', () => {
+  const n = 30000;
+  let text = 'schema = 1\n';
+  for (let i = 1; i <= n; i++) text += '\n[[scopes]]\nid = "' + i + '"\nname = "s' + i + '"\n' + (i > 1 ? 'parent = "' + (i - 1) + '"\n' : '');
+  const started = Date.now();
+  const m = M.build([io.parseFile('scopes.toml', text)]);
+  assert.ok(Date.now() - started < 3000, 'took ' + (Date.now() - started) + ' ms');
+  assert.equal(m.tree.get('32').depth, 31);
+  assert.equal(m.tree.get('33').depth, 0, 'cut: shown at the top level');
+  assert.equal(m.tree.get('34').path, '/33/34/');
+  assert.equal(Math.max(...[...m.tree.values()].map((x) => x.depth)), 31);
+  assert.deepEqual(warnings(m), ['scopes.toml parent ' + Math.floor(n / 32) + ' scopes are more than 32 levels deep (33, 65, 97, ...); they are shown at the top level']);
 });

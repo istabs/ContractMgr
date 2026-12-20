@@ -27,7 +27,7 @@ Hidden files (`.DS_Store`) and files outside `contracts/`, `tenders/` and `image
 1. **Schema.** Every TOML file starts with `schema = 1`. A file with another number was written by a newer version of the application: it is not read, and never written.
 2. **Ids.** An id is 1 to 40 lower-case letters, digits and hyphens, not starting with a hyphen (lower case because macOS and Windows do not tell `A1` from `a1` in file names). It never changes and is never reused. It is never derived from a field a person can edit.
    - Records migrated from ContractMgr keep their database key as id (`"12"`), so the journal links `[[tender:12]]`, `[[supplier:4]]` and `[[scope:7]]` keep working.
-   - New records get 8 random characters starting with a letter (`"k3f9aq7z"`), which can't equal a migrated key and are unique without a counter shared by several people.
+   - New records get `n`, then 9 base-36 digits of the moment of creation in milliseconds, then 5 random characters (`"n0mbx2k4w1a7f3q"`, 15 characters). Starting with a letter, they can't equal a migrated key; the random part makes them unique without a counter shared by several people; and they sort in the order the records were made, so lists that ContractMgr shows newest first (by database key) keep that order for new records.
    - The id of a contract or a tender is its file name and is not written inside the file. The others are written as `id`.
    - Journal entries and changes of state have ids that are unique among all the contracts, and among all the tenders; pictures have ids unique in `images/`.
 3. **Relations are stored on one side only**, and the other side is derived when the folder is read (`app/js/model.js`):
@@ -60,8 +60,9 @@ Hidden files (`.DS_Store`) and files outside `contracts/`, `tenders/` and `image
 5. **Canonical layout.** The writer always produces the same text for the same content, so that a file changes only where its content changed and synchronisation and `git diff` show exactly that:
    - `schema = 1`, then the fields in the order of the tables below, then the tables (`[phases]`, `[counters]`, `[roles]`), then the lists of tables (`[[charges]]`, `[[journal]]`, `[[events]]`) with a blank line between blocks;
    - empty fields are left out: empty text, no day, no amount, `false`, an empty list, and a choice equal to its default (`forecast_dist = "manual"`, `kind = "note"`);
-   - lists of ids are sorted and without repeats; lists of tables are sorted (journal entries by day, changes of state by moment, charges by period, the others by id). Ids sort numbers by value first, then the others by their characters;
-   - a text with a line break is written between `"""` lines; the line break before the closing `"""` is not part of the text. Line feeds and tabs are written as they are; quotes are written as they are except three in a row; backslashes and other control characters are escaped;
+   - lists of ids are sorted and without repeats; lists of tables are sorted (journal entries by day, changes of state by moment, charges by the text of their key, ignoring case, the others by id). Ids sort numbers by value first, then the others by their characters;
+   - a text with a line break is written between `"""` lines, and its last line ends with a backslash (`\`) so that the line break before the closing `"""` is not part of the text. The text is exactly what TOML says it is: nothing is trimmed, so a text that ends with a line break, a carriage return or spaces keeps them. Line feeds and tabs are written as they are; quotes are written as they are except three in a row; backslashes, carriage returns and other control characters are escaped;
+   - a required field is always written, even when it is empty, so that the record is never lost on the next read (an empty required text is a warning, not a missing field);
    - the file ends with one line break and uses line feeds only.
 6. **Text survives exactly.** Any text is read back exactly as it was written: quotes, backslashes, line breaks (including Windows `\r\n`), `#`, `"""`, accents in composed or decomposed Unicode, emoji and control characters. The one exception is half of a surrogate pair, which UTF-8 can't hold and becomes U+FFFD. Names are compared in composed Unicode (SCP-0012) but stored as written; the services store new names composed.
 7. **Hand edits.** A file can be edited by hand. Keys and tables may be in any order and comments may be added, but comments do not survive the next save by the application, and the file is rewritten in the canonical layout.
@@ -72,8 +73,8 @@ Everything read from the folder is untrusted. The reader never fails on a bad fi
 
 | Level | When | What happens |
 |---|---|---|
-| error | the file is not valid TOML; has a date that is not a day of the calendar (2026-02-30); has another schema; its name is not an id; is larger than 5 MB; a required field is missing; a value has the wrong type or format; there is a key that is not a field; two entries of a list have the same id | what was not understood is left out (the field, the entry, or the whole file). The file is **blocked**: the application does not write it until it is fixed, because writing it would lose what was left out |
-| warning | a rule is broken (too long, blank, negative, end before start, a name used twice, a scope with sub-scopes where a leaf is needed, a note with an owner); a reference names something that does not exist; a cycle of parents | the value is kept as written and saved again as it is. A reference that names nothing is left out of the derived relations; it is found again when the missing file arrives, for instance through synchronisation |
+| error | the file is not valid TOML; has a date that is not a day of the calendar (2026-02-30); has another schema; its name is not an id; is larger than 5 MB (counted in bytes, before the file is read); a required field is missing; a value has the wrong type or format; there is a key that is not a field (including names such as `constructor` or `__proto__`); two entries of a list have the same id | what was not understood is left out (the field, the entry, or the whole file). The file is **blocked**: the application does not write it until it is fixed, because writing it would lose what was left out |
+| warning | a rule is broken (too long, blank, negative, end before start, a name used twice, a scope with sub-scopes where a leaf is needed, a note with an owner, notes that point at an address of the ContractMgr server); a reference names something that does not exist; a cycle of parents; a scope more than 32 levels deep, which is shown at the top level | the value is kept as written and saved again as it is. A reference that names nothing is left out of the derived relations; it is found again when the missing file arrives, for instance through synchronisation |
 
 The impossible date is checked by the application because the TOML library turns 2026-02-30 into 2026-03-02 without a word.
 
@@ -84,6 +85,7 @@ The journal author and the todo owner may name a person who was deleted: they re
 ```toml
 schema = 1
 organisation = "Ministério Exemplo"
+time_zone = "Europe/Lisbon"
 
 [counters]
 2025 = 4
@@ -97,6 +99,7 @@ organisation = "Ministério Exemplo"
 | Field | Type | Rules |
 |---|---|---|
 | `organisation` | text | at most 200; the tenant's name in ContractMgr |
+| `time_zone` | text | at most 64; the IANA time zone in which moments are shown and "today" is decided (STO-0016), as `TIME_ZONE` in ContractMgr's settings. Missing means `Europe/Lisbon`; a name the browser does not know is a warning, and `Europe/Lisbon` is used |
 | `[counters]` | year (4 digits) = whole number | the last sequence number given in each year to a generated contract number `ctr-YYYY-xxx` (CTR-0010); it only grows, so a number is never given twice. A warning when a contract has a generated number above its year's counter |
 | `[roles]` | person id = `admin`, `editor` or `viewer` | the role of each person chosen in "Who am I?" (STO-0007). It decides which controls are shown; it is not access control |
 
@@ -116,7 +119,7 @@ created_at = 2025-11-02T10:00:00Z
 |---|---|---|
 | `id` | id | required |
 | `name` | text | required; at most 200; not blank; unique among the scopes of the same parent (the top level counts as one parent), compared in composed Unicode ignoring case |
-| `parent` | id of a scope | none for a top-level scope. A parent that does not exist, or a cycle of parents, is reported and the scope is shown at the top level |
+| `parent` | id of a scope | none for a top-level scope. A parent that does not exist, or a cycle of parents, is reported and the scope is shown at the top level. The tree has at most 32 levels: a scope deeper than that is reported and shown at the top level, with its sub-scopes under it |
 | `started`, `ended` | day | between 1990 and 2100; `ended` not before `started` (SCP-0013) |
 | `created_at` | moment | |
 
@@ -278,7 +281,7 @@ The state of a contract is not stored: it is archived when `archived`, planned w
 | `done_at` | moment | when a todo was first completed (JTD-0004) |
 | `created_at` | moment | |
 | `description` | text | at most 300; not blank |
-| `body` | text | the formatted notes, as HTML that the sanitiser cleans again every time it is shown (JRN-0002). Pictures are `<img src="images/<id>.<ext>">` |
+| `body` | text | the formatted notes, as HTML that the sanitiser cleans again every time it is shown (JRN-0002). Pictures are `<img src="images/<id>.<ext>">` and links to records are `#/...` addresses or `[[tender:12]]` links; an `href` or `src` that still starts with `/t/`, an address of the ContractMgr server, opens nothing here and is a warning (the migration rewrites them) |
 
 | Field of `[[events]]` | Type | Rules |
 |---|---|---|

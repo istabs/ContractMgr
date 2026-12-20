@@ -1,5 +1,6 @@
 schema = 1
 organisation = "Ministério Exemplo"
+time_zone = "Europe/Lisbon"
 
 [counters]
 2025 = 4

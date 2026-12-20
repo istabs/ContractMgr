@@ -18,8 +18,11 @@
   var PERIOD = /^(\d{4})(?:-(?:Q([1-4])|M(0?[1-9]|1[0-2])))?(-e)?$/i; // CTR-0012, as contracts/execution.py KEY
   var SCOPE_YEARS = [1990, 2100]; // SCP-0013
   var CONTRACT_STATES = ['active', 'planned', 'archived'];
+  var MAX_DEPTH = 32; // levels of scopes; real trees have a handful
+  // a link or a picture of a note that still points at the ContractMgr server (/t/<slug>/...): nothing answers it here
+  var SERVER_ADDRESS = /\b(?:href|src)\s*=\s*["']?\/t\//i;
 
-  function emptySettings() { return { organisation: '', counters: {}, roles: {} }; }
+  function emptySettings() { return { organisation: '', time_zone: '', counters: Object.create(null), roles: Object.create(null) }; }
 
   function multi() {
     var map = new Map();
@@ -44,7 +47,7 @@
       var d = file.data;
       if (!d) return;
       switch (file.kind) {
-        case 'settings': m.settings = { organisation: d.organisation, counters: d.counters, roles: d.roles }; break;
+        case 'settings': m.settings = { organisation: d.organisation, time_zone: d.time_zone, counters: d.counters, roles: d.roles }; break;
         case 'scopes': m.scopes = d.scopes; break;
         case 'history': m.moves = d.moves; break;
         case 'suppliers': m.suppliers = d.suppliers; break;
@@ -63,6 +66,7 @@
     m.scope = index(m.scopes); m.supplier = index(m.suppliers); m.title = index(m.titles); m.person = index(m.people);
     m.type = index(m.types); m.contract = index(m.contracts); m.tender = index(m.tenders); m.image = index(m.images);
 
+    m.timeZone = timeZone(m.settings, warn);
     deriveTree(m, warn);
     deriveRefs(m, warn, fileOf);
     checkLookups(m, warn);
@@ -74,46 +78,72 @@
   /* --------------------------------- the scope tree --------------------------------- */
 
   // For each scope: its ancestors from the top, the ids path "/3/17/42/" (as the original's `path`), the names path
-  // "/DGA/Apps/Adobe" (SCP-0001), depth and children. Only `parent` is stored. A parent that does not exist, or a
-  // cycle of parents, is reported and its scopes are shown at the top level.
+  // "/DGA/Apps/Adobe" (SCP-0001), depth and children. Only `parent` is stored. A parent that does not exist, a cycle of
+  // parents, or a scope more than MAX_DEPTH levels deep is reported and the scope is shown at the top level.
+  // Linear: every scope is walked once (a hostile file of chained scopes must not hang the page; security review).
   // @relation(SCP-0001, scope=function)
+  // @relation(STO-0014, scope=function)
   function deriveTree(m, warn) {
-    var inCycle = new Set();
+    var tree = new Map(), inCycle = new Set(), tooDeep = [];
     m.scopes.forEach(function (s) {
-      var seen = [], cur = s;
-      while (cur && cur.parent && !inCycle.has(cur.id)) {
-        var at = seen.indexOf(cur.id);
-        if (at >= 0) { seen.slice(at).forEach(function (id) { inCycle.add(id); }); break; }
-        seen.push(cur.id);
-        cur = m.scope.get(cur.parent);
+      if (tree.has(s.id)) return;
+      // walk up to a scope already placed, the top, a missing parent or a cycle
+      var chain = [], onChain = new Set(), cur = s, above = null;
+      for (;;) {
+        chain.push(cur);
+        onChain.add(cur.id);
+        var parent = cur.parent ? m.scope.get(cur.parent) : null;
+        if (!parent) break;
+        if (tree.has(parent.id)) { above = parent.id; break; }
+        if (onChain.has(parent.id)) {
+          for (var i = chain.indexOf(parent); i < chain.length; i++) inCycle.add(chain[i].id);
+          break;
+        }
+        cur = parent;
+      }
+      // place them from the top down
+      for (var k = chain.length - 1; k >= 0; k--) {
+        var x = chain[k], parentId = inCycle.has(x.id) ? null : k === chain.length - 1 ? above : chain[k + 1].id;
+        var up = parentId ? tree.get(parentId) : null;
+        if (up && up.depth + 1 >= MAX_DEPTH) { tooDeep.push(x.id); up = null; parentId = null; }
+        tree.set(x.id, {
+          ancestors: up ? up.ancestors.concat([parentId]) : [], depth: up ? up.depth + 1 : 0, children: [], inCycle: inCycle.has(x.id),
+          path: (up ? up.path : '/') + x.id + '/', namePath: (up ? up.namePath : '') + '/' + x.name
+        });
       }
     });
-    var tree = new Map();
-    function node(s) {
-      if (tree.has(s.id)) return tree.get(s.id);
-      var parent = s.parent && !inCycle.has(s.id) ? m.scope.get(s.parent) : null;
-      var ancestors = parent ? node(parent).ancestors.concat([parent.id]) : [];
-      var ids = ancestors.concat([s.id]);
-      var n = {
-        ancestors: ancestors, depth: ancestors.length, children: [], inCycle: inCycle.has(s.id),
-        path: '/' + ids.join('/') + '/',
-        namePath: '/' + ids.map(function (id) { return m.scope.get(id).name; }).join('/')
-      };
-      tree.set(s.id, n);
-      return n;
-    }
     m.scopes.forEach(function (s) {
-      node(s);
       if (s.parent && !m.scope.has(s.parent)) warn('scopes.toml', 'scopes[id ' + s.id + '].parent', 'names scope ' + s.parent + ', which does not exist');
-    });
-    m.scopes.forEach(function (s) {
       var n = tree.get(s.id);
       if (n.ancestors.length) tree.get(n.ancestors[n.ancestors.length - 1]).children.push(s.id);
     });
     tree.forEach(function (n) { n.children.sort(U.compareIds); n.isLeaf = n.children.length === 0; });
     if (inCycle.size) warn('scopes.toml', 'parent', 'scopes ' + Array.from(inCycle).sort(U.compareIds).join(', ') +
       ' are each other\'s parents; they are shown at the top level');
+    if (tooDeep.length) warn('scopes.toml', 'parent', tooDeep.length + ' scopes are more than ' + MAX_DEPTH + ' levels deep (' +
+      tooDeep.sort(U.compareIds).slice(0, 3).join(', ') + (tooDeep.length > 3 ? ', ...' : '') + '); they are shown at the top level');
     m.tree = tree;
+  }
+
+  // The zone of "today" and of the day of a moment (the original computes them in Europe/Lisbon): the browser's own
+  // zone could give two people different days (Gate A).
+  // @relation(STO-0016, scope=function)
+  function timeZone(settings, warn) {
+    var zone = settings.time_zone;
+    if (!zone) return IO.DEFAULT_TIME_ZONE;
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: zone });
+      return zone;
+    } catch (e) {
+      warn('settings.toml', 'time_zone', 'is not a time zone (such as Europe/Lisbon); ' + IO.DEFAULT_TIME_ZONE + ' is used');
+      return IO.DEFAULT_TIME_ZONE;
+    }
+  }
+
+  // Links and pictures of notes are addresses of this application (#/contracts/12, images/12.png); one that still
+  // points at the ContractMgr server is reported, to be converted (Gate A).
+  function checkBody(e, file, warn) {
+    if (SERVER_ADDRESS.test(e.body)) warn(file, 'journal[id ' + e.id + '].body', 'points at an address of the ContractMgr server (/t/...); it opens nothing here');
   }
 
   /* --------------------------------- reverse relations --------------------------------- */
@@ -271,6 +301,7 @@
       });
       c.journal.forEach(function (e) {
         checkEntry(e, file, warn);
+        checkBody(e, file, warn);
         if (!U.collapse(e.description)) warn(file, 'journal[id ' + e.id + '].description', 'is blank');
       });
       checkEvents(c.events, file, CONTRACT_STATES, warn);
@@ -309,7 +340,7 @@
     m.tenders.forEach(function (t) {
       var file = fileOf('tender', t);
       if (t.scope && m.tree.has(t.scope) && !m.tree.get(t.scope).isLeaf) warn(file, 'scope', 'is a scope with sub-scopes');
-      t.journal.forEach(function (e) { checkEntry(e, file, warn); });
+      t.journal.forEach(function (e) { checkEntry(e, file, warn); checkBody(e, file, warn); });
       checkEvents(t.events, file, IO.STATES, warn); // archiving writes no states (TND-0019)
     });
     uniqueIds(m.tenders, 'events', 'tender', fileOf, warn);
@@ -317,6 +348,6 @@
 
   return {
     build: build, contractState: contractState, isGenerated: isGenerated, emptySettings: emptySettings,
-    GENERATED_NUMBER: GENERATED_NUMBER, PERIOD: PERIOD
+    GENERATED_NUMBER: GENERATED_NUMBER, PERIOD: PERIOD, MAX_DEPTH: MAX_DEPTH
   };
 });

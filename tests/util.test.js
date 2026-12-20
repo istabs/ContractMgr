@@ -15,7 +15,7 @@ test('a new id starts with a letter, so it never equals a migrated key', () => {
   for (const random of [zero, max, undefined]) {
     const id = U.newId(random);
     assert.equal(U.isId(id), true);
-    assert.equal(id.length, 8);
+    assert.equal(id.length, 15, 'n, 9 digits of time, 5 random');
     assert.match(id, /^[a-z]/);
   }
   assert.notEqual(U.newId(), U.newId());
@@ -65,4 +65,18 @@ test('names compare in composed Unicode, blanks collapsed, case ignored', () => 
   assert.notEqual(U.nameKey('Ação'), U.nameKey('Acao'));
   assert.equal(U.charLength('😀é'), 2);
   assert.equal(U.charLength('e\u0301'), 2, 'counted as the database counts: code points');
+});
+
+test('new ids sort in the order they were made, after every migrated key (Gate A 3)', () => {
+  const random = (n) => new Uint8Array(n).fill(7);
+  const times = [Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 1) + 1, Date.UTC(2026, 0, 2), Date.UTC(2041, 5, 1), Date.UTC(2099, 11, 31)];
+  const ids = times.map((t) => U.newId(random, t));
+  for (const id of ids) assert.equal(U.isId(id), true, id);
+  assert.equal(new Set(ids).size, ids.length, 'the same random part, different times: different ids');
+  assert.deepEqual(ids.slice().reverse().sort(U.compareIds), ids);
+  assert.deepEqual(['k', ids[0], '999999999'].sort(U.compareIds)[0], '999999999');
+  assert.equal(U.compareIds('999999999', ids[0]), -1);
+  // made in the same millisecond: still different, in no particular order
+  assert.notEqual(U.newId(undefined, times[0]), U.newId(undefined, times[0]));
+  assert.equal(U.newId().length, U.newId(random, times[4]).length, 'always the same length, so the text order is the time order');
 });

@@ -19,7 +19,26 @@
 })(typeof self !== 'undefined' ? self : globalThis, function (T, U) {
   'use strict';
 
-  var MAX_FILE = 5 * 1024 * 1024; // characters; a contract with 100 notes of 100 000 characters would be 10 MB
+  var MAX_FILE = 5 * 1024 * 1024; // UTF-8 bytes, as the file has on disk
+
+  // @relation(STO-0014, scope=function)
+  // The size of the text in UTF-8 without encoding it; stops counting past the limit.
+  function overLimit(text) {
+    if (text.length > MAX_FILE) return true;
+    if (text.length * 3 <= MAX_FILE) return false;
+    var bytes = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if (c < 0x80) bytes += 1;
+      else if (c < 0x800) bytes += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) {
+        var d = text.charCodeAt(i + 1);
+        if (d >= 0xdc00 && d <= 0xdfff) { bytes += 4; i++; } else bytes += 3;
+      } else bytes += 3; // a lone surrogate becomes U+FFFD, 3 bytes
+      if (bytes > MAX_FILE) return true;
+    }
+    return false;
+  }
   var SCHEMA = 1;
 
   var STATES = ['lead', 'go', 'start', 'modelacao', 'ismn', 'preparacao', 'tramitacao', 'contrato', 'tdc', 'base', 'sucesso',
@@ -38,6 +57,7 @@
     return field;
   }
   var str = function (name, opts) { return f(name, 'str', opts); };
+  var DEFAULT_TIME_ZONE = 'Europe/Lisbon'; // the original's TIME_ZONE
   var id = f('id', 'id', { required: true });
   var created = f('created_at', 'datetime');
 
@@ -52,7 +72,7 @@
   var SCHEMAS = {
     settings: {
       path: 'settings.toml',
-      top: [str('organisation', { max: 200 })],
+      top: [str('organisation', { max: 200 }), str('time_zone', { max: 64 })],
       maps: [
         { name: 'counters', keys: /^\d{4}$/, value: f('last', 'int', { lo: 0, hi: 2147483647 }) },
         { name: 'roles', keys: U.ID, value: f('role', 'enum', { values: ROLES }) }
@@ -150,13 +170,11 @@
     enum: 'one of', inline: 'a table', imap: 'a table of phases and days', rows: 'a list of tables'
   };
 
-  // The value of `field` read from `v`, or FAIL. `top` says the string may end with the line break of a multi-line
-  // string, which is not part of the value (only strings outside inline tables are written multi-line).
-  function readValue(field, v, top) {
+  // The value of `field` read from `v`, or FAIL. A string is exactly what TOML says it is: nothing is trimmed.
+  function readValue(field, v) {
     switch (field.type) {
       case 'str':
-        if (typeof v !== 'string') return FAIL;
-        return top ? v.replace(/\r?\n$/, '') : v;
+        return typeof v === 'string' ? v : FAIL;
       case 'date':
         if (v instanceof Date && typeof v.isDate === 'function') {
           if (!v.isDate()) return FAIL;
@@ -178,7 +196,7 @@
         return U.isId(v) ? v : FAIL;
       case 'ids':
         if (!Array.isArray(v) || !v.every(U.isId)) return FAIL;
-        return v.filter(function (x, i) { return v.indexOf(x) === i; });
+        return Array.from(new Set(v));
       case 'enum':
         return field.values.indexOf(v) >= 0 ? v : FAIL;
       case 'inline':
@@ -190,7 +208,7 @@
         var out = {};
         for (var k in v) {
           if (field.keys.indexOf(k) < 0) return FAIL;
-          var x = readValue(field.value, v[k], false);
+          var x = readValue(field.value, v[k]);
           if (x === FAIL) return FAIL;
           out[k] = x;
         }
@@ -227,9 +245,10 @@
   // field is missing or not understood. `report(level, where, message)` receives the problems; when it is null (inside
   // an inline table) any problem makes the whole value fail.
   function readFields(raw, fields, report, where) {
-    var out = {}, ok = true, known = {};
+    // a Set, not an object: a key named "constructor" or "toString" must not look known (security review of M1)
+    var out = {}, ok = true, known = new Set();
     fields.forEach(function (field) {
-      known[field.name] = true;
+      known.add(field.name);
       var v = raw[field.name], here = (where ? where + '.' : '') + field.name;
       if (v === undefined) {
         out[field.name] = emptyOf(field);
@@ -239,7 +258,7 @@
         }
         return;
       }
-      var value = readValue(field, v, !!report);
+      var value = readValue(field, v);
       if (value === FAIL) {
         out[field.name] = emptyOf(field);
         // inside an inline table any failure fails the table; elsewhere an optional field is dropped (and the file
@@ -252,7 +271,7 @@
       if (report) checkRules(field, value, here, report);
     });
     Object.keys(raw).forEach(function (k) {
-      if (known[k]) return;
+      if (known.has(k)) return;
       ok = ok && !!report;
       if (report) report('error', (where ? where + '.' : '') + k, 'is not a field of this file');
     });
@@ -280,17 +299,18 @@
   }
 
   function readDoc(raw, schema, report) {
-    var data = {}, top = schema.top || [], reserved = { schema: true };
-    (schema.maps || []).forEach(function (m) { reserved[m.name] = true; });
-    (schema.arrays || []).forEach(function (a) { reserved[a.name] = true; });
-    var head = {};
-    Object.keys(raw).forEach(function (k) { if (!reserved[k]) head[k] = raw[k]; });
+    var data = {}, top = schema.top || [], reserved = new Set(['schema']);
+    (schema.maps || []).forEach(function (m) { reserved.add(m.name); });
+    (schema.arrays || []).forEach(function (a) { reserved.add(a.name); });
+    var head = Object.create(null);
+    Object.keys(raw).forEach(function (k) { if (!reserved.has(k)) head[k] = raw[k]; });
     var fields = readFields(head, top, report, '');
     if (!fields) return null; // a required field of the record is missing
     for (var k in fields) data[k] = fields[k];
 
     (schema.maps || []).forEach(function (m) {
-      var out = {};
+      // free keys (a year, a person's id) go in an object without a prototype, so that roles["constructor"] is nobody's
+      var out = Array.isArray(m.keys) ? {} : Object.create(null);
       if (m.fill) m.keys.forEach(function (k) { out[k] = emptyOf(m.value); });
       data[m.name] = out;
       var table = raw[m.name];
@@ -308,7 +328,7 @@
           if (!Array.isArray(m.keys)) report('error', m.name + '.' + k, 'is not a valid key');
           return;
         }
-        var v = readValue(m.value, table[k], false);
+        var v = readValue(m.value, table[k]);
         if (v === FAIL) report('error', m.name + '.' + k, 'is ' + show(table[k]) + ', not ' + EXPECT[m.value.type] +
           (m.value.type === 'enum' ? ' ' + m.value.values.join(', ') : ''));
         else out[k] = v;
@@ -320,15 +340,15 @@
       data[a.name] = out;
       if (list === undefined) return;
       if (!Array.isArray(list)) { report('error', a.name, 'is not a list of tables ([[' + a.name + ']])'); return; }
-      var hasId = a.fields[0].name === 'id', seen = {};
+      var hasId = a.fields[0].name === 'id', seen = new Set();
       list.forEach(function (item, i) {
         var name = a.name + '[' + (hasId && isTable(item) && typeof item.id === 'string' ? 'id ' + item.id : '#' + (i + 1)) + ']';
         if (!isTable(item)) { report('error', name, 'is not a table'); return; }
         var value = readFields(item, a.fields, report, name);
         if (!value) return; // reported: missing or unreadable required field
         if (hasId) {
-          if (seen[value.id]) { report('error', name, 'has the same id as another ' + a.name.replace(/s$/, '') + ' of this file'); return; }
-          seen[value.id] = true;
+          if (seen.has(value.id)) { report('error', name, 'has the same id as another ' + a.name.replace(/s$/, '') + ' of this file'); return; }
+          seen.add(value.id);
         }
         out.push(value);
       });
@@ -423,7 +443,7 @@
       result.blocked = true;
       return result;
     }
-    if (typeof text !== 'string' || text.length > MAX_FILE) {
+    if (typeof text !== 'string' || overLimit(text)) {
       report('error', '', 'is larger than ' + MAX_FILE / 1024 / 1024 + ' MB');
       result.blocked = true;
       return result;
@@ -460,10 +480,12 @@
   // @relation(STO-0015, scope=function)
   function wellFormed(s) { return String(s).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD'); }
   function q(s) { return '"' + wellFormed(s).replace(/[\\"\u0000-\u001f\u007f]/g, esc) + '"'; }
-  // A text with line breaks: written over several lines; tabs and line feeds literal, the rest escaped. The line break
-  // added before the closing quotes is not part of the value (the reader removes it).
+  // A text with line breaks: written over several lines; tabs and line feeds literal, the rest escaped. It ends with a
+  // TOML line-ending backslash, which removes the line break before the closing quotes: any TOML reader then gets
+  // exactly the text, whatever it ends with (a quote, a backslash, a carriage return, a line break).
+  // @relation(STO-0015, scope=function)
   function mq(s) {
-    return '"""\n' + wellFormed(s).replace(/[\\\u0000-\u0008\u000b-\u001f\u007f]/g, esc).replace(/"""/g, '""\\"') + '\n"""';
+    return '"""\n' + wellFormed(s).replace(/[\\\u0000-\u0008\u000b-\u001f\u007f]/g, esc).replace(/"""/g, '""\\"') + '\\\n"""';
   }
   function key(k) { return /^[A-Za-z0-9_-]+$/.test(k) ? k : q(k); }
 
@@ -477,10 +499,11 @@
   }
 
   function sortedIds(list) {
-    return list.filter(function (x, i) { return list.indexOf(x) === i; }).sort(U.compareIds);
+    return Array.from(new Set(list)).sort(U.compareIds);
   }
 
-  function writeValue(field, v, top) {
+  function writeValue(field, v, top, where) {
+    if (v === null || v === undefined) throw new Error(where + ' is required'); // reached only for a required field
     switch (field.type) {
       case 'str': return top && String(v).indexOf('\n') >= 0 ? mq(v) : q(v);
       case 'date': case 'datetime': return v;
@@ -489,22 +512,24 @@
       case 'bool': return v ? 'true' : 'false';
       case 'id': case 'enum': return q(v);
       case 'ids': return '[' + sortedIds(v).map(q).join(', ') + ']';
-      case 'inline': return inline(field.fields, v);
+      case 'inline': return inline(field.fields, v, where);
       case 'imap':
         return '{ ' + field.keys.filter(function (k) { return v[k] !== undefined && v[k] !== null; })
-          .map(function (k) { return k + ' = ' + writeValue(field.value, v[k], false); }).join(', ') + ' }';
+          .map(function (k) { return k + ' = ' + writeValue(field.value, v[k], false, where + '.' + k); }).join(', ') + ' }';
       case 'rows':
-        return '[\n' + v.map(function (row) { return '  ' + inline(field.fields, row) + ',\n'; }).join('') + ']';
+        return '[\n' + v.map(function (row, i) { return '  ' + inline(field.fields, row, where + '[' + (i + 1) + ']') + ',\n'; }).join('') + ']';
     }
     throw new Error('Unknown type ' + field.type);
   }
-  function inline(fields, v) {
-    return '{ ' + fields.filter(function (s) { return !isEmpty(s, v[s.name]); })
-      .map(function (s) { return s.name + ' = ' + writeValue(s, v[s.name], false); }).join(', ') + ' }';
+  // A required field is always written, even as "", so that a record with a blank name (kept with a warning) is read
+  // again as it was instead of being dropped for a missing field (Gate A).
+  function inline(fields, v, where) {
+    return '{ ' + fields.filter(function (s) { return s.required || !isEmpty(s, v[s.name]); })
+      .map(function (s) { return s.name + ' = ' + writeValue(s, v[s.name], false, where + '.' + s.name); }).join(', ') + ' }';
   }
-  function lines(fields, obj) {
-    return fields.filter(function (field) { return !isEmpty(field, obj[field.name]); })
-      .map(function (field) { return field.name + ' = ' + writeValue(field, obj[field.name], true); });
+  function lines(fields, obj, where) {
+    return fields.filter(function (field) { return field.required || !isEmpty(field, obj[field.name]); })
+      .map(function (field) { return field.name + ' = ' + writeValue(field, obj[field.name], true, (where ? where + '.' : '') + field.name); });
   }
 
   // The canonical text of a file of `kind` holding `data` (as parseFile returns it).
@@ -512,17 +537,20 @@
   function serialize(kind, data) {
     var schema = SCHEMAS[kind];
     if (!schema) throw new Error('Unknown kind of file: ' + kind);
-    var blocks = [['schema = ' + SCHEMA].concat(lines(schema.top || [], data)).join('\n')];
+    var blocks = [['schema = ' + SCHEMA].concat(lines(schema.top || [], data, '')).join('\n')];
     (schema.maps || []).forEach(function (m) {
       var map = data[m.name] || {};
       var keys = Array.isArray(m.keys) ? m.keys.filter(function (k) { return k in map; }) : Object.keys(map).sort(U.compareIds);
       var body = keys.filter(function (k) { return !isEmpty(m.value, map[k]); })
-        .map(function (k) { return key(k) + ' = ' + writeValue(m.value, map[k], false); });
+        .map(function (k) { return key(k) + ' = ' + writeValue(m.value, map[k], false, m.name + '.' + k); });
       if (body.length) blocks.push(['[' + m.name + ']'].concat(body).join('\n'));
     });
     (schema.arrays || []).forEach(function (a) {
       var list = (data[a.name] || []).slice().sort(a.sort || (a.fields[0].name === 'id' ? byIdField : function () { return 0; }));
-      list.forEach(function (item) { blocks.push(['[[' + a.name + ']]'].concat(lines(a.fields, item)).join('\n')); });
+      list.forEach(function (item, i) {
+        var where = a.name + '[' + (item.id ? 'id ' + item.id : '#' + (i + 1)) + ']';
+        blocks.push(['[[' + a.name + ']]'].concat(lines(a.fields, item, where)).join('\n'));
+      });
     });
     return blocks.join('\n\n') + '\n';
   }
@@ -537,7 +565,7 @@
   }
 
   return {
-    SCHEMAS: SCHEMAS, STATES: STATES, PHASES: PHASES, ROLES: ROLES, FORECAST_DISTS: FORECAST_DISTS, MAX_FILE: MAX_FILE,
+    SCHEMAS: SCHEMAS, DEFAULT_TIME_ZONE: DEFAULT_TIME_ZONE, STATES: STATES, PHASES: PHASES, ROLES: ROLES, FORECAST_DISTS: FORECAST_DISTS, MAX_FILE: MAX_FILE,
     IMAGE_EXTS: IMAGE_EXTS, impossibleDate: impossibleDate, parseFile: parseFile, imageFile: imageFile, roleOf: roleOf, serialize: serialize, pathOf: pathOf,
     kindOf: kindOf, emptyOf: emptyOf
   };
