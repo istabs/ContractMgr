@@ -7,7 +7,8 @@
  *   write(path, text) -> lastModified                  (creates the folders needed)
  *   remove(path)      -> removes one file (ignored when it does not exist)
  * Paths are relative to the data folder, with "/" (e.g. "contracts/ctr-12.toml"); "." and ".." are refused.
- * The read-only and demo adapters come with M4a and M5.
+ * FileListStorage reads a folder chosen with <input type="file" webkitdirectory> in browsers that cannot write one
+ * (STO-0004): read only, and what was chosen then. The demonstration adapter comes with M5.
  */
 // @relation(STO-0001, scope=file)
 (function (root, factory) {
@@ -111,6 +112,39 @@
   };
   MemoryStorage.prototype.remove = async function (path) { delete this.files[filePath(path).join('/')]; };
 
+  /* ---------- read only: the files of a folder chosen with <input type="file" webkitdirectory> ---------- */
+
+  // @relation(STO-0004, scope=function)
+  function readOnlyError() {
+    var e = new Error('The folder is open for reading only.');
+    e.code = 'read-only';
+    return e;
+  }
+  // `files`: File objects whose webkitRelativePath starts with the name of the chosen folder ("data/contracts/1.toml").
+  // A path the storage would refuse ("." or "..") or one outside a folder is left out.
+  function FileListStorage(files, name) {
+    this.readOnly = true;
+    this.files = Object.create(null);
+    var self = this, folder = null;
+    Array.prototype.forEach.call(files || [], function (f) {
+      var parts = String(f.webkitRelativePath || '').split('/');
+      if (parts.length < 2 || parts.some(function (x) { return !x || x === '.' || x === '..'; })) return;
+      if (folder === null) folder = parts[0];
+      if (parts[0] !== folder) return;
+      self.files[parts.slice(1).join('/')] = f;
+    });
+    this.name = name || folder || 'folder';
+  }
+  FileListStorage.prototype.list = MemoryStorage.prototype.list;
+  FileListStorage.prototype.read = async function (path, max) {
+    var f = this.files[filePath(path).join('/')];
+    if (!f) return null;
+    if (max !== undefined && f.size > max) return { text: null, size: f.size, lastModified: f.lastModified };
+    return { text: await f.text(), size: f.size, lastModified: f.lastModified };
+  };
+  FileListStorage.prototype.write = async function () { throw readOnlyError(); };
+  FileListStorage.prototype.remove = async function () { throw readOnlyError(); };
+
   /* ---------- browser only: the folder chooser ---------- */
 
   var canPick = typeof root.showDirectoryPicker === 'function';
@@ -121,5 +155,5 @@
     return new FolderStorage(handle);
   }
 
-  return { FolderStorage: FolderStorage, MemoryStorage: MemoryStorage, canPick: canPick, pickFolder: pickFolder };
+  return { FolderStorage: FolderStorage, MemoryStorage: MemoryStorage, FileListStorage: FileListStorage, canPick: canPick, pickFolder: pickFolder };
 });

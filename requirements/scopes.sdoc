@@ -13,14 +13,15 @@ show the internal identifiers of those scopes.
 
 [REQUIREMENT]
 UID: SCP-0002
-TITLE: Only tenant administrators manage scopes
+TITLE: Only administrators manage scopes
 STATEMENT: >>>
-The system shall allow only members whose role in a tenant is administrator to
-create, rename, move and delete scopes of that tenant. Members with the editor
-or viewer role of the tenant shall be able to view its scope tree, shall not be
-offered the controls that manage scopes, and shall be refused if they attempt
-such an action. The role is that of the member in the tenant of the request: an
-administrator of one tenant has no rights over the scopes of another.
+The system shall allow only an administrator, the person chosen in "Who am I?"
+whose role in the data folder is administrator (STO-0007), to create, rename,
+move, undo a move, set the dates of and delete scopes. Editors and viewers shall
+be able to view the scope tree, shall not be offered the controls that manage
+scopes, and the action shall be refused and write nothing if they attempt it.
+(Restated in ContractMgr2: the original's tenant is the data folder, and its
+member is the person chosen in "Who am I?".)
 <<<
 
 [REQUIREMENT]
@@ -126,15 +127,18 @@ expanded afterwards so that the result is visible.
 UID: SCP-0010
 TITLE: Undo moves of scopes
 STATEMENT: >>>
-The scope tree shall offer a tenant administrator an Undo button that reverts
+The scope tree shall offer an administrator an Undo button that reverts
 that administrator's most recent move of scopes, whether made by dragging, with
 a selection or with the Move form, by putting every scope back under its
 previous parent, and, when used again, the earlier moves in reverse order. The
 button shall say what it would undo and shall be disabled when nothing can be
 undone. An undo shall change nothing and be refused with a message when a scope
 it concerns has since been deleted or moved elsewhere, when its previous parent
-no longer exists, or when its name is now taken there; the history of an
-administrator in a tenant shall be bounded to their latest 50 moves.
+no longer exists or is now inside it, or when its name is now taken there; except
+for a name taken, such a move shall be removed from the history. The history of an administrator shall be bounded to
+their latest 50 moves. (Restated in ContractMgr2: the history is kept in the
+data folder, in scopes-history.toml, for each person of "Who am I?"; a move
+made while nobody is chosen there is not recorded and cannot be undone.)
 <<<
 
 [REQUIREMENT]

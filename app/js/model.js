@@ -8,10 +8,11 @@
 // @relation(STO-0014, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
-  var api = factory(node ? require('./util.js') : root.CM.util, node ? require('./toml-io.js') : root.CM.tomlIo);
+  var api = factory(node ? require('./util.js') : root.CM.util, node ? require('./toml-io.js') : root.CM.tomlIo,
+    node ? require('./domain/names.js') : root.CM.names);
   if (node) module.exports = api;
   else (root.CM = root.CM || {}).model = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, IO) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, N) {
   'use strict';
 
   var GENERATED_NUMBER = /^ctr-(\d{4})-(\d+)$/i; // CTR-0010
@@ -36,7 +37,8 @@
   function build(files) {
     var m = {
       settings: emptySettings(), scopes: [], moves: [], suppliers: [], titles: [], people: [], types: [], highlights: [],
-      contracts: [], tenders: [], images: [], problems: [], blocked: new Set()
+      contracts: [], tenders: [], images: [], problems: [], blocked: new Set(),
+      unread: new Set() // files left out whole: what they refer to is not known
     };
     var where = {}; // id of a record -> its file, for the messages
 
@@ -45,7 +47,7 @@
       if (file.blocked) m.blocked.add(file.path);
       if (file.kind === 'image') { m.images.push({ id: file.id, ext: file.ext, path: file.path }); return; }
       var d = file.data;
-      if (!d) return;
+      if (!d) { m.unread.add(file.path); return; }
       switch (file.kind) {
         case 'settings': m.settings = { organisation: d.organisation, time_zone: d.time_zone, counters: d.counters, roles: d.roles }; break;
         case 'scopes': m.scopes = d.scopes; break;
@@ -221,8 +223,8 @@
 
   /* --------------------------------- rules --------------------------------- */
 
-  // Names that must be unique, compared in composed Unicode, blanks collapsed and case ignored (CTR-0008, CTR-0027,
-  // TND-0002, SCP-0012).
+  // Names that must be unique, compared as the services compare them (names.name_key: composed Unicode, blanks
+  // collapsed, PostgreSQL's upper()) (CTR-0008, CTR-0027, TND-0002, SCP-0012).
   // @relation(CTR-0008, scope=function)
   // @relation(CTR-0027, scope=function)
   // @relation(TND-0002, scope=function)
@@ -231,7 +233,7 @@
   function unique(list, field, file, array, what, warn, group) {
     var seen = new Map();
     list.forEach(function (rec) {
-      var k = (group ? group(rec) + '\u0000' : '') + U.nameKey(rec[field]);
+      var k = (group ? group(rec) + '\u0000' : '') + N.name_key(rec[field]);
       if (!U.collapse(rec[field])) return; // blank: reported by the field's own rule
       if (seen.has(k)) warn(file, array + '[id ' + rec.id + '].' + field, 'is the same as that of ' + SINGULAR[array] + ' ' + seen.get(k) + what);
       else seen.set(k, rec.id);

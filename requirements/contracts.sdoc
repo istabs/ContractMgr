@@ -91,13 +91,14 @@ many contracts use it.
 UID: CTR-0008
 TITLE: Suppliers and key people
 STATEMENT: >>>
-The system shall keep, for each tenant, a list of suppliers (name, and the group
+The system shall keep, for each data folder, a list of suppliers (name, and the group
 they are filed under) and a list of key people (a short reference such as CSA,
 name, title, organisation and role) whom contracts refer to as supplier and as
 manager. Administrators and editors shall be able to add and change them. Names
 of suppliers and references of people shall be unique in the tenant, ignoring
-letter case and surrounding spaces. Only administrators shall be able to delete
-one, and only when no contract refers to it.
+letter case, surrounding spaces and the way accents are written (SCP-0012).
+Only administrators shall be able to delete one, and only when no contract refers
+to it.
 <<<
 
 [REQUIREMENT]

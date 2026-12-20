@@ -264,3 +264,18 @@ test('a chain of scopes as deep as a file can hold loads in linear time; past 32
   assert.equal(Math.max(...[...m.tree.values()].map((x) => x.depth)), 31);
   assert.deepEqual(warnings(m), ['scopes.toml parent ' + Math.floor(n / 32) + ' scopes are more than 32 levels deep (33, 65, 97, ...); they are shown at the top level']);
 });
+
+// The model reports two names as the same exactly when the services refuse them (SCP-0012, CTR-0008): PostgreSQL's
+// upper() of the names in composed Unicode with blanks collapsed, as the original's iexact compares them.
+test('duplicate names: the same rule as the services (PostgreSQL upper, composed, blanks collapsed)', () => {
+  const io = require('../app/js/toml-io.js');
+  const M = require('../app/js/model.js');
+  const suppliers = (...names) => M.build([io.parseFile('suppliers.toml', 'schema = 1\n' + names.map((n, i) => `[[suppliers]]\nid = "${i + 1}"\nname = ${JSON.stringify(n)}\n`).join(''))])
+    .problems.filter((p) => /is the same as/.test(p.message)).length;
+  assert.equal(suppliers('ΟΔΟΣ', 'οδοσ'), 1); // upper() makes both ΟΔΟΣ; JavaScript's lower case would not
+  assert.equal(suppliers('\u212a', 'k'), 1); // composed Unicode turns the Kelvin sign into K, as the original stores it
+  assert.equal(suppliers('\ufb01', 'FI'), 0); // upper() keeps the ligature; JavaScript's upper case would make it FI
+  assert.equal(suppliers(' Acme ', 'acme'), 1);
+  assert.equal(suppliers('Formação', 'Formac\u0327a\u0303o'), 1);
+  assert.equal(suppliers('ß', 'SS'), 0);
+});
