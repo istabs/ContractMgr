@@ -54,6 +54,10 @@ A key person who holds a role in the data folder can't be deleted until the role
 
 The collapsed state of the scope tree is kept per data folder, not per tenant. Undo needs a person chosen in Who am I?, since there is no sign-in; its button has no arrow. A refusal of the people grid is shown in the message area of the page as well as "Not saved." beside the grid. The grid's cell input has an `aria-label`. The form of a procedure type is opened only by administrators (403 for the others); the list is open to all.
 
+## Contracts (M6b)
+
+**Filter** on the contracts list keeps the sort (the original dropped it); the filters are in the address. The picture of a journal note is not shown yet and the budget is read only until M7 (both are scheduled, not removed). The original's *Edit* page prints a stray template comment under the buttons; it is not reproduced.
+
 ## The shell
 
 The menubar is the original's, except that **Sign out** becomes **Who am I?** (a choice remembered by the browser for each folder, STO-0033) and that a **⚠ problems** link appears when the folder has files the application could not use (STO-0034). Settings also shows the organisation and its time zone (the original's tenant administration), the roles and the data folder, with **Close the folder**. When the window comes back, the page reads again what changed in the folder (STO-0035). A refused save that the original answered with a page of errors keeps the typed values and shows the reason under each field (UI-0021). Pages of later milestones say which version brings them. A New or Edit page opened by a role that can't use it is the original's *403 Forbidden*, with a line saying to choose oneself in *Who am I?* (UI-0023).

@@ -31,3 +31,13 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 3. Press **New supplier**, type the name of an existing supplier in capitals and press **Save**. Result to expect: the form comes back with *There is already a supplier called '…'.* under the name. Type a new name and save: a toast *Saved '…'.* and the list as you left it.
 4. Press **Delete** in the row of the supplier you added and accept. Result to expect: *Deleted '…'.* Open the Edit page of a supplier with contracts and press **Delete**: the refusal names its contracts as links.
 5. Choose a viewer in **Who am I?**. Result to expect: no New, Edit or Delete; the New supplier address shows *403 Forbidden*.
+
+## Module 3: contracts (editor, administrator)
+
+Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
+
+1. Open **Contracts**, type a supplier's name in the search box, choose *All* in *State* and press **Filter**. Result to expect: only that supplier's contracts, the count and total above the table, the choices in the address. Click the header **Value**: the sort stays.
+2. Switch **Open as** to *Side panel* and click a number. Result to expect: the contract opens beside the list. Press **Archive** in the panel: the panel stays, shows *archived* and the button becomes **Restore**; restore it.
+3. Press **New contract**. Result to expect: the number is already filled with ctr-YYYY-xxx. Type `-5` as the value and an end date before the start, then **Save**: the form comes back with what you typed and a message under each field. Correct and save: *Saved '…'.* and the new contract's page.
+4. On that page tick a todo of the journal, if it has one: it turns to done and the journal stays open. Press **Edit**, write a real number and save: the contract is now *active*.
+5. Press **Delete** and accept. Result to expect: *Deleted '…'.* and the list. Choose a viewer: no Edit, Archive or Delete, and the New contract address shows *403 Forbidden*.

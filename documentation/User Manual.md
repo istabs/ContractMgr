@@ -1,12 +1,12 @@
 # User manual
 
-ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5 and M6a); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
+ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5, M6a and M6b); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
 
 | Chapters | Milestone |
 |---|---|
 | Choosing the folder, Who am I, roles, messages, dates, theme, installing as an app, suppliers | M5 |
 | Scopes, people, titles, procedure types | M6a |
-| Contracts and opening a record in a page or side panel | M6b |
+| Contracts and opening a record in a page or side panel (the journal's *+*, tenders and todos follow in M6c; editing the budget in M7) | M6b |
 | Tenders, journals, todos | M6c |
 | Budgeting a contract, editing a tender's plan | M7 |
 | Dashboard and reports | M8b |
@@ -122,6 +122,24 @@ Click a scope's name to open its page: its data, its **contracts by year** (with
 ## Procedure types
 
 **Procedure types** (*Types* on the tenders page): code, description, the largest price, the fewest entities, the timeframes and the days after Go of each phase. Administrators add and change them and delete the ones no tender uses. Editors and viewers see the list only; the New and Edit pages show *403* to them. A type used by a tender is not deleted: the refusal links to those tenders.
+
+## Contracts
+
+**Contracts** lists the contracts of your organisation, newest contract date first. Type words in the search box to match the number, name, description, supplier or scope (every word must match somewhere), and use the lists to filter by **state** (*Active* by default, *Planned*, *Archived*, *All*), **scope** (a scope includes its sub-scopes), **supplier**, **manager** and **year** of the contract date. Press **Filter** to apply them; **Clear** goes back to the full list. The choices are kept in the address of the page, so a bookmark or the *Back* button brings them back. Above the table: how many contracts match and their total value. Long lists have pages of 50; under the table **Show all N** puts every contract on one page (a single page shows up to 2000 and says so, so narrow the filters).
+
+**Sorting.** Click a column header to sort by it and again to reverse it; the small arrows ▴ and ▾ beside each header pick the direction. Sorts compose (up to three criteria), **×** removes one, **Clear sort** removes all. Text ignores capitals and accents; contracts without a value, date, supplier or scope come last whichever way you sort. **Filter keeps the sort** (the original dropped it).
+
+Click a **supplier's name** or a **scope's name** to see only that supplier's or scope's contracts, in every state. Click the **Number** of a contract (or the dash when it has none) to open it: as a page, or in a side panel (see below).
+
+**A contract's page** shows the number, state, date, value, scope (as a path whose every level is a link to the contracts under it), supplier, manager, the tender, the contractual and real periods, the description and notes, the contracts it inherits from and those that inherit from it, its **budget** (the years of its term, totals, what is missing to the value and the periods; editing the budget comes in M7) and its **journal** (lines newest first, with todos and their *done* box, notes, links to other records and the changes of state). Editors and administrators also see **Edit**, **Archive** or **Restore** and, for administrators, **Delete**; the *+* that adds a journal line and the Edit and Notes links of a line come in M6c.
+
+**Creating a contract** (administrators and editors): *New contract*. The number starts as **ctr-YYYY-xxx** (the year of the contract date, or this year, and the next free sequence number). While it is one of these the contract is **planned**; when it is really contracted, **Edit** it and write its real number: it becomes *active*. Real numbers may repeat; generated ones never do. The number can be changed but not emptied. Write the **value** as you like (`10000`, `10.000,50`, `10.000,00 €`); it cannot be negative or have more than two decimals, and the end of a period cannot be before its start. The **scope** must be one without sub-scopes; the list shows each with its whole location. A refused form comes back with what you typed and the reason under each field.
+
+**Archive** hides a contract from the active list (it stays under *Archived*; **Restore** brings it back); it acts in place, also in the side panel. **Delete** (administrators) asks for confirmation; contracts that inherited from it just lose that link.
+
+## Opening a contract: page or side panel
+
+The Contracts list has a switch, *Open as: Page / Side panel*, at the top right. With **Page** (the default) a click on the number replaces the list with the contract's page. With **Side panel** it opens at the right of the list, so you can read one after another; **Open as page** in its bar opens it on its own, **✕** closes it. The choice is remembered by the browser. On a narrow window (under 900 px) items always open as pages. **Archive / Restore** and the *done* box of a todo act in place and leave the panel open.
 
 ## Problems of the folder
 
