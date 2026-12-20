@@ -39,7 +39,7 @@ includes the contracts of all its sub-scopes), by supplier and by year of the
 contract date. The list shall show the total value of the contracts listed, and
 shall be paginated; the person shall be able to show all the contracts of the
 list on one page (up to 2000, beyond which the first 2000 are shown, with a notice
-to narrow the filters) and to go back to the pages, the filters being kept. The list can also be narrowed to the contracts a person manages (CTR-0022). The name of the supplier and the name of the scope of a
+to narrow the filters) and to go back to the pages, the filters being kept. The list can also be narrowed to the contracts a person manages (CTR-0022). (Restated in ContractMgr2: the choices are kept in the address, CTR-0033.) The name of the supplier and the name of the scope of a
 contract, in the list and on the contract's page, shall lead to the list of the
 contracts of that supplier, or of that scope, only, in every state; on the
 contract's page every scope of its path shall do so, a group of scopes with its
@@ -484,4 +484,61 @@ counts once), the total value and the mean price per month. A contract without a
 value or without a whole term is not drawn; with none to draw, or when every
 contract drawn is worth 0, there is no chart.
 The chart is drawn by the server, without script, in the colours of the theme.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0031
+TITLE: The page of a contract
+STATEMENT: >>>
+The page of a contract, open to every role, shall show, under its name and state
+(and, for editors, its Edit and Archive/Restore buttons and, for administrators, its
+Delete button): the number (a contract not yet numbered says "planned"), the contract
+date, the value, the scope as a path (CTR-0003), the supplier, the manager, the tender
+(a link to it, with the free reference beside it when it differs from the tender's
+own), the contractual and the real period, the description, the contracts it inherits
+from and those that inherit from it, as links, and its notes, each empty one as a dash.
+Under them: the journal of CTR-0017 (closed, with its number of lines, and for editors
+the "+" that opens a new entry), each line with its date, author and description with
+its links (CTR-0019), a todo with its box (editors can tick it; for the others it is
+disabled) and its owner, due date and completion, the formatted notes cleaned every
+time they are shown, and for editors the links Edit and Notes of the line, for
+administrators the Delete of an entry and the Edit of a change of state; then the
+budgeting area of CTR-0014 (the forecast distribution, the years with their totals and
+what is missing to the value, and the periods inside a year). A contract that does not
+exist is not found; an inherited contract that does not exist is left out. The same
+body is shown in the side panel (UI-0005), where the Archive/Restore, the todo box and
+the Delete of an entry leave the panel open and show the change (UI-0016).
+(In ContractMgr2 the budgeting area is read-only until the budgeting pages of M7.)
+<<<
+
+[REQUIREMENT]
+UID: CTR-0032
+TITLE: The form of a contract
+STATEMENT: >>>
+The form to create and to edit a contract (editors and administrators; other roles get
+403) shall have, in this order: number, contract date, short name, description, value
+(EUR), scope, supplier, manager, tender, tender (free text), contractual start and end,
+real start and end, inherits from, notes and archived, with the help texts of the
+model; the dates are chosen with the browser's date picker. The scope offers the scopes
+without sub-scopes by their whole location (SCP-0014), the supplier, the manager, the
+tender and the inherited contracts (not the contract itself) those of the data folder.
+A new contract opens with the number CTR-0010 suggests; the number is required when
+editing. A form refused (CTR-0004, CTR-0010) is shown again with what was typed and the
+message under each field; a saved one goes to the page of the contract with "Saved
+'number - name'.". The edit form offers Delete to administrators (CTR-0006), after
+confirmation, and goes back to the list.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0033
+TITLE: The list of contracts is its address
+STATEMENT: >>>
+The state, the words, the scope, the supplier, the manager, the year, the sort and the
+page of the list of contracts shall be in the address of the page, so that reloading
+it, the browser's Back and the "‹ Back" of a contract's page return to the list as it
+was left. Pressing Filter shall write the choices to the address keeping the sort and
+starting at the first page; the state "active", an empty choice and blank words are not
+written. The search, the filters and the order are those of CTR-0003, CTR-0002 and
+CTR-0011; an unknown state is the active one. (In the original the Filter button
+dropped the sort.)
 <<<

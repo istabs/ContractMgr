@@ -8,6 +8,10 @@ How a contract is kept and changed. Adapted from the original's `Contracts.md`; 
 
 Everything is in `app/js/services/contracts.js`, with the original's function names; the journal parts shared with tenders are in `services/journal.js`. Each change checks the role of the person acting first (STO-0007): editors and administrators create, edit, archive, budget and write the journal; only administrators delete a contract or a journal entry and correct a change of state.
 
+## The pages (CTR-0031 to CTR-0033)
+
+`app/js/ui/pages/contracts.js` draws the list, the page and the form from the original's templates and calls the functions below; it never writes. The list keeps its choices in the address (CTR-0033); the form suggests the next number (`suggest_number`) and the refusals come back under their fields. Archive, Restore, Delete, the todo box and the Delete of a journal line are the services' functions (`archive_contract`, `restore_contract`, `delete_contract`, the journal's).
+
 ## Create and edit (CTR-0004)
 
 `save_contract(repo, actor, id, fields)` takes the values as typed and cleans them as the original's form: text without blanks at the ends and within the lengths of the file, days `YYYY-MM-DD` (as Python's `strptime` reads them: `2026-1-5` too), the value as euros (`1.250,50 €`, not negative, at most two decimals and twelve digits), a scope without sub-scopes, a supplier, a manager, a tender and inherited contracts that exist (not itself), and each end not before its start. A refusal is a `FormError` with Django's message for each field. An edit keeps what the form does not hold: charges, journal, changes of state, the forecast distribution and the moment of creation. The Archived box of the form changes the flag without a line in the journal, as in the original.

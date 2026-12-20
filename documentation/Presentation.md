@@ -54,6 +54,8 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ## Status
 
+Milestone M6b: the **contract pages**: the list (search, filters, sorts, paging, count and total, side panel), the contract's page with its journal and budget summary, the form with the number suggested, Archive and Restore in place, Delete by role.
+
 Milestone M5: the shell and the first page. Opening a folder (read-write, read only, or the demonstration), the original's menubar, Who am I and roles, Settings, the problems of the folder, refresh when the window comes back, the helpers every page is built with, and **Suppliers**: the list sorted by its headers, the supplier's page with its contracts by year and the price chart, the form, and deletion refused with links to what uses the supplier. The other pages say which milestone brings them.
 
 ---
