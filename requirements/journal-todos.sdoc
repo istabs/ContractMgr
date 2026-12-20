@@ -1,0 +1,108 @@
+[DOCUMENT]
+TITLE: Todos in the journals
+
+[REQUIREMENT]
+UID: JTD-0001
+TITLE: A todo is a kind of journal entry
+STATEMENT: >>>
+An entry of the journal of a contract or of a tender shall be either a note (the
+default) or a todo. A todo has everything a journal entry has (date, author,
+description, details) and in addition an owner (the person who shall solve it),
+an optional due date, and the time it was completed, if it was.
+<<<
+
+[REQUIREMENT]
+UID: JTD-0002
+TITLE: Write a todo in a journal
+STATEMENT: >>>
+The form that creates a journal entry, and the Log window, shall offer "This is a
+todo", an optional Owner (a person of the tenant) and an optional Due date. When
+"This is a todo" is ticked the entry is a todo with that owner and due date; the
+owner and the due date may both be left empty. When it is not ticked the entry is
+a note, and an owner or a due date given without the tick is refused with a
+message and nothing is saved. The description rules of the entry apply to a
+todo.
+<<<
+
+[REQUIREMENT]
+UID: JTD-0003
+TITLE: Edit a todo like any entry
+STATEMENT: >>>
+A todo shall be opened for edition like any other journal entry, with its todo
+tick, owner and due date filled in. Editors and administrators may change them,
+turn a note into a todo and a todo back into a note; a note forgets its owner,
+due date and completion. Editing a todo that is done keeps it done, with the
+time it was first completed.
+<<<
+
+[REQUIREMENT]
+UID: JTD-0004
+TITLE: Completion box
+STATEMENT: >>>
+In the journal view, the row of a todo shall have a completion check box.
+Ticking it marks the todo done and unticking it opens it again, by a POST that
+returns to the view it was sent from; doing either twice changes nothing and the
+time it was first marked done is kept. A note can't be completed (the request is
+refused with a message), and a request for an entry that does not exist or
+belongs to another tenant or to another contract or tender is not found.
+<<<
+
+[REQUIREMENT]
+UID: JTD-0005
+TITLE: Status of a todo
+STATEMENT: >>>
+A todo is done when it has been marked done; otherwise it is overdue when its
+due date is before today, and open in every other case (a todo due today is not
+overdue, and a todo without a due date is never overdue).
+<<<
+
+[REQUIREMENT]
+UID: JTD-0006
+TITLE: A todo in the journal view
+STATEMENT: >>>
+A todo shall be presented in the journal with its date (the creation date of the
+entry), its owner and its description, the completion box before the
+description, and under it its status, due date and the date it was completed.
+Viewers see the box disabled and can't use it.
+<<<
+
+[REQUIREMENT]
+UID: JTD-0007
+TITLE: Contracts and tenders
+STATEMENT: >>>
+Todos are written, edited, completed and listed in the journals of both
+contracts and tenders. A todo written for a tender and its lots ("common to all
+the lots") is one todo, shown in the journal of each of them.
+<<<
+
+[REQUIREMENT]
+UID: JTD-0008
+TITLE: Deleting a todo
+STATEMENT: >>>
+A todo is deleted as a journal entry is, by an administrator after a
+confirmation. Deleting the owner (the person) keeps the todo, without owner.
+<<<
+
+[REQUIREMENT]
+UID: JTD-0009
+TITLE: The owner belongs to the tenant
+STATEMENT: >>>
+The owner of a todo shall be a person of the same tenant; another tenant's
+person is refused, and nothing is saved.
+<<<
+
+[REQUIREMENT]
+UID: JTD-0010
+STATUS: Withdrawn
+TITLE: (Withdrawn) Standalone todos become entries
+STATEMENT: >>>
+Withdrawn in ContractMgr2: a one-time conversion of older data, already done in the database that is
+migrated (STO-0008).
+Kept for history:
+
+The todos that existed before as records of their own were moved into the
+journal of the contract or the tender they were about (one entry for each), with
+their title as description, assignee as owner, due date, completion and creation
+date; the separate record was then dropped. The move refuses to run if a todo is
+about neither a contract nor a tender, so that none is lost.
+<<<

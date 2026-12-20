@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- @relation(SEC-0001, scope=file): no inline script, no eval. `file:` lets the page open by double click. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' blob: file:; connect-src 'self'; manifest-src 'self' file:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContractMgr</title>
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f5fd0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ContractMgr">
+<link rel="stylesheet" href="app/css/app.css">
+<link rel="stylesheet" href="app/css/toast.css">
+<script src="app/js/theme.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">ContractMgr</a>
+  <span class="spacer"></span>
+  <select class="theme-select" data-theme-select aria-label="Theme" title="Theme: follow the system, always light or always dark">
+    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+  </select>
+</header>
+<main>
+  <h1>Data folder</h1>
+  <p>Version <span id="version"></span>. This page only checks that the browser can use a folder: it writes
+    <code>contractmgr-proof.toml</code> into the folder you choose and reads it back. Choose an empty folder.</p>
+  <p><button type="button" id="choose">Choose a folder…</button></p>
+  <p id="status" class="msg" role="status" hidden></p>
+  <pre id="content" hidden></pre>
+</main>
+
+<script src="vendor/smol-toml/smol-toml.js"></script>
+<script src="app/js/version.js"></script>
+<script src="app/js/storage.js"></script>
+<script src="app/js/proof.js"></script>
+<script src="app/js/main.js"></script>
+<script src="app/js/sw-register.js"></script>
+</body>
+</html>

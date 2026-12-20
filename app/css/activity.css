@@ -1,0 +1,62 @@
+/* The Activity report (ACT-0001...): the vault's weekly-report/view.css on the app's own colours. Sizes are in cqw so
+   that a slide scales with its width. */
+.ar-toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 1em; }
+.ar-select { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .9em; }
+.ar [hidden] { display: none; }
+.ar-hint { font-size: .8em; }
+.ar-deck { display: flex; flex-direction: column; gap: 1.2em; }
+.ar-slide { container-type: inline-size; position: relative; display: flex; flex-direction: column; aspect-ratio: 16 / 9;
+  padding: 4cqw 5cqw 6cqw; box-sizing: border-box; overflow: hidden; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); color: var(--fg); }
+.ar-title { margin-bottom: 2cqw; padding-bottom: 1cqw; border-bottom: 2px solid var(--accent); font-size: 3.2cqw; font-weight: 700; }
+.ar-body { flex: 1; min-height: 0; font-size: 2cqw; }
+.ar-footer { position: absolute; left: 5cqw; right: 5cqw; bottom: 3cqw; display: flex; justify-content: space-between;
+  color: var(--muted); font-size: 1.3cqw; line-height: 1.3; }
+.ar-page { font-variant-numeric: tabular-nums; margin-left: auto; }
+.ar-cover-slide { justify-content: center; background: color-mix(in srgb, var(--fg) 4%, var(--bg)); }
+.ar-cover-slide .ar-body { flex: 0 0 auto; }
+.ar-kicker { color: var(--accent); font-size: 2.2cqw; text-transform: uppercase; letter-spacing: .12em; }
+.ar-cover-title { margin: 1cqw 0; font-size: 6cqw; font-weight: 700; line-height: 1.1; }
+.ar-cover-sub { color: var(--muted); font-size: 2.6cqw; }
+.ar-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5cqw; } /* the three tiles of the summary share one row */
+.ar-tile { min-width: 0; padding: 1.5cqw 1.8cqw; border-radius: 8px; background: color-mix(in srgb, var(--fg) 5%, var(--bg)); }
+.ar-tile-value { font-size: 5cqw; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ar-tile-label { color: var(--muted); font-size: 1.7cqw; }
+.ar-tile-detail { color: var(--muted); font-size: 1.4cqw; }
+.ar-chart { margin-top: 2cqw; }
+.ar-chart-title { margin-bottom: .6cqw; color: var(--muted); font-size: 1.6cqw; text-transform: uppercase; letter-spacing: .06em; }
+.ar-bars { display: flex; flex-direction: column; gap: .7cqw; }
+.ar-bar-row { display: grid; grid-template-columns: 17cqw 1fr 3cqw; align-items: center; gap: 1cqw; font-size: 1.7cqw; }
+.ar-weekend { margin: 0 -1cqw; padding: .2cqw 1cqw; border-radius: 4px; background: color-mix(in srgb, var(--fg) 6%, var(--bg)); }
+.ar-bar-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-bar-track { height: 1.8cqw; border-radius: 999px; background: color-mix(in srgb, var(--fg) 6%, var(--bg)); }
+.ar-weekend .ar-bar-track { background: var(--bg); }
+.ar-bar-fill { height: 100%; min-width: 2px; border-radius: 999px; background: var(--accent); }
+.ar-bar-value { font-variant-numeric: tabular-nums; font-weight: 600; }
+.ar-proc-head { margin-bottom: 1.6cqw; padding-bottom: 1cqw; border-bottom: 2px solid var(--accent); }
+.ar-proc-head .ar-title { margin: 0; padding: 0; border: 0; }
+.ar-proc-page { color: var(--muted); font-size: 2cqw; font-weight: normal; }
+.ar-proc-meta { color: var(--accent); font-size: 1.8cqw; }
+.ar-proc-desc { color: var(--muted); font-size: 1.8cqw; }
+.ar-timeline { display: flex; flex-direction: column; gap: 1.1cqw; margin: 0; padding: 0; list-style: none; }
+.ar-timeline li { display: flex; align-items: baseline; gap: 1.5cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 1.5cqw; border-left: 3px solid var(--line); line-height: 1.3; }
+.ar-when { flex: 0 0 11cqw; color: var(--muted); font-size: 1.7cqw; font-variant-numeric: tabular-nums; }
+.ar-ev-proc { color: var(--muted); font-size: 1.6cqw; }
+.ar-empty { color: var(--muted); }
+
+/* presenting: one slide fills the screen */
+.ar.is-presenting { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh;
+  padding: 1em; box-sizing: border-box; background: var(--bg); }
+.ar.is-presenting .ar-toolbar { display: none; }
+.ar.is-presenting .ar-deck { width: min(100%, calc((100vh - 2em) * 16 / 9)); }
+.ar.is-presenting .ar-slide { display: none; }
+.ar.is-presenting .ar-slide.is-current { display: flex; }
+.ar-cover, .ar-goto { display: none; }
+.ar.is-presenting .ar-cover.is-black, .ar.is-presenting .ar-cover.is-white { display: block; position: absolute; inset: 0; z-index: 5; }
+.ar-cover.is-black { background: #000; }
+.ar-cover.is-white { background: #fff; }
+.ar-goto.is-on { display: block; position: absolute; right: 1em; bottom: 1em; z-index: 6; padding: .2em .6em; border-radius: 6px;
+  background: var(--fg); color: var(--bg); font-variant-numeric: tabular-nums; }
+
+.ar-todo { font-size: 1.4cqw; font-weight: 600; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: .4cqw; padding: 0 .6cqw; margin-right: .4cqw; }
+.ar-todo-state { white-space: nowrap; }

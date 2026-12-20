@@ -1,0 +1,117 @@
+[DOCUMENT]
+TITLE: Activity report
+
+[REQUIREMENT]
+UID: ACT-0001
+TITLE: Activity report of a person
+STATEMENT: >>>
+The system shall show every member of a tenant, read-only, the Activity report: what
+one person did in the journal of the tenders of the tenant in a period, as a deck of
+16:9 slides. The person is chosen from those who wrote journal entries or are the
+focal point NP of a tender (the one who is signed in by default, when their name is
+among them, else the first by name); the names are compared ignoring case. The deck
+has a cover, a summary (tenders, contracts, changes of state), a section "Procurement"
+with the changes of state (at most nine to a slide) in the tenders of which the person is
+the focal point NP, then the activity by workflow state, then one slide for each tender
+with entries in the period (state, base price, completion due, and at most nine entries
+per slide with their date and description; an entry shared by lots counts in each), and the open tenders
+not archived of which they are the focal point that had no entry of theirs, each with its completion due. When the
+person has no entry in the period, the deck says so. Only the data of the tenant is
+shown. The journal of the contracts has its own section (ACT-0006).
+<<<
+
+[REQUIREMENT]
+UID: ACT-0002
+TITLE: Periods of the report
+STATEMENT: >>>
+The period shall be chosen from: the last 7 days (the default, today included), this
+week and last week (Monday to Sunday), a month (the current and the 23 before), a
+quarter (the current and the 11 before), a year (the current and the 5 before) or a
+custom range of two dates, which is turned round when the end is before the start. A
+choice that is missing or not among those offered is replaced by the current one, and
+an unknown period by the last 7 days; the person's choices are in the address of the
+page and never make it fail.
+<<<
+
+[REQUIREMENT]
+UID: ACT-0003
+TITLE: Entries over time
+STATEMENT: >>>
+The summary shall draw the entries of the person as a bar for each day when the
+period has up to 31 days, for each week (starting on Monday) up to 120 days, and for
+each month beyond that, with weekends marked when the bars are days. The bars of the
+activity by workflow state are in the order of the workflow, the longest being the
+full width.
+<<<
+
+[REQUIREMENT]
+UID: ACT-0004
+TITLE: Button on the dashboard
+STATEMENT: >>>
+The dashboard shall offer, below the cards of the maps, a small button "Activity
+report" (a pill, with no summary, as the vault's links to other reports) that opens
+the report.
+<<<
+
+[REQUIREMENT]
+UID: ACT-0005
+TITLE: Presenting the deck
+STATEMENT: >>>
+A button shall present the slides one at a time in full screen. The right and down
+arrows, page down, space and a click move to the next slide and the left and up
+arrows, page up and Backspace to the previous one, stopping at the first and the last;
+a number and Enter jump to that slide (at most four digits, Backspace erasing one);
+"b" and "w" show a black or white screen, shown again to go back to the slide; Escape
+leaves. Keys with Ctrl, Meta or Alt are left to the browser.
+<<<
+
+[REQUIREMENT]
+UID: ACT-0006
+TITLE: Project Management section: the journal of the contracts
+STATEMENT: >>>
+The Activity report shall have, after the Procurement section and with the same
+shape, a section "Project Management" for the journal of the contracts: a section
+cover, the activity by contract state (active, planned, archived, each with its
+number of contracts and entries, the largest being the full width), one slide for
+each contract with entries of the person in the period (state, value, contractual
+end, supplier, and at most nine entries per slide with their date and description,
+the title opening the contract) in the order active, planned, archived, and the
+contracts of which the person is the manager, not archived and without a real end,
+that had no entry of theirs, nine to a slide with their contractual end. The
+persons offered include the authors of contract entries and the managers of
+contracts. The summary shall show the contracts (it has no Entries tile), and the bars of entries over time (ACT-0003) count
+both. Contracts have no changes of state, so there is no slide for them. The
+section is left out when the person has neither contract entries nor managed
+contracts without entries, and only the data of the tenant is shown.
+<<<
+
+[REQUIREMENT]
+UID: ACT-0007
+TITLE: Todos in the entries of the activity report
+STATEMENT: >>>
+When an entry shown on a slide of the activity report (of a tender or of a
+contract) is a todo, its line shall say so (a "Todo" mark before the description)
+and end with a date only, without a word for its state: the day it was done when it
+is done, otherwise its due date; with no date nothing is added. Ordinary notes are
+shown as before.
+<<<
+
+[REQUIREMENT]
+UID: ACT-0008
+TITLE: Highlights of the week, notes of the report that belong to no tender or contract
+STATEMENT: >>>
+The activity report shall have a section of highlights like the Procurement and
+Project Management sections (a section cover slide, then the slides), placed last,
+after them, with the notes written for the user of the
+report whose date falls in its period (date order, nine to a slide, "Highlights of
+the week" for the periods of a week and "Highlights" for the others). A note is
+independent of any tender or contract, is typed on the page of highlights (opened
+from the report, listing those of the user in the period) with a date, the user
+(spaces tidied, not empty, at most 150 characters) and a text (spaces tidied, not
+empty, at most 500 characters), and is found for a user ignoring letter case. Notes
+of other users, outside the period or of another tenant are never shown. Everyone
+can read them; editors and administrators add and edit them; only administrators
+delete them; others get 403, and a wrong method or a missing note is refused or not
+found. With only highlights and no journal entries the report does not say it has
+no activity.
+<<<

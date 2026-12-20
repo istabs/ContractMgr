@@ -1,0 +1,75 @@
+[DOCUMENT]
+TITLE: Dashboard
+
+[REQUIREMENT]
+UID: DSH-0001
+TITLE: The dashboard is the first page of a tenant
+STATEMENT: >>>
+The system shall show each member of a tenant, whatever their role, a read-only
+dashboard of that tenant as the page they land on when they open the tenant (and
+when they sign in with a single tenant), and as the first link of the navigation.
+It shall show only the data of that tenant. The header shall show the date of the day
+and, after it, its ISO week: "as of 2026-11-03 (w45)".
+<<<
+
+[REQUIREMENT]
+UID: DSH-0002
+TITLE: Tenders in progress by workflow state
+STATEMENT: >>>
+The dashboard shall show how many tenders there are in each state of the
+workflow that has not closed the tender (from Lead to BASE), as a funnel whose
+steps lead to the list of tenders, and the number of active tenders: those not
+archived that have moved past Lead. Closed and archived tenders are not
+counted. It shall also show how many are in Lead and how many in Tramitação.
+<<<
+
+[REQUIREMENT]
+UID: DSH-0003
+TITLE: Contracts in force today
+STATEMENT: >>>
+The dashboard shall show how many contracts are in force today and the sum of
+their values. A contract is in force when it is not archived and its start is
+today or before and its end today or after. The start and the end are the real
+dates and, where missing, the contractual ones; with no contractual start, the
+contract date. A contract with no start or no end is not in force.
+<<<
+
+[REQUIREMENT]
+UID: DSH-0004
+TITLE: Contracts ending without continuity
+STATEMENT: >>>
+The dashboard shall list, by end date, the contracts in force that end within
+the next six months and have no continuity, showing at most eight and how many
+more there are. A contract has continuity when a tender in progress (past Lead,
+not archived) is in its scope, or when another contract of the same scope ends
+after it and starts no later than thirty days after it ends (or has no known
+start); this is judged both by the contractual dates and by the real dates, and
+the contract is listed only when neither shows continuity. A contract with no
+scope has no continuity.
+<<<
+
+[REQUIREMENT]
+UID: DSH-0005
+TITLE: Contracts at risk from a late tender
+STATEMENT: >>>
+The dashboard shall list the contracts not yet started and not archived that
+depend on a tender in progress whose estimated end is after the contract's
+planned start, with the planned start, the delay in days and the estimated start
+(the tender's estimated end). A tender with a real date for its handover, or on
+which a contract was already signed, is not considered. The estimated end of a
+tender is its forecast end (TND-0022); without one (no real Go date, or no phase left
+to replay), the planned date of the visas or of the contract, or nothing.
+<<<
+
+[REQUIREMENT]
+UID: DSH-0006
+TITLE: Shortcuts to the main pages
+STATEMENT: >>>
+The dashboard shall offer a card for each of the contract Gantt (GNT-0001), the
+procurement workflow (WFL-0001), the procurement priority (PRI-0001) and the budget (BUD-0001)
+that opens that page, with a live summary (contracts in force and active tenders;
+active tenders and tenders in Lead; contracts at risk; the total of the budget of
+the year after the current one). Each card shows an icon before its title (calendar-range, workflow, gauge and piggy-bank, as the vault's Painel). Under the cards, a small button opens the Activity report (ACT-0004) and, after it, the Fulfilment Plan (FUL-0003) and the Duration by procedure type (DUR-0003). The funnel of the overview shall open the procurement workflow.
+The tiles "Active tenders" and "Contracts in force" of the overview shall also
+open the list of tenders and the list of contracts.
+<<<

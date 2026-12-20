@@ -90,6 +90,8 @@ This mirrors the original's rule "view → service → model": pages never chang
 
 ### Reuse
 
+**Rule: copy before writing.** A file of the original that can run in the page is copied, and changed only where it touches the server or has to run again after navigation. The report builders produce the same data shape the Django pages embed, so the drawing scripts need no other change. Python cannot run in the page and is ported, with the same function names.
+
 | | Files |
 |---|---|
 | Copy unchanged | all of `code/static/css/`, `code/static/icons/`; the pure cores `gantt-core`, `budget-core`, `priority-core`, `activity-core`, `plan-edit-core`, `people-grid-core`, `richtext-core`, `return-to-core`, `journal-link-core`, `scope-tree`, `toast`, `theme` and their tests in `code/scopes/tests/js/` |

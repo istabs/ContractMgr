@@ -1,0 +1,114 @@
+[DOCUMENT]
+TITLE: Contracts Gantt
+
+[REQUIREMENT]
+UID: GNT-0001
+TITLE: Gantt of contracts and tenders by scope
+STATEMENT: >>>
+The system shall show, for every member of a tenant, a read-only page with a
+Gantt chart of the tenant's contracts and tenders grouped by scope, reached from
+the dashboard. Scopes appear inside the groups (their ancestors in the scope
+tree) they belong to, by name, with the contracts and tenders that have no scope
+last; each scope has a row per lane of contracts, and below them a row per
+tender. Contracts and tenders open their own page when clicked. A tender that was
+cancelled or lost is not shown. Only the data of the tenant is shown.
+<<<
+
+[REQUIREMENT]
+UID: GNT-0002
+TITLE: Contract bars and lanes
+STATEMENT: >>>
+A contract shall be drawn from its contractual start (or, with none, its
+contract date) to its contractual end, in the colour of its kind: in force,
+future (the real start is ahead) or finished (the real end is past). Where the
+real start or end differs from the contractual one, the interval between the two
+dates shall be drawn with the same colours in an oblique pattern and the solid
+part shall run from the later start to the earlier end. Contracts that follow
+each other in time shall share a row; a new row opens only when two overlap. A
+contract with no start has no bar.
+<<<
+
+[REQUIREMENT]
+UID: GNT-0003
+TITLE: Tender bars
+STATEMENT: >>>
+A tender shall be drawn from its real Go date (or the first date of any of its
+phases) to the last date planned or reached, and to today at least while it is
+running. The part already elapsed shall be solid and the part still planned
+hatched; a concluded tender shall end at its last date. A tender that has a real
+handover date, or a contract already signed, is concluded and ends there. A
+tender whose planned dates are past and which is not finished shall be marked
+late. A tender with no start has no bar.
+<<<
+
+[REQUIREMENT]
+UID: GNT-0004
+TITLE: Tender whose forecast end passes the planned end
+STATEMENT: >>>
+A tender in progress whose forecast end (DSH-0005) is later than its planned end
+(the planned date of the visas, or of the contract when there are no visas) shall
+be drawn in red and its tooltip shall say by how many days. A finished tender is
+never marked. The minimum days of the procedure type no longer mark the bar
+(replaced: the earlier rule measured spans, and a completed short span could not be
+cleared by the Replan).
+<<<
+
+[REQUIREMENT]
+UID: GNT-0005
+TITLE: Arrows, contracts at risk, time axis and window
+STATEMENT: >>>
+An arrow shall join the end of each tender to the start of each contract it led
+to, and another arrow the end of a contract to the start of the contract that
+follows it. A contract not yet started whose planned start is before the
+estimated end of its tender (DSH-0005) shall be drawn in red and its tooltip
+shall say by how many days. The time axis shall fit the width, its labels
+(months, quarters, years...) shall be the finest that leave room between them,
+today shall be marked, and the buttons − / Fit / + shall zoom with scrolling. The
+From and To dates shall limit the window shown (the bars are cut at its limits)
+and Reset shall show the whole period.
+<<<
+
+[REQUIREMENT]
+UID: GNT-0006
+TITLE: Folding and filters
+STATEMENT: >>>
+Clicking a group or a scope shall fold or unfold it; a folded one shall show a
+summary of the terms of its contracts on its own row. The buttons Collapse,
+Scopes and Expand shall fold or unfold everything, only the scopes, or nothing.
+The buttons Scope (hide what has no scope), Archive (show archived tenders and
+contracts, hidden by default) and No dates (list the contracts and tenders with no
+dates, which are otherwise only listed below the chart) shall filter what is
+shown. The width of the column of names shall be adjustable by dragging, and the
+choices shall be remembered by the browser.
+<<<
+
+[REQUIREMENT]
+UID: GNT-0007
+TITLE: Search and highlight in the Gantt
+STATEMENT: >>>
+A search box shall mark every row and bar whose visible text or tooltip contains
+the words typed, unfold the folded branches while searching, count the results and
+move among them with the arrows or Enter and Shift+Enter, scrolling the chart only.
+Hovering a tender or one of its contracts shall dim the rest and highlight the
+pair.
+<<<
+
+[REQUIREMENT]
+UID: GNT-0008
+TITLE: The item open in the side panel is shown in the Gantt
+STATEMENT: >>>
+While a contract or a tender is open in the side panel of the Contracts Gantt, its row and bars shall be marked (a
+tinted row, an outlined bar, the reference in bold) and brought into view, scrolling the chart both ways so that it is clear of the column of descriptions, which stays above the bars (a bar wider than the room left starts at its left edge), after
+unfolding the groups and the scope that hide it. The mark follows the panel when another item is opened and goes when
+the panel is closed; it survives the chart being drawn again. An item that is not in the chart (archived, or without
+dates, with those not shown) is not marked and nothing moves. Searching, which unfolds everything, is not disturbed.
+<<<
+
+[REQUIREMENT]
+UID: GNT-0009
+TITLE: Bars never cover the descriptions
+STATEMENT: >>>
+In the Contracts Gantt the column of descriptions, which stays at the left while the chart scrolls sideways, shall
+always be drawn above the bars, the arrows and the marks, also while the pointer is over a bar and a tender and its
+contracts are highlighted: the colours behind the descriptions are opaque, so that no bar shows through the text, and the bars and arrows do not animate, which in Safari draws them above the descriptions.
+<<<

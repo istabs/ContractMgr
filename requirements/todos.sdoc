@@ -1,0 +1,149 @@
+[DOCUMENT]
+TITLE: Todos
+
+[REQUIREMENT]
+UID: TOD-0001
+STATUS: Withdrawn
+TITLE: (Withdrawn) A todo is something still to be done, shared by the tenant
+STATEMENT: >>>
+Withdrawn, replaced by JTD-0002. Kept for history:
+
+The system shall let editors and administrators create a todo: a title, an
+optional due date, an optional person it is assigned to, and optionally the
+contract or the tender it is about. A todo belongs to the tenant and is seen by
+all its members.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0002
+STATUS: Withdrawn
+TITLE: (Withdrawn) Title of a todo
+STATEMENT: >>>
+Withdrawn, replaced by JTD-0002. Kept for history:
+
+The title of a todo shall have its spaces normalised (leading, trailing and
+repeated blanks removed), shall not be empty and shall have at most 300
+characters; otherwise the todo is refused with a message and nothing is saved.
+Two todos may have the same title.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0003
+STATUS: Withdrawn
+TITLE: (Withdrawn) Due date, assignee and source are optional
+STATEMENT: >>>
+Withdrawn, replaced by JTD-0002. Kept for history:
+
+A todo may have no due date, no assignee and no contract or tender. When the
+assignee, the contract or the tender is deleted the todo is kept, without it.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0004
+STATUS: Withdrawn
+TITLE: (Withdrawn) Status of a todo
+STATEMENT: >>>
+Withdrawn, replaced by JTD-0005. Kept for history:
+
+A todo is done when it has been marked done; otherwise it is overdue when its
+due date is before today, and open in every other case (a todo due today is not
+overdue, and a todo without a due date is never overdue).
+<<<
+
+[REQUIREMENT]
+UID: TOD-0005
+TITLE: Mark a todo done or open again from the list
+STATEMENT: >>>
+Editors and administrators shall be able to mark a todo done, and to reopen a
+done one, from the Todos list, as with the completion box of the journal
+(JTD-0004): the same request, idempotent, POST only, returning to the list.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0006
+TITLE: Edit a todo from the list
+STATEMENT: >>>
+Editors and administrators shall reach, from the Todos list, the edit page of the
+journal entry that is the todo (JTD-0003).
+<<<
+
+[REQUIREMENT]
+UID: TOD-0007
+STATUS: Withdrawn
+TITLE: (Withdrawn) Delete a todo
+STATEMENT: >>>
+Withdrawn, replaced by JTD-0008. Kept for history:
+
+Editors and administrators shall be able to delete a todo, after a confirmation.
+The request must be a POST, and a todo that does not exist, or belongs to
+another tenant, is not found.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0008
+STATUS: Withdrawn
+TITLE: (Withdrawn) A todo from a journal entry
+STATEMENT: >>>
+Withdrawn, replaced by JTD-0002. Kept for history:
+
+The form that creates a journal entry of a contract or of a tender, and the Log
+window, shall offer "Also add a todo" and an optional due date for it. When it
+is ticked, the todo is created together with the entry with the entry's
+description as title, the entry's author as assignee, and linked to that
+contract or tender; when it is not, no todo is created. If the todo is refused
+neither is saved. Editing an entry offers no todo.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0009
+TITLE: The todo list
+STATEMENT: >>>
+The Todos page shall list the todos of the tenant, that is the journal entries of
+kind todo of its contracts and tenders (JTD-0001), with their creation date,
+description, owner, due date (YYYY-MM-DD), the contract or tender they are about
+(a link to its journal) and status, filtered by "show": open (the default),
+overdue, done or all. An unknown value is taken as the default. There is no
+form to create a todo on this page.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0010
+TITLE: Sorting of the todo list
+STATEMENT: >>>
+The columns of the todo list shall be sortable in the way of the contract list
+(CTR-0011), a missing value always last. Without a sort the list is ordered by
+due date, the earliest first and the todos without a due date last; an unknown
+column is ignored.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0011
+TITLE: Todos in the main menu
+STATEMENT: >>>
+The main menu of a tenant shall have a Todos entry, for every role, showing the
+number of open todos when there are any.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0012
+TITLE: Todos are confined to their tenant
+STATEMENT: >>>
+A todo shall never be seen, changed or deleted from another tenant, and it shall
+never be linked to a contract, tender or person of another tenant.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0013
+TITLE: Todos on the dashboard
+STATEMENT: >>>
+The dashboard shall show how many todos are open and how many of them are
+overdue, and link to the list.
+<<<
+
+[REQUIREMENT]
+UID: TOD-0014
+TITLE: Viewers only read the todos
+STATEMENT: >>>
+Viewers shall see the todo list, with no controls to mark or edit, and shall get
+403 on the request that completes a todo.
+<<<

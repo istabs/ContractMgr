@@ -1,0 +1,209 @@
+[DOCUMENT]
+TITLE: Scopes
+
+[REQUIREMENT]
+UID: SCP-0001
+TITLE: Scope location shown by names
+STATEMENT: >>>
+Wherever the system shows a person the location of a scope in the scope tree,
+it shall show the names of the scope and of each of its ancestors, separated by
+slashes and starting with a slash (for example ``/DGA/Adobe``), and shall not
+show the internal identifiers of those scopes.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0002
+TITLE: Only tenant administrators manage scopes
+STATEMENT: >>>
+The system shall allow only members whose role in a tenant is administrator to
+create, rename, move and delete scopes of that tenant. Members with the editor
+or viewer role of the tenant shall be able to view its scope tree, shall not be
+offered the controls that manage scopes, and shall be refused if they attempt
+such an action. The role is that of the member in the tenant of the request: an
+administrator of one tenant has no rights over the scopes of another.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0003
+STATUS: Withdrawn
+TITLE: (Withdrawn) Tenant shown in the administration scope list only when it distinguishes
+STATEMENT: >>>
+Withdrawn in ContractMgr2: there is no administration site (decision D5 of the plan).
+Kept for history:
+
+The scope list of the administration site shall show the tenant of each scope,
+and offer filtering by tenant, only when the person sees the scopes of more than
+one tenant. With a single tenant it shall show neither. The filter shall offer
+only tenants whose scopes the person may see.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0004
+TITLE: Scope lists ordered by the names of their path
+STATEMENT: >>>
+Wherever the system lists scopes of the scope tree it shall order them by the
+names of the scope path: ancestors' names first, then
+the scope's own name. The order shall ignore letter case and accents, and shall
+keep every scope directly after its parent and before the next sibling of that
+parent, so that the list reads as the tree does.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0005
+TITLE: Collapsible scope tree
+STATEMENT: >>>
+The scope tree shall let a person collapse and expand every scope that has
+sub-scopes, hiding or showing all of its descendants at any depth, and collapse
+or expand all scopes at once. Which scopes are collapsed shall be remembered for
+that person, on that device and for that tenant, across page reloads and across
+changes to the tree. Adding a sub-scope to a scope, or moving a scope under
+another, shall expand the destination so that the result is visible. Collapsing
+and expanding shall not require the right to manage scopes.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0006
+STATUS: Withdrawn
+TITLE: (Withdrawn) Collapsible scope list in the administration site
+STATEMENT: >>>
+Withdrawn in ContractMgr2: there is no administration site (decision D5 of the plan).
+Kept for history:
+
+The scope list of the administration site shall let a person collapse and
+expand every scope that has sub-scopes, and collapse or expand all of them at
+once, with the behaviour of SCP-0005. A scope shall be hidden whenever any of
+its ancestors is collapsed, whatever the ordering, filter, search or page of the
+list, so that the list never depends on its rows being contiguous. The whole
+tree of a tenant shall be listable on one page.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0007
+STATUS: Withdrawn
+TITLE: (Withdrawn) Administration scope list presented as an indented tree
+STATEMENT: >>>
+Withdrawn in ContractMgr2: there is no administration site (decision D5 of the plan).
+Kept for history:
+
+The scope list of the administration site shall present the scopes as a tree
+through its Name column alone: the name of each scope indented progressively by
+its depth in the tree, starting flush for top-level scopes, and the control that
+collapses and expands the scope placed after its name. The list shall not have
+a separate column for the path of the scope.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0008
+STATUS: Withdrawn
+TITLE: (Withdrawn) Administration scope list always in tree order
+STATEMENT: >>>
+Withdrawn in ContractMgr2: there is no administration site (decision D5 of the plan).
+Kept for history:
+
+The scope list of the administration site shall always present the scopes in the
+order of SCP-0004. It shall not offer sorting by any column, because sorting by
+another key would separate scopes from their parents, and it shall ignore a
+requested sort order, for example one kept in a saved address.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0009
+TITLE: Move scopes by dragging them
+STATEMENT: >>>
+The scope tree shall let a tenant administrator move a scope, with all its
+sub-scopes, under another scope or to the top level by dragging it onto that
+scope or onto a top-level drop area. The administrator shall be able to select
+several scopes and drag them together; the selection is moved as one operation
+that moves every selected scope or none. A selected scope whose ancestor is also
+selected moves with that ancestor, and a scope already under the destination is
+left as it is. A drop that would put a scope into itself or into one of its own
+sub-scopes, or that would give two scopes the same name under the destination,
+shall be refused with a message and change nothing. The destination shall be
+expanded afterwards so that the result is visible.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0010
+TITLE: Undo moves of scopes
+STATEMENT: >>>
+The scope tree shall offer a tenant administrator an Undo button that reverts
+that administrator's most recent move of scopes, whether made by dragging, with
+a selection or with the Move form, by putting every scope back under its
+previous parent, and, when used again, the earlier moves in reverse order. The
+button shall say what it would undo and shall be disabled when nothing can be
+undone. An undo shall change nothing and be refused with a message when a scope
+it concerns has since been deleted or moved elsewhere, when its previous parent
+no longer exists, or when its name is now taken there; the history of an
+administrator in a tenant shall be bounded to their latest 50 moves.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0011
+STATUS: Withdrawn
+TITLE: (Withdrawn) Drag and drop and Undo in the administration scope list
+STATEMENT: >>>
+Withdrawn in ContractMgr2: there is no administration site (decision D5 of the plan).
+Kept for history:
+
+The scope list of the administration site shall offer the moving of scopes by
+dragging, with the selection of several scopes, the top-level drop area and the
+Undo button, with the behaviour of SCP-0009 and SCP-0010. Because the list shows
+the scopes of every tenant, the tenant of a move shall be that of the scopes
+concerned: scopes of different tenants shall never be moved together, and a move
+shall be refused unless the person is an administrator of that tenant, with the
+same rule as SCP-0002 (a superuser who is not a member of the tenant has no right
+over its scopes). The controls shall be shown only on the rows of tenants the
+person administers. Undo shall revert the person's most recent move in any tenant
+they administer. A selected scope that is hidden by a collapsed ancestor shall
+not be dragged along with the visible ones. After a move the list shall be shown
+again with its collapse state kept and the destination expanded. A person who is
+not a superuser shall see in the list only the scopes of the tenants they are a
+member of, and a superuser shall see those of every tenant.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0012
+TITLE: Names stored in composed Unicode
+STATEMENT: >>>
+The system shall store the names of scopes, suppliers and key people, and compare
+them, in composed Unicode (NFC), whatever way they arrive: typed, pasted or read
+from file names, which macOS keeps decomposed. A name written with decomposed
+accents shall therefore equal, sort, search and clash like the same name written
+with composed ones. Names already stored decomposed shall be converted.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0013
+TITLE: Start and end dates of a scope
+STATEMENT: >>>
+A tenant administrator shall be able to set, change and clear the start and the
+end date of a scope in the scope tree (dates written YYYY-MM-DD; empty means
+unknown). The end can't be before the start and both must be between 1990 and
+2100; a refused change changes nothing and says why. The dates shall be shown in
+the tree next to the scope. Editors and viewers have no control for it and get
+403 if they post anyway; a scope of another tenant is not found.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0014
+TITLE: Scope chooser shows the whole location
+STATEMENT: >>>
+The list from which a scope is chosen for a contract or a tender (only scopes
+without sub-scopes are offered) shall show, for every choice, its whole location
+as in SCP-0001 (for example ``/DGA/Apps/Outsystems``) and not the name alone
+indented, so that the choice makes sense without the groups above it; the choices
+stay in the order of the scope tree.
+<<<
+
+[REQUIREMENT]
+UID: SCP-0015
+TITLE: Contracts of a scope by year
+STATEMENT: >>>
+A scope shall have a page, opened by its name in the scope tree by every role,
+that shows its whole location and the contracts in it and in all its sub-scopes as
+the table of CTR-0029 (by year, with the totals), with a Supplier column and, for
+a scope that has sub-scopes, a Scope column. Planned contracts are included and
+marked as such. A scope without contracts says so; a scope of another tenant or
+one that does not exist is not found; contracts of a scope whose id merely starts
+with the same digits are not included; the page only answers GET.
+<<<

@@ -1,0 +1,34 @@
+[DOCUMENT]
+TITLE: Procurement Workflow
+
+[REQUIREMENT]
+UID: WFL-0001
+TITLE: Diagram of the tender workflow with the number of tenders per state
+STATEMENT: >>>
+The system shall show every member of a tenant, read-only, a diagram of the
+workflow of a tender: one box for each of the thirteen states, grouped as Backlog
+(Lead), Funnel (Go to BASE) and Archive (Sucesso, Perdido, Cancelado), an arrow
+for each transition that TND-0003 allows, and on each box the number of tenders of
+the tenant that are in that state and are not archived (a state with none is
+shown dimmed). Only the data of the tenant is counted.
+<<<
+
+[REQUIREMENT]
+UID: WFL-0002
+TITLE: Readable arrows
+STATEMENT: >>>
+Arrows to the next state shall run down the funnel; an arrow that skips states
+shall go round them at a side of the column, and two arrows that skip overlapping
+states shall not run on the same side at the same distance. Arrows that end a
+tender (to Perdido or to Cancelado) shall be dashed. The diagram shall follow the
+transitions of the workflow, so that a change of the workflow changes it.
+<<<
+
+[REQUIREMENT]
+UID: WFL-0003
+TITLE: A state opens its tenders
+STATEMENT: >>>
+Clicking a state in the diagram shall open the list of tenders filtered to that
+state and to the open or the closed group (not archived), so that the number on
+the box matches the list it opens.
+<<<

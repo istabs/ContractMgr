@@ -1,0 +1,44 @@
+[DOCUMENT]
+TITLE: Security
+
+[REQUIREMENT]
+UID: SEC-0001
+TITLE: Content Security Policy
+STATEMENT: >>>
+Every page shall carry, in a meta element, a Content-Security-Policy that lets it
+run only scripts of the application itself (no inline script, no eval), load
+styles from the application and inline style attributes, load images from the
+application or as blob: (the pictures of the data folder), no plug-ins, and send
+no form anywhere. It shall also allow the page to work when opened from a file.
+The local server shall forbid the page to be framed (STO-0009).
+<<<
+
+[REQUIREMENT]
+UID: SEC-0002
+STATUS: Withdrawn
+TITLE: (Withdrawn) Transport and header hardening in production
+STATEMENT: >>>
+Withdrawn in ContractMgr2: there is no application server, session or cookie. The headers of the local
+server are in STO-0009; a public host provides HTTPS.
+Kept for history:
+
+In every environment responses shall forbid content-type sniffing, send the
+referrer only to the same origin and forbid framing. In production the system
+shall also redirect HTTP to HTTPS, tell browsers to keep to HTTPS (HSTS, one year
+unless DJANGO_HSTS_SECONDS says otherwise), send session and CSRF cookies only over
+HTTPS, restrict the session cookie to same-site navigation, and trust the
+X-Forwarded-Proto header only when DJANGO_TRUST_PROXY_SSL=1. Redirect and HSTS
+can be changed with DJANGO_SSL_REDIRECT and DJANGO_HSTS_SECONDS.
+<<<
+
+[REQUIREMENT]
+UID: SEC-0003
+TITLE: No inline scripts in pages
+STATEMENT: >>>
+No page shall contain inline script, an inline event handler or an expression
+evaluated by the browser, so that the policy can forbid them. Asking for a
+confirmation before a form is sent (data-confirm="message": nothing is sent unless
+the person agrees) and emptying a form after a successful request
+(data-reset-on-success) shall be done by a script file of the application and keep
+working in what HTMX swaps into the page.
+<<<

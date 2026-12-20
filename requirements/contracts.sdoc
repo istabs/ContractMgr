@@ -1,0 +1,468 @@
+[DOCUMENT]
+TITLE: Contracts
+
+[REQUIREMENT]
+UID: CTR-0001
+TITLE: Contract record
+STATEMENT: >>>
+The system shall keep, for each contract of a tenant: a number (free text, never
+empty, which need not be unique except for the numbers the system generates, see
+CTR-0010), the contract date, a short name (aka), a
+description, the contractual value in euros (not negative, two decimals,
+optional), the scope it belongs to, its supplier, its manager, the reference of
+the tender it came from (free text), the contractual start and end dates, the
+real start and end dates, notes, whether it is archived, and the other contracts
+it inherits from. Every date and the value are optional, because contracts are
+planned before they are signed.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0002
+TITLE: Planned contracts
+STATEMENT: >>>
+A contract whose number is still one the system generated (ctr-YYYY-xxx, see
+CTR-0010) shall be treated as planned: not yet contracted. Giving it its real
+number makes it a contract. The list of contracts shall let the person choose
+between active contracts (not archived and not planned), planned contracts (not
+archived), archived contracts and all of them.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0003
+TITLE: List, search and filter contracts
+STATEMENT: >>>
+The system shall list the contracts of the tenant, newest contract date first
+(those without a date last), with their number, short name, supplier, scope,
+value, dates and state. The person shall be able to search by number, short name,
+description, supplier or scope name, and to filter by state, by scope (a scope
+includes the contracts of all its sub-scopes), by supplier and by year of the
+contract date. The list shall show the total value of the contracts listed, and
+shall be paginated; the person shall be able to show all the contracts of the
+list on one page (up to 2000, beyond which the first 2000 are shown, with a notice
+to narrow the filters) and to go back to the pages, the filters being kept. The list can also be narrowed to the contracts a person manages (CTR-0022). The name of the supplier and the name of the scope of a
+contract, in the list and on the contract's page, shall lead to the list of the
+contracts of that supplier, or of that scope, only, in every state; on the
+contract's page every scope of its path shall do so, a group of scopes with its
+sub-scopes.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0004
+TITLE: Create and edit contracts
+STATEMENT: >>>
+Administrators and editors of a tenant shall be able to create and edit its
+contracts; viewers shall only see them. The system shall refuse a contract whose
+end date is before its start date (contractual or real), whose value is negative
+or has more than two decimals, that is its own inheritance, or whose scope,
+supplier, manager or inherited contracts belong to another tenant. The scope of a
+contract shall be a scope without sub-scopes. The value shall be accepted as
+people write it (10000, 10000,5, 10.000,50, 10.000,00 € or 10000.50) and shown as
+1.250.000,00 €.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0005
+TITLE: Archive and unarchive contracts
+STATEMENT: >>>
+Administrators and editors shall be able to archive a contract, which hides it
+from the active list without deleting it, and to restore it, both with the
+Archive/Restore button of the contract and with the Archived checkbox of the
+contract form.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0006
+TITLE: Delete contracts
+STATEMENT: >>>
+Only administrators shall be able to delete a contract, after confirmation.
+Deleting a contract removes it from the inheritance list of the contracts that
+inherit from it, and leaves those contracts otherwise as they are.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0007
+TITLE: A scope in use cannot be deleted
+STATEMENT: >>>
+A scope that has contracts shall not be deleted, and the refusal shall say how
+many contracts use it.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0008
+TITLE: Suppliers and key people
+STATEMENT: >>>
+The system shall keep, for each tenant, a list of suppliers (name, and the group
+they are filed under) and a list of key people (a short reference such as CSA,
+name, title, organisation and role) whom contracts refer to as supplier and as
+manager. Administrators and editors shall be able to add and change them. Names
+of suppliers and references of people shall be unique in the tenant, ignoring
+letter case and surrounding spaces. Only administrators shall be able to delete
+one, and only when no contract refers to it.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0009
+STATUS: Withdrawn
+TITLE: (Withdrawn) Import contracts from the Obsidian vault
+STATEMENT: >>>
+Withdrawn in ContractMgr2: the importers of the Obsidian vault are not ported; data arrive from the
+PostgreSQL database (decision D6, STO-0008).
+Kept for history:
+
+The system shall import the suppliers, the key people and the contracts of an
+Obsidian vault into a tenant, keeping where each came from so that a repeated
+import changes nothing already imported. It shall resolve the links of a contract
+to its scope, supplier, manager and inherited contracts, create a supplier or a
+person that is only named in a contract (rather than lose it), give a planned
+contract without a number a generated one (CTR-0010), read empty dates as absent, and report, without
+stopping, each datum it could not take over faithfully (an implausible date, an
+end before a start, a link that matches no scope or several, a reference to an
+unknown contract). It shall offer a dry run.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0010
+TITLE: Generated contract numbers
+STATEMENT: >>>
+A contract starts with a fictitious number, ctr-YYYY-xxx, where YYYY is the year
+of its contract date (the current year when it has none) and xxx is the sequence
+number within that year, in the tenant, written with at least three digits. The
+creation form shall suggest it; it shall be given automatically when a contract
+is created without a number, or with a generated number that is already taken.
+A sequence number shall never be given twice in the same year of a tenant, even
+when the contract that had it has been renumbered or deleted, and concurrent
+creations shall get different ones. A person can change the number afterwards,
+like any other, to what the contract is really called; the number can then not be
+emptied. A generated number shall not be used by two contracts of a tenant.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0011
+TITLE: Sort the contract list by its column headers
+STATEMENT: >>>
+The person shall be able to sort the list of contracts by clicking the headers of
+its columns (number, name, supplier, scope, value, date, contractual period and
+state). A click sorts by that column ascending; a click on the column that is the
+first sort key reverses it; a click on another column makes it the first key and
+keeps the previously chosen ones as the following keys, up to three, so that
+sorts compose. The header shall show the direction of every key with an arrow
+and, when there are several keys, their order; a key can be removed and the whole
+sort cleared. Text shall sort ignoring letter case and accents, and values that
+are absent (no supplier, scope, value or date) shall come last in either
+direction. Contracts that tie on every key keep the default order. The sort shall
+be kept when the person pages, shows all contracts or changes the filters, and
+anything in the address that is not a known column shall be ignored.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0012
+TITLE: Charges of a contract by period
+STATEMENT: >>>
+A contract shall hold its plan of execution as charges, one per period: a year
+(2026), a quarter (2026-Q2) or a month (2026-M04, M4 also accepted), with -e at
+the end for the effort variant. Each charge has a forecast, a plan and a real
+amount, any of which may be empty (two decimals, in euros). A period shall be
+given once per contract, whatever the case of its key, and a key that is not a
+period shall be refused. Deleting a contract deletes its charges. The importer
+of the vault shall take the periods of `execution` that have an amount over,
+leaving out, with a warning, a key that is not a period, an amount that is not a
+number or is out of range, and a period given twice; it shall also give the
+charges to a contract imported before this requirement, but never change those
+of a contract that already has some.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0013
+TITLE: Charges spread over the months
+STATEMENT: >>>
+The charge of a period shall be, in the budget, its plan and, where it has none,
+its forecast (in tracking, its real and, where it has none, its plan; a real of
+zero counts as zero). It shall be spread over the months of the period in which
+the contract is in force, from the real start (or the contractual one, or the
+contract date) to the real end (or the contractual one): evenly, a month begun
+counting whole; or, for the effort variant, in proportion to the days in force in
+each month. A missing start or end does not limit the term. A period with no day
+in force shall be spread over the whole period and flagged as outside the term.
+Periods that overlap shall add up.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0014
+TITLE: Budgeting area of a contract
+STATEMENT: >>>
+The page of a contract (and its side panel) shall have a budgeting area with a
+row for each year of the term of the contract, from the year it starts to the year
+it ends (the real dates, else the contractual ones, as in DSH-0003), adapting by
+itself when those dates change, and for each year the forecast, the plan and the
+real amount and the deviation (real less plan); years outside the term that
+already have an amount stay in the table, flagged. Totals, and what is missing to
+reach the value of the contract in the forecast and in the plan, shall be shown.
+Quarters, months and effort variants are listed apart (CTR-0016). Everyone can
+read it; administrators and editors can type the amounts of the years (empty
+clears; euro format as in CTR-0004). When the forecast or the plan of a year is
+set, what is missing to reach the value of the contract (the value less the same
+amount in every other year) shall be put at once in the following year, if that
+year is in the term and the contract has a value; if that amount would be
+negative the whole save shall be refused with a message and nothing changed.
+The real is never balanced. A save shall apply only the amounts that changed,
+all or none.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0015
+TITLE: Forecast distribution kept with the contract
+STATEMENT: >>>
+An administrator or editor shall be able to spread the value of the contract over
+the years of its term as forecast with one of: 9x5 (the working days of Lisbon,
+without weekends and the holidays: the national ones, Good Friday, Easter, Corpus
+Christi and 13 June), daily (every day), monthly (every month begun weighs the
+same) or annual (every year begun weighs the same, invoiced in the month the
+contract starts). The value of a month is that of its days (or its weight); a
+December is paid in the next year, except in the last year of the term, which is
+paid in itself; amounts are rounded to the cent and the last year takes the
+difference so that they add up to the value. Only the forecast of those years is
+written (the plan and the real are not touched), and the person shall be asked
+to confirm when the years already have a forecast. The distribution needs the
+value and the term and refuses otherwise, changing nothing. The distribution
+chosen (or manual, the default, which writes nothing) shall be saved with the
+contract, shall be shown highlighted, and shall not change when amounts are typed
+by hand. The importer shall take over the vault's choice (`forecast-dist`).
+<<<
+
+[REQUIREMENT]
+UID: CTR-0016
+TITLE: Editing quarters, months and effort variants
+STATEMENT: >>>
+In the budgeting area of a contract, below the years, administrators and editors
+shall be able to create, change and delete the periods that are not a plain year:
+a quarter (2026-Q2), a month (2026-M04), and the effort variant of any of them,
+or of a year (2026-e). Everyone shall see them, with the forecast, plan and real
+amount of each, in the order of the periods, flagged when the period has an
+amount and no day in the term of the contract. A key shall be written in its
+canonical form whatever the case or the form of the month typed (2026-m4-E is
+2026-M04-e) and a period that exists in another spelling is the same period; a
+key that is not a period, a plain year (which has its own table), a negative
+amount or more than two decimals shall be refused. A period left without any
+amount is deleted. Periods are not balanced into other periods or years; they
+are spread over their months (CTR-0013) and add to the year in the budget
+report. A save is all or nothing, and applies only what changed.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0017
+TITLE: Journal of a contract
+STATEMENT: >>>
+The page of a contract (and its side panel) shall show its journal under the main
+properties and before the budgeting area, titled Journal, collapsible and
+collapsed by default, showing how many lines it has, and, when opened, newest
+first: for each line the date, the author and the description, and, when there is
+one, the longer text on request. Everyone who can see the contract sees its
+journal. The entries of a contract are deleted with it.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0018
+TITLE: Write, change and delete contract journal entries
+STATEMENT: >>>
+Administrators and editors shall see, on the title line of the collapsed journal,
+a button Log, and be able to add an entry (date, today by default; author, one of
+the key people, by default the key person whose reference is the user's name,
+else the user's name, optional; description, required, at most 300 characters;
+details, optional) and to change one. Only administrators shall delete an entry.
+The author's name is kept if the key person is deleted. An entry of another
+tenant, or of another contract, shall not be reachable.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0021
+TITLE: The + button opens a modal for a new entry
+STATEMENT: >>>
+The button + (titled "Log an entry") of the journal of a contract and of a tender shall open a modal for
+a new entry of that contract or tender, always dated today: the date is shown, not
+asked, and the server dates the entry today whatever is sent. The author shall be
+chosen by default as in CTR-0018 (the user), the description shall be a single line
+with the cursor in it when the modal opens, the details a box of several lines, and
+the picker of links (CTR-0019) is offered. Enter in the description, and the button
+Save, shall save the entry and close the modal, and the page (or the side panel the
+button was in) shows it; the button Cancel, and Escape, shall close it saving
+nothing. An invalid entry (a blank or too long description) keeps the modal open
+with the reason and nothing saved. Without JavaScript the button leads to the page
+with the form. Only administrators and editors, only for the tenant's own contracts
+and tenders.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0019
+TITLE: Links to other content in journal text
+STATEMENT: >>>
+The description and the details of a journal entry, of a contract or of a tender,
+shall show a reference written as [[kind:key]] or [[kind:key|label]] as a link to
+what it names, where kind is contract (key: the number), tender, supplier or scope
+(key: the id), person (key: the reference) or report (key: activity, budget,
+durations, fulfilment, gantt, priority or workflow). Without a label the link
+shows the name of the target; an archived contract or tender is marked archived.
+A reference to something that does not exist in the tenant, or that is written
+wrongly, is shown as muted text, never as a link, and never reaches another
+tenant. All other text is shown as text, never as HTML.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0020
+TITLE: Choose ascending or descending per column, and add columns to the sort
+STATEMENT: >>>
+Beside every sortable header of the contract and tender lists the person shall be
+able to pick directly the ascending or the descending direction of that column. A
+column that is already a sort key keeps its place and only changes direction; a
+column that is not yet a key is added as the last key, so that choosing columns one
+after the other builds a composed sort (CTR-0011), up to three keys, the last being
+replaced when there are three. The direction in use shall be marked. The other
+filters stay in the links and the page does not.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0022
+TITLE: Contracts of a person
+STATEMENT: >>>
+The list of contracts shall be able to be narrowed to the contracts a key person
+manages (a filter "manager", chosen from the key people and kept with the other
+filters, the sort and the pages); an unknown, foreign or malformed person shall be
+ignored. A person may be deleted only when no contract at all refers to them, as
+in CTR-0008, whatever its state. (What People shows for each person is CTR-0026.)
+The list of Suppliers keeps counting every contract of the supplier.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0023
+TITLE: A refused deletion points to what blocks it
+STATEMENT: >>>
+When a supplier or a key person cannot be deleted because other records use it
+(contracts, or tenders where the person is a focal point), the refusal shall list
+those records as links to their edit pages, so that the person can change them and
+try again. Records the user cannot reach are not linked.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0024
+TITLE: Sort Suppliers and People by their headers
+STATEMENT: >>>
+The tables of Suppliers (name, group, contracts) and of People (reference, name,
+title, organisation, role, backlinks) shall be sortable by their headers
+exactly as the contract list is (CTR-0011, CTR-0020): composing sorts of up to
+three keys written in the address as `sort=`, a direction chosen per column, a
+key removed with its ×, and "Clear sort". Text ignores case and accents and empty
+values come last in both directions; the counts sort as numbers and are the ones
+shown (every contract of a supplier, the backlinks of a person, CTR-0026).
+Ties keep the default order, and anything unknown in `sort` is ignored.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0025
+TITLE: People are edited inline, a column at a time
+STATEMENT: >>>
+On the list of People, administrators and editors shall be able to change the
+name, title, organisation and role of a person directly in the table
+(double-click or Enter on a cell). They shall be able to select a vertical set of
+cells of one column (click, drag, Shift-click or Shift with the arrow keys) and
+paste a text over them: one value is set on every selected cell; several lines are
+set one per selected cell from the top, or, from a single selected cell, down the
+rows. The selected values can be copied. All the cells of one paste are saved
+together or not at all, under the rules of the Edit page (no field exceeds its length; the reference,
+which opens the person's Edit page, is changed there); a
+refusal says why and changes nothing. Viewers see the table without these
+controls and cannot change anything; a person of another tenant or one that no
+longer exists is refused.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0026
+TITLE: Backlinks of a person
+STATEMENT: >>>
+The list of People shall have a column "Backlinks" instead of "Active contracts".
+For each person it shall show the number of records that refer to them: every
+contract they manage, in any state, plus every tender of which they are a focal
+point (a tender counted once, however many of its focal roles they hold). A
+number above zero shall open, on click, a list of links to those records
+(contracts first, then tenders), each a link to the record's page; zero is shown
+as plain 0. Only records of the active tenant are counted or linked. The column
+shall sort as a number (CTR-0024). The number agrees with the rule that a
+person may be deleted only when nothing refers to them (CTR-0008, CTR-0022).
+<<<
+
+[REQUIREMENT]
+UID: CTR-0027
+TITLE: The title of a person is chosen from a table of titles
+STATEMENT: >>>
+Each tenant shall have a table of titles (Director, Eng., Dr., ...) and the title
+of a person shall refer to one of them (or to none), instead of being free text.
+A page "Titles" shall list the titles with the number of people who hold each,
+sortable by its headers as in CTR-0024. Administrators and editors shall be able to
+add and rename a title; a title is unique in the tenant ignoring letter case and
+surrounding spaces, is not empty and has at most 50 characters. Renaming a title
+changes it for everyone who holds it. Only administrators shall be able to delete
+a title, and only when no person holds it; the refusal links to those people as in
+CTR-0023. A person's Edit page offers the titles of the tenant only, and the
+inline grid of CTR-0025 takes a title as text that must name an existing title
+ignoring case and spaces (an empty text clears it; an unknown name is refused and
+changes nothing, saying to add it on the Titles page). People sort by the name of
+the title, empty last. Viewers see the page and change nothing; a title of another
+tenant is never listed, offered, accepted or reachable. The titles already typed on
+people become titles, one per name ignoring case and spaces in each tenant, and the
+import from the vault (CTR-0009) creates the titles it meets.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0028
+TITLE: Changes of state in the journal of a contract
+STATEMENT: >>>
+Archiving and restoring a contract shall each add a line to its journal (when,
+who, "Archived" or "Restored", and the state before and after); doing nothing
+because the contract is already in that state adds nothing. Only administrators
+shall be able to edit such a line (the journal list shows its date, not its time): its date, time, author and description (not
+empty, at most 300 characters; the author at most 150), the time kept when left
+empty. The states cannot be changed. Editors and viewers see no Edit link and
+get 403; a line of another contract or tenant is not found; a refused edit
+changes nothing.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0029
+TITLE: Contracts of a supplier by year
+STATEMENT: >>>
+A supplier shall have a page, opened by its name in the Suppliers list by every
+role, that shows the contracts it won as a table grouped by year, newest year
+first and contracts without a date last. A contract belongs to the year of its
+contractual start, else of its contract date. Each row has the contract number
+(a link to the contract, with a mark when it is archived), a short description (the
+short name, else the start of the description), the scope, the value and the
+contractual period; inside a year the rows follow their start, then their number.
+Each year has the total of its values and the table the grand total and the number
+of contracts; a contract without a value adds nothing. Planned contracts (not yet
+numbered, so not won) are left out. A supplier without contracts says so; a
+supplier of another tenant or one that does not exist is not found; the page only
+answers GET. Editors and administrators also see an Edit link.
+<<<
+
+[REQUIREMENT]
+UID: CTR-0030
+TITLE: Price of the contracts over time on a supplier and on a scope
+STATEMENT: >>>
+Above the table of CTR-0029 (and of SCP-0015) a chart, after the vault's
+scope-price, shall show the average monthly price of the contracts over time:
+time across, euros per month up from zero. Each contract is a step from the start
+to the end of its term (the real dates before the contractual ones; the contract
+date as the last resort for the start) at the height of its value divided by the
+months of the term, so that the area is the value. The value is the sum of the
+charges of its plan of execution (the real before the plan, CTR-0013) or, with no
+charges, the value of the contract; with a plan the step changes height with the
+periods, a monthly period spreading its charge over the months in force and an
+effort period over the days. Contracts in force together overlap and, while two or
+more are, a line adds their prices. A dashed line marks today and, on a scope, a
+second one the end of the scope (its own or that of the nearest group above it that
+has one) when they fall inside the chart. A step is a link to its contract and has
+a tooltip with the supplier, term, value, price per month and the charge of each
+period, flagging charges outside the term; the contract number is written on the
+step when it fits. Under the chart: the years covered (time with several contracts
+counts once), the total value and the mean price per month. A contract without a
+value or without a whole term is not drawn; with none to draw there is no chart.
+The chart is drawn by the server, without script, in the colours of the theme.
+<<<

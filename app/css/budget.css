@@ -1,0 +1,61 @@
+/* The Budget report (BUD-0001...): the vault's execution-plan/view.css on the app's own colours. */
+main:has(.bd) { max-width: none; }
+.bd {
+    --bd-series: #2a78d6;
+    --bd-hover: color-mix(in srgb, var(--accent) 12%, transparent);
+    --bd-faint: color-mix(in srgb, var(--muted) 70%, var(--bg));
+    --bd-head: color-mix(in srgb, var(--fg) 5%, var(--bg));
+    position: relative;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bd { --bd-series: #3987e5; } }
+:root[data-theme="dark"] .bd { --bd-series: #3987e5; }
+.bd-empty, .bd-note { color: var(--muted); }
+.bd-note { margin-top: .5em; font-size: .9em; }
+.bd-list summary { cursor: pointer; }
+.bd-list[open] summary { margin-bottom: .4em; }
+.bd [hidden] { display: none; }
+
+.bd-toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: .5em; }
+.bd-control { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .9em; }
+.bd-search { display: inline-flex; gap: 4px; align-items: center; }
+.bd-search input { width: 14em; }
+.bd-search button { padding: 0 8px; }
+
+.bd-figure { width: 100%; margin: .5em 0 1em; }
+.bd-chart { display: block; overflow: visible; }
+.bd-chart .bd-grid { stroke: var(--line); stroke-width: 1; }
+.bd-chart .bd-base { stroke: var(--bd-faint); stroke-width: 1; }
+.bd-chart .bd-axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bd-chart .bd-label { fill: var(--fg); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bd-chart .bd-total, .bd-chart .bd-share { fill: var(--bd-series); }
+.bd-chart .bd-share { pointer-events: none; }
+.bd-chart.bd-sharing .bd-total { fill-opacity: .25; }
+.bd-chart .bd-hit { fill: transparent; }
+.bd-chart .bd-bar:hover .bd-total { fill-opacity: .8; }
+
+.bd-tip {
+    position: absolute; z-index: 5; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg); box-shadow: 0 2px 8px rgb(0 0 0 / .25); color: var(--fg); font-size: .9em; white-space: nowrap; pointer-events: none;
+}
+.bd-tip[hidden] { display: none; }
+.bd-tip-title { font-weight: 600; }
+
+.bd-scroll { overflow-x: auto; }
+.bd-table { width: 100%; border-collapse: collapse; }
+.bd-table th, .bd-table td { padding: 3px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.bd-table tbody tr:hover td { background: var(--bd-hover); }
+.bd-table tr.bd-scope td { font-weight: 600; cursor: pointer; }
+.bd-table tr.bd-depth-1 td { background: var(--bd-head); border-top: 1px solid var(--line); }
+.bd-table tr.bd-depth-3 td, .bd-table tr.bd-depth-4 td { font-weight: 500; }
+.bd-table tr.bd-scope td:first-child { white-space: nowrap; }
+.bd-fold { display: inline-block; width: 1.1em; color: var(--bd-faint); }
+.bd-table tr.bd-scope input[type="checkbox"] { margin: 0 6px 0 0; vertical-align: middle; }
+.bd-table tr.bd-off td { color: var(--bd-faint); cursor: default; }
+.bd-table tr.bd-off .bd-scope-name, .bd-table tr.bd-off .bd-value { text-decoration: line-through; }
+.bd-table tfoot td { font-weight: 600; }
+.bd-table tfoot tr:first-child td { border-top: 1px solid var(--line); }
+.bd-table tfoot .bd-running td { color: var(--muted); }
+.bd-table .bd-desc { min-width: 14em; }
+.bd-table .bd-value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bd-table td.bd-sum { font-weight: 600; }
+.bd-table .bd-warn { margin-left: .35em; color: #e8890c; cursor: help; }

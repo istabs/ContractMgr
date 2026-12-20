@@ -1,0 +1,60 @@
+[DOCUMENT]
+TITLE: Procurement Priority
+
+[REQUIREMENT]
+UID: PRI-0001
+TITLE: Map of the tenders to treat first
+STATEMENT: >>>
+The system shall show every member of a tenant, read-only, a map of the tenders
+to treat first so as to lose the least of the execution of the year after the
+current one (or of the year asked for, between 2000 and 2100): the tenders that
+are not archived, not lost or cancelled, not already awarded (Contrato, TdC or
+Sucesso: listed apart) and without a real handover date. Each shall be shown by
+its expected delay against the start of its contract, in a chart (delay across,
+impact up, the size of the bubble the value), in a table and in summary tiles.
+Only the data of the tenant is used.
+<<<
+
+[REQUIREMENT]
+UID: PRI-0002
+TITLE: Charge and what is lost to a delay
+STATEMENT: >>>
+The charge of a contract shall be its value or, when it has none, the base price
+of its tender (shared equally by the contracts of the tender that have no value),
+spread evenly over the days it is in force, which are from the real start (or the
+contractual start, or the contract date) to the real end (or the contractual
+end). Each day of delay, from the start of the contract to the expected end of
+the tender, takes away the charge of that day: what falls in the year before the
+year of the map is carried over into it, and what falls in the year itself is not
+executed in it. A contract without value or without both dates has no charge.
+<<<
+
+[REQUIREMENT]
+UID: PRI-0003
+TITLE: Delay, impact and priority in two scenarios
+STATEMENT: >>>
+For each tender the system shall calculate, in each of two scenarios (the
+forecast end of the tender, as in DSH-0005, and the planned dates: the planned
+end of the visas or, with none, of the contract), the expected end, the delay in
+days against the earliest start of its contracts (negative is slack), the charge
+carried over, the charge that falls short, and the impact, which is their sum. The
+tender shall be P1 when the impact is at least 100 000 €, P2 from 20 000 €, P3
+above zero; with no impact it shall be "on time" if it has a value and "no data"
+if not. The last day to give Go (the start less the type's total days) shall be
+shown for a tender that has not been given Go and whose type has total days.
+<<<
+
+[REQUIREMENT]
+UID: PRI-0004
+TITLE: Controls, detail and explanations
+STATEMENT: >>>
+The person shall be able to choose the scenario and the scale of the impact axis
+(square root, linear, log), show or hide each priority, filter by words (name,
+short name, type, state, owner) and sort the table by its headers. Hovering a
+bubble or a row shall highlight it in both and show its figures; clicking (or
+Enter) shall pin its detail, with the links to the tender and its contracts, and
+Escape shall clear it. Each summary tile shall explain what it measures, how it is
+calculated, how to read it and its limits, with the present values. Labels shall
+be drawn from the largest impact down, never over each other. The tenders already
+awarded shall be listed under the chart.
+<<<

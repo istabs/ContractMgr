@@ -1,0 +1,941 @@
+/* The Gantt by scope (GNT-0001...): the vault's gantt-scopes/view.css on the app's own colours. The vault's
+   theme variables are defined here from the app's, so the rules below are the vault's, unchanged. */
+.gs {
+    --background-primary: var(--bg);
+    --background-secondary: color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --background-secondary-alt: color-mix(in srgb, var(--fg) 9%, var(--bg));
+    --background-modifier-border: var(--line);
+    --background-modifier-hover: color-mix(in srgb, var(--accent) 12%, transparent);
+    --text-normal: var(--fg);
+    --text-muted: var(--muted);
+    --text-faint: color-mix(in srgb, var(--muted) 70%, var(--bg));
+    --text-accent: var(--accent);
+    --interactive-accent: var(--accent);
+    --color-red: #e03131;
+    --color-green: #08b94e;
+    --color-blue: #027aff;
+}
+a.gs-bar { display: block; text-decoration: none; color: inherit; }
+.gs-toolbar button.mod-cta { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gs-toolbar button { padding-top: 0; padding-bottom: 0; }
+.gs-toolbar input[type=date] { padding-top: 0; padding-bottom: 0; }
+main:has(.gs) { max-width: none; }
+
+
+.gs {
+    /* definidos em view.js (ROW_HEIGHT / BAR_HEIGHT) */
+    --gs-row-h: 22px;
+    --gs-bar-h: 14px;
+    /* cinzento fixo (igual em tema claro/escuro) para suportar texto branco */
+    --gs-grey: 90, 90, 90;
+    /* compacto, para caberem mais linhas em ecrãs pequenos */
+    font-size: 12px;
+}
+
+
+/* Os botões ficam fixos no topo; só o gráfico tem scroll */
+.gs-toolbar {
+    position: sticky;
+    top: var(--top-h, 3rem);
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 2px 0 4px;
+    background: var(--background-primary);
+}
+
+.gs-toolbar button,
+.gs-toolbar input {
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: inherit;
+}
+
+/* Calendários da janela temporal */
+.gs-window {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-left: 10px;
+}
+
+/* Pesquisa */
+.gs-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 10px;
+}
+
+.gs-search input {
+    width: min(150px, 32vw);
+}
+
+.gs-search button {
+    min-width: 2em;
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.gs-search-status {
+    min-width: 4.5em;
+    color: var(--text-muted);
+    font-size: 0.85em;
+    text-align: center;
+    white-space: nowrap;
+}
+
+mark.gs-search-mark {
+    padding: 0 1px;
+    border-radius: 2px;
+    background: #ffe066;
+    color: #1f2328;
+}
+
+/* Correspondência que só existe numa descrição/dica não visível. */
+.gs-search-hit.gs-bar,
+.gs-search-hit > .gs-label {
+    box-shadow: inset 0 0 0 2px #ffd43b;
+}
+
+.gs-search-current.gs-bar,
+.gs-search-current > .gs-label {
+    box-shadow: inset 0 0 0 3px #f59f00;
+}
+
+/* The contract or tender open in the side panel (GNT-0008) */
+.gs-row.gs-active {
+    background: rgba(122, 162, 255, .18);
+}
+
+.gs-bar.gs-active {
+    outline: 3px solid var(--accent, #2f5fd0);
+    outline-offset: -1px; /* inside the bar, and no z-index: the sticky descriptions stay above it */
+}
+
+.gs-label > a.gs-active {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.gs-window-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+}
+
+.gs-spacer {
+    flex: 1 1 auto;
+}
+
+.gs-chart {
+    /* --gs-max-h: altura disponível, definida em view.js */
+    overflow: auto;
+    max-height: var(--gs-max-h, calc(100vh - 230px));
+    min-height: 140px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px;
+}
+
+.gs-body {
+    position: relative;
+    min-width: 100%;
+}
+
+/* ---- Linhas ---- */
+
+.gs-row {
+    display: flex;
+    align-items: stretch;
+    height: var(--gs-row-h);
+}
+
+.gs-label {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    flex: 0 0 var(--gs-label-w);
+    width: var(--gs-label-w);
+    box-sizing: border-box;
+    /* --gs-indent: nível do grupo, definido em view.js (INDENT) */
+    padding: 0 8px 0 calc(8px + var(--gs-indent, 0px));
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    background: var(--background-primary);
+    border-right: 1px solid var(--background-modifier-border);
+    will-change: transform; /* its own layer, so that it is composited above the bars in Safari (GNT-0009) */
+}
+
+.gs-track {
+    position: relative;
+    z-index: 1; /* a stacking context: whatever a bar does (hover, outline, opacity) stays below the sticky descriptions (3) */
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.gs-link {
+    color: var(--link-color, var(--text-accent));
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.gs-link:hover {
+    text-decoration: underline;
+}
+
+/* ---- Cabeçalho / grelha ---- */
+
+/* O eixo das datas fica fixo no topo do gráfico */
+.gs-header {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.gs-header .gs-track {
+    background: var(--background-primary);
+}
+
+.gs-header .gs-label {
+    z-index: 5;
+}
+
+/* Pega para ajustar a largura da coluna de nomes */
+.gs-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+    border-right: 3px solid var(--background-modifier-border);
+}
+
+.gs-resizer:hover,
+.gs-resizer.gs-dragging {
+    border-right-color: var(--interactive-accent, var(--text-accent));
+}
+
+.gs-grid {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--gs-label-w);
+    right: 0;
+    pointer-events: none;
+}
+
+.gs-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px solid var(--background-modifier-border);
+    opacity: 0.5;
+}
+
+.gs-tick.gs-tick-year {
+    opacity: 1;
+    border-left-color: var(--text-faint);
+}
+
+.gs-tick-label {
+    position: absolute;
+    top: 0;
+    line-height: var(--gs-row-h);
+    padding-left: 4px;
+    font-size: 0.85em;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.gs-tick-label.gs-tick-year {
+    color: var(--text-normal);
+    font-weight: 600;
+}
+
+.gs-today {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px solid var(--color-red, #e03131);
+    z-index: 2;
+    pointer-events: auto;
+}
+
+/* ---- Scope ---- */
+
+.gs-scope {
+    border-top: 1px solid var(--background-modifier-border);
+}
+
+.gs-scope .gs-label,
+.gs-scope .gs-track {
+    background: var(--background-secondary);
+}
+
+.gs-scope {
+    cursor: pointer;
+}
+
+.gs-scope .gs-label {
+    font-weight: 600;
+    justify-content: space-between;
+}
+
+.gs-scope-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gs-chevron {
+    flex: 0 0 auto;
+    width: 1em;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+/* a faixa do scope cobre a grelha; a linha de hoje fica por cima */
+.gs-scope .gs-track {
+    z-index: 1;
+}
+
+/* Scope terminado: nome esbatido; a zona depois do fim fica sombreada */
+
+.gs-ended .gs-label {
+    font-weight: 400;
+}
+
+.gs-ended .gs-scope-name,
+.gs-ended .gs-scope-name .gs-link {
+    color: var(--text-faint);
+}
+
+.gs-ended .gs-track > .gs-bar {
+    opacity: 0.55;
+}
+
+.gs-end-tag {
+    white-space: nowrap;
+}
+
+.gs-end-tag.gs-end-warn {
+    color: var(--color-red, #e03131);
+    font-weight: 600;
+}
+
+.gs-end-zone,
+.gs-start-zone,
+.gs-swatch.gs-end-swatch,
+.gs-swatch.gs-start-swatch {
+    background: repeating-linear-gradient(
+        135deg,
+        rgba(var(--gs-grey), 0.22) 0 3px,
+        transparent 3px 6px
+    );
+    border-left: 2px solid rgba(var(--gs-grey), 0.8);
+}
+
+.gs-end-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+/* Antes do início do scope: o simétrico da zona depois do fim */
+.gs-start-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-left: none;
+    border-right: 2px solid rgba(var(--gs-grey), 0.8);
+    pointer-events: none;
+}
+
+.gs-swatch.gs-end-swatch,
+.gs-swatch.gs-start-swatch {
+    border-top: none;
+    border-bottom: none;
+    border-radius: 0;
+}
+
+.gs-swatch.gs-end-swatch {
+    border-right: none;
+}
+
+.gs-swatch.gs-start-swatch {
+    border-left: none;
+    border-right: 2px solid rgba(var(--gs-grey), 0.8);
+}
+
+/* Grupo de scopes (diretoria) */
+
+.gs-group {
+    border-top: 2px solid var(--background-modifier-border);
+}
+
+.gs-group .gs-label,
+.gs-group .gs-track {
+    background: var(--background-secondary-alt, var(--background-secondary));
+}
+
+.gs-group .gs-label {
+    font-weight: 700;
+}
+
+/* Níveis de grupo: 1 e 2 têm realce; 3 e seguintes ficam como grupo base */
+
+.gs-lvl1 .gs-label,
+.gs-lvl1 .gs-track {
+    background: color-mix(in srgb, var(--interactive-accent) 28%, var(--background-secondary));
+}
+
+.gs-lvl1 .gs-label {
+    font-weight: 800;
+    font-size: 1.15em;
+}
+
+.gs-lvl2 .gs-label {
+    font-weight: 700;
+    font-size: 1.05em;
+}
+
+/* Scope (linha acima de Contratos/Procedimentos): preto e negrito, mesmo terminado */
+
+.gs-scope:not(.gs-group) .gs-label,
+.gs-scope:not(.gs-group) .gs-label .gs-scope-name,
+.gs-scope:not(.gs-group) .gs-label .gs-link {
+    color: var(--text-normal);
+    font-weight: 700;
+}
+
+.gs-count {
+    font-weight: 400;
+    font-size: 0.85em;
+    color: var(--text-muted);
+}
+
+.gs-kind {
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.gs-tender .gs-label,
+.gs-contracts .gs-label,
+.gs-section .gs-label {
+    /* 8px do label + 1em do chevron + 6px de intervalo do scope */
+    padding-left: calc(14px + 1em + var(--gs-indent, 0px));
+}
+
+/* Contratos e procedimentos listados: indentados em relação aos
+   títulos "Contratos" e "Procedimentos" */
+.gs-tender .gs-label,
+.gs-contracts.gs-nodate .gs-label {
+    padding-left: calc(14px + 2.2em + var(--gs-indent, 0px));
+}
+
+/* Separação entre os contratos e os procedimentos de um scope */
+.gs-divider {
+    border-top: 1px solid var(--background-modifier-border);
+    box-sizing: border-box;
+}
+
+.gs-ref {
+    flex: 0 0 auto;
+}
+
+/* Tipo de contratação (campo ccp): link junto ao identificador */
+.gs-ccp {
+    flex: 0 0 auto;
+    padding: 0 5px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 8px;
+    font-size: 0.8em;
+    line-height: 1.5;
+}
+
+.gs-desc {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-muted);
+}
+
+/* ---- Barras ---- */
+
+.gs-bar {
+    position: absolute;
+    top: calc((var(--gs-row-h) - var(--gs-bar-h)) / 2);
+    height: var(--gs-bar-h);
+    min-width: 4px;
+    box-sizing: border-box;
+    border-radius: 3px;
+    overflow: hidden;
+    cursor: pointer;
+    z-index: 1;
+    --gs-c: var(--color-blue-rgb, 2, 122, 255);
+    border: 1px solid rgba(var(--gs-c), 0.9);
+    /* no transition: Safari puts an animated bar in a layer drawn above the sticky descriptions (GNT-0009) */
+}
+
+.gs-bar-text {
+    position: relative;
+    z-index: 1;
+    display: block;
+    padding: 0 4px;
+    font-size: 0.88em;
+    line-height: calc(var(--gs-bar-h) - 2px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-normal);
+}
+
+/* Contratos */
+
+.gs-contract {
+    --gs-c: var(--color-purple-rgb, 120, 82, 238);
+    top: calc((var(--gs-row-h) - var(--gs-bar-h) - 4px) / 2);
+    height: calc(var(--gs-bar-h) + 4px);
+    /* escurecido para o texto branco ter contraste nos dois temas */
+    background:
+        linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)),
+        rgb(var(--gs-c));
+}
+
+.gs-contract .gs-bar-text {
+    line-height: calc(var(--gs-bar-h) + 2px);
+    font-weight: 600;
+    color: #fff;
+}
+
+.gs-contract.gs-future {
+    background: rgba(var(--gs-c), 0.3);
+}
+
+.gs-contract.gs-future .gs-bar-text {
+    color: var(--text-normal);
+}
+
+.gs-contract.gs-risk {
+    --gs-c: 220, 0, 0;
+    background: rgb(var(--gs-c));
+    outline: 1px solid #000;
+    outline-offset: -1px;
+}
+
+/* risco assumido (override): laranja forte */
+.gs-contract.gs-risk.gs-override {
+    --gs-c: 255, 120, 0;
+}
+
+.gs-contract.gs-risk .gs-bar-text,
+.gs-contract.gs-future.gs-risk .gs-bar-text {
+    color: #fff;
+}
+
+.gs-contract.gs-done {
+    --gs-c: var(--gs-grey);
+    background: rgb(var(--gs-c));
+}
+
+.gs-contract.gs-done .gs-bar-text {
+    color: #fff;
+}
+
+/* Desvio entre as datas previstas e as reais: mesmas cores, padrão oblíquo */
+
+.gs-contract.gs-has-gap {
+    border-right: none;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.gs-bar.gs-contract.gs-gap {
+    border-left: none;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    background:
+        linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)),
+        repeating-linear-gradient(
+            135deg,
+            rgb(var(--gs-c)) 0 4px,
+            rgba(var(--gs-c), 0.25) 4px 8px
+        );
+}
+
+/* Desvio de início: à esquerda da parte cheia */
+
+.gs-contract.gs-has-lead {
+    border-left: none;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.gs-bar.gs-contract.gs-gap.gs-lead {
+    border-left: 1px solid rgba(var(--gs-c), 0.9);
+    border-right: none;
+    border-radius: 3px 0 0 3px;
+}
+
+.gs-contract.gs-gap.gs-future {
+    background: repeating-linear-gradient(
+        135deg,
+        rgba(var(--gs-c), 0.3) 0 4px,
+        rgba(var(--gs-c), 0.08) 4px 8px
+    );
+}
+
+.gs-contract.gs-gap.gs-done {
+    background: repeating-linear-gradient(
+        135deg,
+        rgb(var(--gs-c)) 0 4px,
+        rgba(var(--gs-c), 0.25) 4px 8px
+    );
+}
+
+/* Resumo das vigências na linha de um scope recolhido */
+
+.gs-contract.gs-mini {
+    top: calc((var(--gs-row-h) - 8px) / 2);
+    height: 8px;
+    opacity: 0.75;
+}
+
+.gs-milestone {
+    width: 12px;
+    height: 12px;
+    top: calc((var(--gs-row-h) - 12px) / 2);
+    margin-left: -6px;
+    transform: rotate(45deg);
+    border-radius: 2px;
+}
+
+.gs-milestone .gs-bar-text {
+    display: none;
+}
+
+/* Projetos: fundo tracejado = planeado, .gs-real = decorrido */
+
+.gs-tender-bar {
+    background: repeating-linear-gradient(
+        135deg,
+        rgba(var(--gs-c), 0.22) 0 4px,
+        rgba(var(--gs-c), 0.08) 4px 8px
+    );
+}
+
+.gs-real {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background: rgba(var(--gs-c), 0.55);
+}
+
+.gs-tender-bar.gs-solid {
+    background: rgba(var(--gs-c), 0.55);
+}
+
+.gs-tender-bar.gs-late {
+    --gs-c: var(--color-red-rgb, 233, 49, 71);
+}
+
+.gs-tender-bar.gs-done {
+    --gs-c: var(--gs-grey);
+    background: rgb(var(--gs-c));
+}
+
+.gs-tender-bar.gs-done .gs-real {
+    background: transparent;
+}
+
+.gs-tender-bar.gs-done .gs-bar-text {
+    font-weight: 600;
+    color: #fff;
+}
+
+/* Fim previsto depois do fim planeado: fundo vermelho cheio */
+
+.gs-tender-bar.gs-overrun {
+    --gs-c: var(--color-red-rgb, 233, 49, 71);
+    background:
+        linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.15)),
+        rgb(var(--gs-c));
+}
+
+.gs-tender-bar.gs-overrun .gs-real {
+    background: transparent;
+}
+
+.gs-tender-bar.gs-overrun .gs-bar-text {
+    font-weight: 600;
+    color: #fff;
+}
+
+/* ---- Setas projeto -> contrato ---- */
+
+.gs-links {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--gs-label-w);
+    right: 0;
+    z-index: 1;
+    pointer-events: none;
+    --gs-arrow-c: var(--text-muted);
+}
+
+.gs-arrow {
+    /* no transition either (GNT-0009) */
+}
+
+.gs-arrow-h,
+.gs-arrow-v,
+.gs-arrow-tip {
+    position: absolute;
+}
+
+.gs-arrow-h {
+    height: 0;
+    margin-top: -1px;
+    border-top: 2px solid var(--gs-arrow-c);
+}
+
+.gs-arrow-v {
+    width: 0;
+    margin-left: -1px;
+    border-left: 2px solid var(--gs-arrow-c);
+}
+
+.gs-arrow-tip {
+    width: 0;
+    height: 0;
+    margin-left: -5px;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-bottom: 7px solid var(--gs-arrow-c);
+}
+
+/* ---- Setas de sucessão entre contratos (inherits) ---- */
+
+.gs {
+    --gs-inherit-c: var(--color-blue, #027aff);
+}
+
+.gs-links-top {
+    z-index: 2;
+}
+
+.gs-inh-s,
+.gs-inh-s > div,
+.gs-inh-u,
+.gs-inh-tip {
+    position: absolute;
+}
+
+/*
+ * Curva em "S": dois quartos de elipse, desenhados a descer da
+ * esquerda para a direita e espelhados para os outros sentidos.
+ * A posição e as alturas são definidas em view.js (placeInherit).
+ */
+.gs-inh-s {
+    overflow: hidden;
+}
+
+.gs-inh-s.gs-inh-l {
+    transform: scaleX(-1);
+}
+
+.gs-inh-s.gs-inh-flip {
+    transform: scaleY(-1);
+}
+
+.gs-inh-s.gs-inh-l.gs-inh-flip {
+    transform: scale(-1, -1);
+}
+
+.gs-inh-s > div {
+    box-sizing: border-box;
+    border: 0 solid var(--gs-inherit-c);
+}
+
+.gs-inh-s > div:first-child {
+    top: 0;
+    left: 0;
+    width: calc(50% + 1px);
+    border-left-width: 2px;
+    border-bottom-width: 2px;
+    border-bottom-left-radius: 100%;
+}
+
+.gs-inh-s > div:last-child {
+    left: 50%;
+    width: 50%;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-top-right-radius: 100%;
+}
+
+/* Sucessor na mesma linha: arco por baixo das duas barras */
+.gs-inh-u {
+    box-sizing: border-box;
+    height: 6px;
+    border: 2px solid var(--gs-inherit-c);
+    border-top: none;
+    border-radius: 0 0 5px 5px;
+}
+
+/* Ponta: para baixo (entra por cima) ou para cima (entra por baixo) */
+.gs-inh-tip {
+    width: 0;
+    height: 0;
+    margin-left: -4px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+}
+
+.gs-inh-tip.gs-inh-down {
+    border-top: 5px solid var(--gs-inherit-c);
+}
+
+.gs-inh-tip.gs-inh-up {
+    border-bottom: 5px solid var(--gs-inherit-c);
+}
+
+.gs-swatch.gs-inherit-swatch {
+    height: 0;
+    border: none;
+    border-top: 2px solid var(--gs-inherit-c);
+    border-radius: 0;
+}
+
+/* ---- Realce projeto <-> contrato ---- */
+
+.gs-dim .gs-bar {
+    opacity: 0.3;
+}
+
+.gs-dim .gs-bar.gs-hl,
+.gs-dim .gs-hl .gs-bar {
+    opacity: 1;
+}
+
+.gs-dim .gs-arrow {
+    opacity: 0.15;
+}
+
+.gs-dim .gs-arrow.gs-hl {
+    opacity: 1;
+    --gs-arrow-c: var(--text-normal);
+}
+
+.gs-tender.gs-hl .gs-label {
+    /* opaque: a translucent colour would let the bars show through the descriptions (GNT-0009) */
+    background: color-mix(in srgb, var(--accent) 12%, var(--background-primary));
+}
+
+/* Realce vindo do Painel (hover numa listagem de contratos) */
+.gs {
+    /* verde: cor não usada noutro sítio do Gantt */
+    --gs-cross-c: var(--color-green, #08b94e);
+}
+
+.gs-row.gs-cross-hl .gs-track,
+.gs-row.gs-cross-hl .gs-label {
+    background: color-mix(in srgb, var(--gs-cross-c) 28%, var(--background-primary));
+}
+
+.gs-row.gs-cross-hl .gs-label {
+    box-shadow: inset 4px 0 0 var(--gs-cross-c);
+}
+
+.gs-row.gs-cross-hl .gs-track {
+    box-shadow: inset 0 1px 0 var(--gs-cross-c), inset 0 -1px 0 var(--gs-cross-c);
+}
+
+.gs-bar.gs-cross-hl {
+    outline: 3px solid var(--gs-cross-c);
+    outline-offset: 1px;
+    z-index: 2;
+}
+
+/* ---- Legenda ---- */
+
+.gs-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 0.9em;
+}
+
+.gs-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.gs-swatch {
+    display: inline-block;
+    width: 22px;
+    height: 10px;
+    border-radius: 2px;
+    --gs-c: var(--color-blue-rgb, 2, 122, 255);
+    border: 1px solid rgba(var(--gs-c), 0.9);
+}
+
+.gs-swatch.gs-contract {
+    --gs-c: var(--color-purple-rgb, 120, 82, 238);
+}
+
+.gs-swatch.gs-gap {
+    background:
+        linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)),
+        repeating-linear-gradient(
+            135deg,
+            rgb(var(--gs-c)) 0 4px,
+            rgba(var(--gs-c), 0.25) 4px 8px
+        );
+}
+
+.gs-swatch.gs-overrun {
+    --gs-c: var(--color-red-rgb, 233, 49, 71);
+}
+
+.gs-swatch.gs-done {
+    --gs-c: var(--gs-grey);
+}
+
+.gs-undated {
+    color: var(--text-muted);
+    font-size: 0.9em;
+}
+
+.gs-undated > summary {
+    cursor: pointer;
+}
+
+.gs-undated > p {
+    margin: 2px 0 0;
+}

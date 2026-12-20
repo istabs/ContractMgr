@@ -1,0 +1,56 @@
+[DOCUMENT]
+TITLE: Budget
+
+[REQUIREMENT]
+UID: BUD-0001
+TITLE: Budget report of a year
+STATEMENT: >>>
+The system shall show every member of a tenant, read-only, the Budget: the
+charges of the contracts of the tenant in a year, archived contracts included,
+as the plan and, where a period has none, the forecast (CTR-0013). The year is
+the one after the current one by default, or the one asked for in the address
+(between 2000 and 2100) when some contract has a charge in it; the years offered
+are those with a charge in some contract, and the default year always. Each
+contract shall be shown with its number, short name and supplier, linked to the
+contract, and with a warning when a charge is outside its term. Only the data of
+the tenant is used.
+<<<
+
+[REQUIREMENT]
+UID: BUD-0002
+TITLE: Budget by scope and period
+STATEMENT: >>>
+The budget shall file each contract under the levels of its scope, from the root
+of the scope tree down (a contract without a scope under "No scope", last), with
+a subtotal for each scope. The charge shall be shown by period of the year: year,
+half-year, four months, quarter (the default) or month, the months being added up
+and rounded to the cent, the difference of rounding going to the last period with
+a charge so that the periods add up to the charge of the year. The table shall
+end with the total of each period and the cumulative total.
+<<<
+
+[REQUIREMENT]
+UID: BUD-0003
+TITLE: Chart, folding and scopes left out
+STATEMENT: >>>
+The budget shall draw a bar for each period with the sum of the contracts
+included. Hovering a row of the table shall show, in each bar, the part of that
+scope or contract. A scope shall open and close on a click, and the detail
+(from the first level of scopes down to the contracts) shall be chosen. The box
+of a scope shall leave it out of the budget with all that is below it: it stays
+in the table, faded, and is not in the subtotals, the totals or the chart; "Include
+all" shall bring them back, and what was left out shall be kept in the browser.
+<<<
+
+[REQUIREMENT]
+UID: BUD-0004
+TITLE: Search and notices
+STATEMENT: >>>
+The person shall be able to search the budget by words, all of which must appear
+(ignoring case and accents) in the number, short name or supplier of a contract
+or in a level of its scope; the table opens down to the contracts found and the
+subtotals, totals and chart become those of the contracts found. Under the table
+the budget shall list, each in a notice that opens on a click, the contracts left
+out, those with charges outside their term, and the contracts in force in the year
+that have no plan or forecast for it.
+<<<

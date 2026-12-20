@@ -1,0 +1,38 @@
+[DOCUMENT]
+TITLE: Fulfilment Plan
+
+[REQUIREMENT]
+UID: FUL-0001
+TITLE: Fulfilment Plan of a year
+STATEMENT: >>>
+The system shall show every member of a tenant, read-only, the Fulfilment Plan:
+the same report as the Budget (BUD-0001 to BUD-0004: by scope and period, chart,
+folding, scopes left out, search and notices), but with the charge of each period
+taken from the real and, where a period has no real, from the plan (CTR-0013). The
+year is the current one by default, or the one asked for in the address (between
+2000 and 2100) when some contract has a charge in it; the years offered are those
+with a charge in some contract. A real of 0 counts as 0. The scopes left out and
+the view are kept in the browser apart from those of the Budget. Contracts in
+force in the year with neither real nor plan for it are listed in a notice. Only
+the data of the tenant is used.
+<<<
+
+[REQUIREMENT]
+UID: FUL-0002
+TITLE: Planned column
+STATEMENT: >>>
+When some contract of the year has a real, the table of the Fulfilment Plan shall
+add a column "Planned" with the plan of each contract, the subtotal of each scope
+and the total, to compare with the real. It is left out when no contract has a
+real, and a scope or contract with no plan shows it empty. The hover of a contract
+marks the periods that are real.
+<<<
+
+[REQUIREMENT]
+UID: FUL-0003
+TITLE: Button on the dashboard
+STATEMENT: >>>
+The dashboard shall offer, after the button "Activity report" below the cards of
+the maps, a small button "Fulfilment Plan" (a pill, with no summary) that opens the
+report.
+<<<

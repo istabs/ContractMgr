@@ -1,0 +1,121 @@
+/*
+ * Storage adapters. Common interface (all asynchronous):
+ *   name, readOnly
+ *   list(dir)         -> [{name, kind: 'file'|'dir'}]  ([] when the folder does not exist)
+ *   read(path)        -> {text, lastModified} | null   (null when it does not exist)
+ *   write(path, text) -> lastModified                  (creates the folders needed)
+ *   remove(path)      -> removes one file (ignored when it does not exist)
+ * Paths are relative to the data folder, with "/" (e.g. "contracts/ctr-12.toml"); "." and ".." are refused.
+ * The read-only and demo adapters come with M4a and M5.
+ */
+// @relation(STO-0001, scope=file)
+(function (root, factory) {
+  var api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else (root.CM = root.CM || {}).storage = api;
+})(typeof self !== 'undefined' ? self : globalThis, function (root) {
+  'use strict';
+
+  function splitPath(p) {
+    var parts = String(p).split('/').filter(Boolean);
+    if (parts.some(function (x) { return x === '.' || x === '..'; })) throw new Error('Invalid path: ' + p);
+    return parts;
+  }
+  function filePath(p) {
+    var parts = splitPath(p);
+    if (!parts.length) throw new Error('Invalid path: ' + p);
+    return parts;
+  }
+  function byName(a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; }
+  function isNotFound(e) { return !!e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError'); }
+
+  /* ---------- a real folder: any FileSystemDirectoryHandle ---------- */
+
+  function FolderStorage(dirHandle) {
+    this.root = dirHandle;
+    this.name = dirHandle.name;
+    this.readOnly = false;
+  }
+  FolderStorage.prototype._dir = async function (parts, create) {
+    var d = this.root;
+    for (var i = 0; i < parts.length; i++) d = await d.getDirectoryHandle(parts[i], { create: !!create });
+    return d;
+  };
+  FolderStorage.prototype.list = async function (path) {
+    var parts = splitPath(path);
+    try {
+      var d = await this._dir(parts), out = [];
+      for await (var entry of d.entries()) out.push({ name: entry[0], kind: entry[1].kind === 'directory' ? 'dir' : 'file' });
+      return out.sort(byName);
+    } catch (e) { if (isNotFound(e)) return []; throw e; }
+  };
+  FolderStorage.prototype.read = async function (path) {
+    var parts = filePath(path), name = parts.pop();
+    try {
+      var d = await this._dir(parts);
+      var file = await (await d.getFileHandle(name)).getFile();
+      return { text: await file.text(), lastModified: file.lastModified };
+    } catch (e) { if (isNotFound(e)) return null; throw e; }
+  };
+  FolderStorage.prototype.write = async function (path, text) {
+    var parts = filePath(path), name = parts.pop();
+    var d = await this._dir(parts, true);
+    var handle = await d.getFileHandle(name, { create: true });
+    var writable = await handle.createWritable();
+    await writable.write(text);
+    await writable.close();
+    return (await handle.getFile()).lastModified;
+  };
+  FolderStorage.prototype.remove = async function (path) {
+    var parts = filePath(path), name = parts.pop();
+    try {
+      var d = await this._dir(parts);
+      await d.removeEntry(name);
+    } catch (e) { if (!isNotFound(e)) throw e; }
+  };
+
+  /* ---------- memory (tests) ---------- */
+
+  function MemoryStorage(files, name) {
+    this.name = name || 'memory';
+    this.readOnly = false;
+    this.files = {};
+    this.clock = 1000;
+    var self = this;
+    Object.keys(files || {}).forEach(function (p) { self.files[p] = { text: files[p], lastModified: ++self.clock }; });
+  }
+  MemoryStorage.prototype.list = async function (dir) {
+    var prefix = splitPath(dir).join('/');
+    prefix = prefix ? prefix + '/' : '';
+    var seen = Object.create(null), out = [];
+    Object.keys(this.files).forEach(function (p) {
+      if (p.indexOf(prefix) !== 0) return;
+      var rest = p.slice(prefix.length).split('/');
+      if (seen[rest[0]]) return;
+      seen[rest[0]] = true;
+      out.push({ name: rest[0], kind: rest.length > 1 ? 'dir' : 'file' });
+    });
+    return out.sort(byName);
+  };
+  MemoryStorage.prototype.read = async function (path) {
+    var f = this.files[filePath(path).join('/')];
+    return f ? { text: f.text, lastModified: f.lastModified } : null;
+  };
+  MemoryStorage.prototype.write = async function (path, text) {
+    var f = this.files[filePath(path).join('/')] = { text: String(text), lastModified: ++this.clock };
+    return f.lastModified;
+  };
+  MemoryStorage.prototype.remove = async function (path) { delete this.files[filePath(path).join('/')]; };
+
+  /* ---------- browser only: the folder chooser ---------- */
+
+  var canPick = typeof root.showDirectoryPicker === 'function';
+
+  // Needs a click of the person (user activation).
+  async function pickFolder() {
+    var handle = await root.showDirectoryPicker({ mode: 'readwrite', id: 'contractmgr-data' });
+    return new FolderStorage(handle);
+  }
+
+  return { FolderStorage: FolderStorage, MemoryStorage: MemoryStorage, canPick: canPick, pickFolder: pickFolder };
+});
