@@ -317,3 +317,28 @@ known: it cannot be read, its list of lots was not understood, or another progra
 holds it for now. The refusal names those files and says what to do, as for a
 deletion (STO-0022). An entry for the tender alone is written.
 <<<
+
+[REQUIREMENT]
+UID: TND-0026
+TITLE: Lots shown both ways
+STATEMENT: >>>
+The page of a tender shall list as its lots every tender that forms a pair with it,
+whichever of the two files stores the pair, each as a link to the other tender,
+which lists this one in turn; a lot whose file is not in the folder is not listed.
+The tender form shall open with the same lots chosen, and saving it shall keep a
+pair that the other tender stores in its own file there (TND-0013), and a lot whose
+file cannot be read for now (STO-0023).
+<<<
+
+[REQUIREMENT]
+UID: TND-0027
+TITLE: Changing the state from the tender's page
+STATEMENT: >>>
+For administrators and editors the page of a tender shall offer, under its state and
+the description of that state, a choice of only the states TND-0003 allows from the
+current one, each with its description as hover text, and a Change button; a closed
+tender says "No further state: the tender is closed." instead. A change made there
+shall go through TND-0005, confirm "'<title>' is now <state>.", show the tender's
+page with the new state, and add the change to the tender's journal; a refused
+change shall say why and change nothing. Viewers shall see no such control.
+<<<

@@ -1,6 +1,6 @@
 # User manual
 
-ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5, M6a, M6b and the journals and todos of M6c); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
+ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5, M6a, M6b and M6c); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
 
 | Chapters | Milestone |
 |---|---|
@@ -8,7 +8,7 @@ ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is th
 | Scopes, people, titles, procedure types | M6a |
 | Contracts and opening a record in a page or side panel (editing the budget in M7) | M6b |
 | The journal, notes and pictures, todos | M6c |
-| Tenders | M6c (second part) |
+| Tenders (editing the plan on the Gantt in M7) | M6c |
 | Budgeting a contract, editing a tender's plan | M7 |
 | Dashboard and reports | M8b |
 
@@ -138,6 +138,24 @@ Click a **supplier's name** or a **scope's name** to see only that supplier's or
 
 **Archive** hides a contract from the active list (it stays under *Archived*; **Restore** brings it back); it acts in place, also in the side panel. **Delete** (administrators) asks for confirmation; contracts that inherited from it just lose that link.
 
+## Tenders
+
+**Tenders** (between Contracts and Todos in the menubar) lists the procurement procedures of your organisation. By default it shows the *Open* ones, the earliest completion due first (those without one last). The lists above the table filter by **group** (*Open*, *Closed*, *Archived*, *All*; an archived tender is *Archived* whatever its state), **state**, **scope** (a scope includes its sub-scopes) and **procedure type**, and the search box matches the identifier, reference, name, description or scope (every word must match). Press **Filter** to apply them; **Clear** goes back to the open tenders. The choices are kept in the address of the page. Above the table: how many tenders match and the total of their base prices. Click a header to sort, as in Contracts (sorts compose; **×** removes one; **Clear sort**); *State* sorts in workflow order. Long lists have pages of 50 and **Show all N**. **Procedure types** at the top opens their list.
+
+Click the reference (or the identifier, when there is no reference) to open a tender, as a page or in the side panel. **A tender's page** shows its state and what that state means; for editors and administrators the **workflow box**; its facts: identifier, reference, scope (a path whose every level lists the tenders under it), procedure type, base price, completion due, the focal points by their reference (hover one for the name), description, **lots** and **contracts** (links), notes; then the **Journal** and the **Workflow**: a Gantt chart of the phases and, below it, their due and real dates (*Due and real dates* is closed at first: click it to open). Editors and administrators also see **Edit**, **Archive** or **Restore** and, for administrators, **Delete**.
+
+**Changing the state** (administrators and editors): in the workflow box choose one of the states the tender can go to and press **Change**; only the allowed moves are offered (Lead → Go → Start → Modelação → ISMN → Preparação → Tramitação → Contrato → Sucesso, with Cancelado, Perdido, BASE and TdC at the points where they apply); hover a choice for what it means. *Sucesso*, *Cancelado* and *Perdido* are final: the box then says the tender is closed. A toast says *'…' is now Go.*; leaving a state fills the **real date** of its phase with today, if empty, and the journal records the change with your name. From the side panel the change takes you to the tender's page.
+
+**Replan due dates** sets the due date of each phase to the real *Go* date plus the days the procedure type prescribes, after you confirm. It needs a type with days and a real Go date (a red message says which is missing); real dates are not touched. It acts in place, also in the side panel.
+
+**Workflow chart.** One row per phase; the thin bar is the plan and the thick one what happened: green if the phase ended on time, red if late (with the days, `+5 d`), blue while it runs, orange when it runs past its due date. The red vertical line is today; the diamonds are Go and the end (outline = planned, filled = real). Hover a row for the dates and durations. Tick **Forecast** (at the right of the summary pills, only while a phase is unfinished) to see the missing phases as dashed bars with their planned length, laid out from the today line, with a **Forecast end** pill. The chart needs the real date of Go; without it a note says so. Editing the plan on the chart (*Edit plan*, *Push*, *Squeeze*) comes in M7.
+
+**Lots.** Tenders that are lots of the same procedure list each other under *Lots*, whichever of them was given the other in its form. In the form of either you see the same lots chosen; removing one there removes the pair for both. A journal line can be common to all the lots ([The journal](#the-journal)).
+
+**New tender / Edit** (administrators and editors): everything is optional except the state, which is chosen only when creating (*Lead* by default) and later changes only through the workflow box. The base price is written like contract values (`10.000,50`); the scope must be one without sub-scopes, shown with its whole location; the **Workflow** table at the bottom holds the due and real dates of the nine phases. A refused form comes back with what you typed and the reason under each field (also under a phase's date). *Saved '…'.* and the tender's page.
+
+**Archive** hides a tender from *Open* (it stays under *Archived*; **Restore** brings it back); both act in place and add a line to the journal. **Delete** (administrators) asks for confirmation; it is refused while a contract comes from the tender (the message links to those contracts: change their tender first) or while another tender or contract file can't be read. A contract is linked to a tender in the contract's own form; the tender's page then lists it.
+
 ## The journal
 
 Every contract and every tender has a **Journal**, closed at first under the facts of the page, with its number of lines. Click **Journal** to open it: the lines newest first, with their date, author and description. A change of state (archived, restored, a tender moved to its next phase) is a line too, signed by whoever made it. A line with notes has a **Notes** fold-out; references written as `[[contract:12/2025]]`, `[[tender:5]]`, `[[person:JPM]]`, `[[supplier:3]]`, `[[scope:7]]` or `[[report:gantt]]` are links to what they name (a reference to something that does not exist is grey text).
@@ -160,9 +178,9 @@ After saving a line you come back to where you were: the record's page or panel,
 
 **Todos** in the menubar lists the todos of all contracts and tenders, with the number of open ones (overdue ones included) beside it; the number changes as soon as a todo is logged, done or reopened, and when the folder changes elsewhere. The page shows **Open** (the default), **Overdue**, **Done** or **All**; each todo with its date, description, owner, due date, the contract or tender it is about (a link to it) and its status. Click the headers to sort, as in the other lists; without a sort the earliest due date comes first and those without one last. Editors and administrators have **Done** (or **Reopen**) and **Edit** on each row. A todo common to the lots of a tender is listed once. New todos are written in a journal, with **+**.
 
-## Opening a contract: page or side panel
+## Opening a contract or a tender: page or side panel
 
-The Contracts list has a switch, *Open as: Page / Side panel*, at the top right. With **Page** (the default) a click on the number replaces the list with the contract's page. With **Side panel** it opens at the right of the list, so you can read one after another; **Open as page** in its bar opens it on its own, **✕** closes it. The choice is remembered by the browser. On a narrow window (under 900 px) items always open as pages. **Archive / Restore**, the *done* box of a todo, **Delete** of a journal line and the **+** window act in place and leave the panel open.
+The Contracts and Tenders lists have a switch, *Open as: Page / Side panel*, at the top right. With **Page** (the default) a click on the number of a contract or the reference of a tender replaces the list with its page. With **Side panel** it opens at the right of the list, so you can read one after another; **Open as page** in its bar opens it on its own, **✕** closes it. The choice is remembered by the browser. On a narrow window (under 900 px) items always open as pages. **Archive / Restore**, **Replan due dates**, the *done* box of a todo, **Delete** of a journal line and the **+** window act in place and leave the panel open; changing the state of a tender takes you to its page.
 
 ## Problems of the folder
 

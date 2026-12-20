@@ -70,6 +70,28 @@ test('days before 1970, years below 100 and past 9999, as the file reader allows
   assert.equal(far, '9999-12-31');
 });
 
+// The axis of the workflow Gantt near the last day a file holds: its months once went past 9999-12 as "10000-01-01",
+// which is before "9999-12-31" as text, and the page never finished drawing (M6c). The original fails there
+// (OverflowError). Run in a child process, so that a loop fails the test instead of stopping the suite.
+// @relation(TND-0015, scope=function)
+test('the workflow Gantt of a tender whose dates reach the year 9999, or start in the year 1, is drawn and ends (M6c)', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = "const G = require(" + JSON.stringify(require.resolve('../app/js/domain/tender-gantt.js')) + ");" +
+    "const a = G.build({ go: [null, '9999-12-01'], start: ['9999-12-31', null] }, '2026-06-01', true);" +
+    "const b = G.build({ go: [null, '0001-01-02'], start: ['0001-01-05', null], handover: ['9999-12-31', '9999-12-31'] }, '2026-06-01', false);" +
+    "process.stdout.write(JSON.stringify([a.ticks, b.ticks.length, a.t0, b.t0]));";
+  const run = spawnSync(process.execPath, ['-e', script], { timeout: 10000, encoding: 'utf8' });
+  assert.equal(run.signal, null, 'the axis must end');
+  assert.equal(run.status, 0, run.stderr);
+  const [ticks, n, t0a, t0b] = JSON.parse(run.stdout);
+  // the axis runs from before today (2026) to the end of the year 9999, a label every two years at most
+  assert.ok(ticks.every((t) => t.left >= 0 && t.left <= 100 && /^\d{1,4}$/.test(t.label)), 'every tick is a year on the axis');
+  assert.match(ticks.at(-1).label, /^999[89]$/);
+  assert.ok(n > 0 && n <= 5000, String(n));
+  assert.equal(t0b, '0001-01-01');
+  assert.equal(t0a, '1866-12-11');
+});
+
 test('a change of state with an impossible or far date is refused with a message, never a RangeError (security review M3a)', () => {
   const event = { at: '2026-01-01T10:00:00Z' };
   const change = (date) => ({ date, time: '10:00', author: '', text: 'x' });

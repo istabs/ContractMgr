@@ -1,6 +1,6 @@
 # Tenders
 
-How a tender is kept and changed. Adapted from the original's `Tenders.md`; the rules and messages are the original's (`tenders/services.py`, `tenders/forms.py`, the parts of `tenders/views.py` that decide what is saved, and the pure `workflow.py` and `replanning.py` ported in M3a), the storage is one file per tender ([Data Format](Data%20Format.md#tendersidtoml)). The pages and the Gantt come with M6 and M7 and will be described here then.
+How a tender is kept and changed. Adapted from the original's `Tenders.md`; the rules and messages are the original's (`tenders/services.py`, `tenders/forms.py`, the parts of `tenders/views.py` that decide what is saved, and the pure `workflow.py` and `replanning.py` ported in M3a), the storage is one file per tender ([Data Format](Data%20Format.md#tendersidtoml)). The pages are described at the end; editing the plan on the Gantt comes with M7.
 
 Everything is in `app/js/services/tenders.js`; the journal parts shared with contracts are in `services/journal.js`. Editors and administrators create, edit, move through the workflow, replan, archive and write the journal; only administrators delete a tender or a journal entry and correct a change of state.
 
@@ -41,3 +41,15 @@ As for contracts ([Contracts](Contracts.md#journal-ctr-0017-ctr-0018-ctr-0021-jt
 - `journal_rows(model, id, today)` lists the entries, shared ones included, with `shared`: the other tenders of each.
 
 The journal pages of a tender are those of contracts (`app/js/ui/pages/journal.js`, M6c), chosen by the route's prefix: *Common to all the lots* is offered on a new entry of a tender with lots, and the entry form of a shared entry says it is in several journals. The tender's page includes the journal block with `CM.parts.journal.section(ctx, 'tender', tender, rows)` and merges `CM.parts.journal.forms` and `.actions` into its own.
+
+## The pages (M6c)
+
+`app/js/ui/pages/tenders.js` draws the original's `list.html`, `detail.html`/`_detail.html` and `form.html`, on the pattern of [Architecture](Architecture.md#how-a-page-is-built).
+
+- **List** (TND-0008): `filtersOf` cleans the address as `_filtered`: the group (*open* by default; an unknown one is *open*; archived wins over closed), a state of the workflow, the words of the search (identifier, reference, short name, description, scope), a scope with its sub-scopes and a procedure type, by id; an id that is no record filters nothing. The rows are ordered by `list-orders.js` (completion due first, none last, then the newest id); the count and the base price total are those of the whole filtered list; 50 a page.
+- **Detail**: the state's description; for editors the workflow box: a choice of `workflow.next_states` (each with its description as hover text) and **Change**, which calls `change_state` and shows the tender's page with "'<title>' is now <state>." (TND-0027); a closed tender says so. **Replan due dates** asks first and calls `replan` in place. The facts, the focal points by reference (TND-0021), the lots of the pairs stored in either file (`model.refs.lots`, TND-0026) and the contracts that come from the tender, in the orders of the models; the journal block (`CM.parts.journal.section`, its forms and actions merged into the page's); the Gantt of `tender-gantt.build(phases, today, can.edit)` and the phases' due and real dates.
+- **Form**: TenderForm's fields in its order, the state only when creating (*Lead* first), then the nine phases' due and real dates in the same form; the lots open as `model.refs.lots` gives them, so a pair stored by the other tender is sent back and `save_tender` keeps it in that file. A refusal is drawn under its field, a phase's date too.
+- **Archive / Restore** act in place (`stay`, UI-0016); **Delete** (administrators) goes back to the list as it was left; a refusal links to the contracts that come from the tender.
+
+The Gantt is drawn read-only: *Edit plan*, *Push* and *Squeeze*, the handles and the review that `plan_preview` and `apply_plan` serve arrive with M7. The *Forecast* box works already: it is CSS (`.gw:has(.gw-forecast-toggle:checked)`).
+
