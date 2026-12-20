@@ -54,13 +54,13 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ## Status
 
-Milestone M0: skeleton, reused code and the folder proof.
+Milestone M5 (first half): the shell. Opening a folder (read-write, read only, or the demonstration), the original's menubar, Who am I and roles, Settings, the problems of the folder, refresh when the window comes back, and the helpers every page is built with. Suppliers follow; the other pages say which milestone brings them.
 
 ---
 
 ## Next
 
-M1 fixes the data format, followed by a review of it before real data depend on it.
+The Suppliers page completes M5; M6 builds scopes, people, titles, procedure types, contracts and tenders on the same pattern.
 
 ---
 

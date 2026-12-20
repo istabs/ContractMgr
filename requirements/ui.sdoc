@@ -150,6 +150,11 @@ Settings page at /t/<slug>/settings/ with links to the Scopes, Suppliers, People
 Titles pages. Those pages keep their rules and addresses; only the way to reach them changes. The Titles page keeps its
 rules (CTR-0027); only the way to reach it changes. The Settings page of another
 tenant is never reachable, and a person who is not signed in is sent to log in.
+(Restated in ContractMgr2, M5: the Settings page is at #/settings; there are no
+tenants and no sign-in. Below the four links it shows the organisation's name
+and time zone and the role of each person, which an administrator changes there
+(STO-0032), and the data folder: its name, how it is open, its problems and the
+version.)
 <<<
 
 [REQUIREMENT]
@@ -186,6 +191,9 @@ application, otherwise it goes to the contract or the tender as before. A link t
 only to the latest remembered view of that page. Without a remembered view, or in a browser
 that cannot keep the data, a link stays on its own address. Remembered addresses must be
 paths of this application.
+(Restated in ContractMgr2, M5: the addresses are the routes of the page, #/ and a
+path with its query; the view is remembered per tab with its query and scroll
+position, and after a save the page itself goes to the view remembered.)
 <<<
 
 [REQUIREMENT]
@@ -232,3 +240,56 @@ Gantt buttons (Scope, Archive, No dates, From / To, Reset, Search, ...) down ove
 time axis of the chart, in any browser including Safari. The page area that holds the chart
 shall not be a scrolling container, because the chart scrolls by itself.
 <<<
+
+[REQUIREMENT]
+UID: UI-0019
+TITLE: Addresses that work when the page is opened from a file
+STATEMENT: >>>
+Every page shall have an address of its own after "#", made of the original's
+path without /t/<slug>/ (#/contracts/12, #/contracts/suppliers, #/settings) and
+its query (filters, sort, page), so that it can be kept, reloaded, sent and
+opened with the browser's Back and Forward, also when the application is opened
+from a file. An address that is no page of the application, or names a record
+with an id that is not one, shall show the original's "Not Found" page.
+<<<
+
+[REQUIREMENT]
+UID: UI-0020
+TITLE: The menubar of the original
+STATEMENT: >>>
+Once a data folder is open, the menubar of every page shall show, as the
+original's: the name ContractMgr (leading to the Dashboard), the name of the
+organisation (or of the folder when it has none), and the entries Dashboard,
+Contracts, Tenders, Todos (with the number of open todos when there are any) and
+Settings, in that order; then the choice of theme (UI-0013) and "Who am I?" with
+the role (STO-0033). An entry whose page is not built yet shall lead to a page
+that says it arrives in a later version. Before a folder is open, the page shall
+offer to choose one, to reopen the last one (STO-0003), to open one for reading
+only in a browser that cannot write it (STO-0004) and the demonstration
+(STO-0005), and show the version.
+<<<
+
+[REQUIREMENT]
+UID: UI-0021
+TITLE: A refused form keeps what was typed and says why per field
+STATEMENT: >>>
+When a form is refused, the system shall show it again with what the person typed
+and, under each field that is wrong, its message, as the original's forms do;
+what concerns no field of the form shall be a message above the page. Any other
+refusal or failure (a record in use, a file that cannot be read or written, a
+role too low, a change made at the same time) shall be a message that stays in
+the page until the next action (UI-0003), with links to the records to change
+first when a deletion is refused because others use the record (CTR-0023).
+<<<
+
+[REQUIREMENT]
+UID: UI-0022
+TITLE: Questions in a dialog that the keyboard can answer
+STATEMENT: >>>
+A question the application asks before it acts (a deletion, reload or overwrite)
+shall be a dialog over the page that keeps the keyboard inside it, answers Cancel
+to Escape, and gives the focus back to where it was when it closes. The wording of
+a deletion's question shall be the original's ("Delete this record?", "Delete
+<name>?"); nothing is done unless the person agrees.
+<<<
+

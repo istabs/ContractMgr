@@ -1,11 +1,8 @@
 // @relation(STO-0001, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { MemoryStorage, FolderStorage, canPick } = require('../app/js/storage.js');
-const { roundTrip, FILE } = require('../app/js/proof.js');
-
-// smol-toml is a browser build that declares `var TOML`
-const TOML = new Function(require('node:fs').readFileSync(__dirname + '/../vendor/smol-toml/smol-toml.js', 'utf8') + '\nreturn TOML;')();
+// @relation(STO-0005, scope=file)
+const { MemoryStorage, FolderStorage, canPick, demoStorage } = require('../app/js/storage.js');
 
 const notFound = () => Object.assign(new Error('no'), { name: 'NotFoundError' });
 // A minimal FileSystemDirectoryHandle over objects
@@ -54,19 +51,42 @@ for (const [label, make] of [['memory', () => new MemoryStorage()], ['folder', (
     }
   });
 
-  test(label + ': the proof round trip succeeds', async () => {
+  // what the M0 proof page checked in a browser: a text with quotes, a "#" and accents comes back as written
+  test(label + ': a text written is read back exactly', async () => {
     const s = make();
-    const r = await roundTrip(s, TOML, '2026-12-20T10:00:00.000Z');
-    assert.equal(r.ok, true);
-    assert.equal((await s.read(FILE)).text, r.text);
+    const text = 'schema = 1\nnote = "Ação \\"quoted\\" # not a comment"\n';
+    await s.write('contractmgr-check.toml', text);
+    assert.equal((await s.read('contractmgr-check.toml')).text, text);
   });
 }
 
-test('the round trip reports a folder that gives back something else', async () => {
-  const s = { write: async () => 1, read: async () => ({ text: 'other = 1\n' }) };
-  assert.equal((await roundTrip(s, TOML, 'x')).ok, false);
-  s.read = async () => null;
-  assert.equal((await roundTrip(s, TOML, 'x')).ok, false);
+test('the demonstration: the example folder in memory, pictures as bytes, writable, nothing else touched', async () => {
+  const data = { files: { 'settings.toml': 'schema = 1\n', 'contracts/1.toml': 'schema = 1\n' }, images: { 'images/1.png': Buffer.from([137, 80, 78, 71]).toString('base64') } };
+  const s = demoStorage(data);
+  assert.equal(s.readOnly, false);
+  assert.equal(s.demo, true);
+  assert.deepEqual((await s.list('')).map((e) => e.name), ['contracts', 'images', 'settings.toml']);
+  const img = await s.read('images/1.png');
+  assert.equal(img.text, null);
+  assert.equal(img.size, 4);
+  assert.deepEqual(Array.from(s.files['images/1.png'].bytes), [137, 80, 78, 71]);
+  await s.write('suppliers.toml', 'schema = 1\n');
+  assert.equal((await s.read('suppliers.toml')).text, 'schema = 1\n');
+  assert.equal(data.files['suppliers.toml'], undefined, 'the example itself is not changed');
+  const empty = demoStorage(undefined);
+  assert.deepEqual(await empty.list(''), []);
+  assert.throws(() => demoStorage({ images: { '../x.png': '' } }), /Invalid path/);
+});
+
+test('the demonstration of the real example data opens with no error', async () => {
+  const { Repo } = require('../app/js/repo.js');
+  global.self = global.self || globalThis;
+  require('../app/js/example-data.js');
+  const repo = new Repo(demoStorage(globalThis.CM.exampleData));
+  const m = await repo.load();
+  assert.ok(m.contracts.length >= 4);
+  assert.ok(m.images.length >= 1);
+  assert.deepEqual(m.problems.filter((p) => p.level === 'error'), []);
 });
 
 test('other errors of the folder are not swallowed', async () => {

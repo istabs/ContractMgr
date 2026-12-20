@@ -9,7 +9,7 @@
  *   remove(path)      -> removes one file (ignored when it does not exist)
  * Paths are relative to the data folder, with "/" (e.g. "contracts/ctr-12.toml"); "." and ".." are refused.
  * FileListStorage reads a folder chosen with <input type="file" webkitdirectory> in browsers that cannot write one
- * (STO-0004): read only, and what was chosen then. The demonstration adapter comes with M5.
+ * (STO-0004): read only, and what was chosen then. demoStorage() is the example folder in memory (STO-0005).
  */
 // @relation(STO-0001, scope=file)
 (function (root, factory) {
@@ -159,5 +159,23 @@
     return new FolderStorage(handle);
   }
 
-  return { FolderStorage: FolderStorage, MemoryStorage: MemoryStorage, FileListStorage: FileListStorage, canPick: canPick, pickFolder: pickFolder };
+  /* ---------- the demonstration: the example folder in memory (STO-0005) ---------- */
+
+  // `data`: CM.exampleData ({files: {path: text}, images: {path: base64}}), as tools/gen-example.js writes it. The
+  // storage can be written; nothing leaves the page, and a reload starts from the example again.
+  // @relation(STO-0005, scope=function)
+  function demoStorage(data) {
+    var s = new MemoryStorage((data && data.files) || {}, 'demonstration');
+    s.demo = true;
+    var images = (data && data.images) || {};
+    Object.keys(images).forEach(function (p) {
+      var bin = root.atob(images[p]), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      s.files[filePath(p).join('/')] = { text: null, bytes: bytes, lastModified: ++s.clock };
+    });
+    return s;
+  }
+
+  return { FolderStorage: FolderStorage, MemoryStorage: MemoryStorage, FileListStorage: FileListStorage, canPick: canPick, pickFolder: pickFolder,
+    demoStorage: demoStorage };
 });

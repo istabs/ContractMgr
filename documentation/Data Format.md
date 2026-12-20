@@ -132,7 +132,7 @@ time_zone = "Europe/Lisbon"
 | `organisation` | text | at most 200; the tenant's name in ContractMgr |
 | `time_zone` | text | at most 64; the IANA time zone in which moments are shown and "today" is decided (STO-0016), as `TIME_ZONE` in ContractMgr's settings. Missing means `Europe/Lisbon`; a name the browser does not know is a warning, and `Europe/Lisbon` is used |
 | `[counters]` | year (4 digits) = whole number | the last sequence number given in each year to a generated contract number `ctr-YYYY-xxx` (CTR-0010); it only grows, so a number is never given twice. A warning when a contract has a generated number above its year's counter |
-| `[roles]` | person id = `admin`, `editor` or `viewer` | the role of each person chosen in "Who am I?" (STO-0007). It decides which controls are shown; it is not access control. The migration gives each user's role to the key person whose `ref` is the username |
+| `[roles]` | person id = `admin`, `editor` or `viewer` | the role of each person chosen in "Who am I?" (STO-0007). It decides which controls are shown; it is not access control. With no role at all everyone is an administrator (STO-0031); only an administrator changes them, and one always remains (STO-0032). The migration gives each user's role to the key person whose `ref` is the username |
 
 ## scopes.toml
 

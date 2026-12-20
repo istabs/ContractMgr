@@ -6,13 +6,16 @@ As built. The intended design and the reasons are in [PLAN.md](../PLAN.md).
 
 A static page with no application server and no database: HTML, CSS and classic scripts, no build step, no framework. Logic is in pure modules loaded both by the browser and by Node.
 
-## What exists (M0 to M4b)
+## What exists (M0 to M5)
 
 | File | Content |
 |---|---|
-| `index.html` | the proof page, the Content-Security-Policy and the order of the scripts |
-| `app/js/storage.js` | folder adapters: a real folder, the files of a folder chosen with `<input webkitdirectory>` (read only, for browsers that cannot write a folder) and memory (tests) |
-| `app/js/proof.js`, `app/js/main.js` | the write-and-read-back check and its page wiring; replaced in M5 |
+| `index.html` | the page: the Content-Security-Policy, the menubar of the original's `base.html`, the places the shell fills (`#banner`, `#messages`, `#view`) and the order of the scripts |
+| `app/js/storage.js` | folder adapters: a real folder, the files of a folder chosen with `<input webkitdirectory>` (read only, for browsers that cannot write a folder), memory (tests) and `demoStorage`, the example folder in memory for the demonstration |
+| `app/js/main.js` | the shell (M5): opening a folder, the menubar, routing, messages, refresh on focus, events by delegation (below) |
+| `app/js/ui/` | the helpers of every page (M5, below) and, in `ui/pages/`, the pages |
+| `app/js/services/settings.js` | the settings an administrator changes: organisation, time zone, roles (M5) |
+| `app/css/shell.css` | what the shell adds to the original's styles: the start view, the banners, the problems in the menubar, "Who am I?", the dialogs |
 | `app/js/version.js`, `app/js/sw-register.js` | version; registration of the service worker |
 | `sw.js`, `manifest.webmanifest` | offline opening and installation; only the application's own files are cached |
 | `serve.js` | local server: loopback only, GET and HEAD, application files only |
@@ -25,9 +28,9 @@ A static page with no application server and no database: HTML, CSS and classic 
 | `tools/migrate/convert.js` | the migration: a `dumpdata` export of ContractMgr → a data folder, then the folder read back and counted ([Migration](Migration%20from%20ContractMgr.md)) |
 | `tools/oracle/` | the oracle (Python, run with the original's environment): `fixture.json`, the cases of the pure modules (`pure_cases.py`) and of the database and reports (`db_cases.py`) |
 | `tests/vectors/*.json` | what the original returns for each case, written by the oracle; the ports of M3 and M8 are tested against them |
-| `app/js/domain/` | the ports of the original's pure modules (M3a and M3b, below); not loaded by the page until M5 |
+| `app/js/domain/` | the ports of the original's pure modules (M3a and M3b, below), all loaded by the page |
 | `app/js/repo.js` | the repository: reads the folder into the model, writes what the services give it, refuses to overwrite a change made outside (below) |
-| `app/js/services/` | the only code that writes: `scopes.js`, `lookups.js` (M4a), `contracts.js`, `tenders.js`, `highlights.js` (M4b), with `journal.js` for what both journals share, `todos.js` (reading only) and `common.js` for roles, form fields and errors; not loaded by the page until M5 |
+| `app/js/services/` | the only code that writes: `scopes.js`, `lookups.js` (M4a), `contracts.js`, `tenders.js`, `highlights.js` (M4b), with `journal.js` for what both journals share, `todos.js` (reading only), `settings.js` (M5) and `common.js` for roles, form fields and errors; all loaded by the page |
 
 ## The domain modules
 
@@ -88,7 +91,9 @@ The tests run the services over a `MemoryStorage` with a failing write, a clock 
 
 ## Reused from ContractMgr, unchanged
 
-`app/css/`, `assets/icons/` and, in `app/js/`: `gantt-core`, `budget-core`, `priority-core`, `activity-core`, `plan-edit-core`, `people-grid-core`, `richtext-core`, `return-to-core`, `journal-link-core`, `scope-tree`, `toast` and `theme`, with their tests in `tests/` (only the paths in the tests differ) and `tests/vectors/plan_vectors.json`. They publish their own global names (for example `BudgetCore`), not `CM`. They are not loaded by the page yet, except `theme`.
+`app/css/`, `assets/icons/` and, in `app/js/`: `gantt-core`, `budget-core`, `priority-core`, `activity-core`, `plan-edit-core`, `people-grid-core`, `richtext-core`, `return-to-core`, `journal-link-core`, `scope-tree`, `toast`, `theme` and (M5) `row-link`, with their tests in `tests/` (only the paths in the tests differ) and `tests/vectors/plan_vectors.json`. They publish their own global names (for example `BudgetCore`), not `CM`. The page loads `theme`, `toast`, `return-to-core`, `row-link` and `plan-edit-core` (which `replanning.js` needs); the others come with their pages.
+
+`ui/detail-panel.js` is the original's `detail-panel.js` with its pure part (`normalizeMode`, `opensInPanel`, `KEY`, `MIN_WIDTH`) unchanged and its test copied; the wiring fills the panel by rendering the item's route instead of an HTMX request. `toast.js` is unchanged: it turns into toasts the `.msg.success` and `.msg.info` it finds when the event `htmx:afterSwap` reaches the body, so the shell puts its confirmations in `#messages` and sends that event (there is no HTMX).
 
 ## From WABS, adapted
 
@@ -114,6 +119,137 @@ The folder is untrusted, so reading it must not be steered by its content:
 - the writer refuses a day, a moment, a whole number, an amount, a yes/no or an id that is not one, because these are written without quotes or as ids: such a value could otherwise write TOML of its own (a table, another field). A value of the right kind but out of range is written: it is a warning, kept as read;
 - the time zone of the organisation (`settings.toml` `time_zone`, `Europe/Lisbon` by default) is checked with `Intl.DateTimeFormat` and kept as `model.timeZone`.
 
+## The shell (M5)
+
+`app/js/main.js` is the only code bound to the document as a whole; what it decides is in pure modules tested under Node.
+
+**Opening a folder.** Without a folder the view is the start page: *Reopen folder "name"* (the last folder chosen, STO-0003), *Choose a folder…* (Chrome and Edge, read and write), or, in a browser without the File System Access API, *Open a folder (read only)…* through `<input webkitdirectory>` (`FileListStorage`, STO-0004), and the demonstration. `ui/folders.js` keeps the directory handles in IndexedDB (database `contractmgr2`), newest first, at most 10, each with a random key that survives choosing the same folder again (`isSameEntry`), so two folders of the same name are never mixed. On the next visit a folder whose permission is still granted opens by itself; otherwise *Reopen* asks again with `requestPermission` on the click. `?demo` opens `CM.exampleData` in memory (`storage.demoStorage`, STO-0005): writable, nothing saved, a reload starts again; a banner says so. A folder open for reading only has a banner too.
+
+**The menubar** is the original's (`base.html`): ContractMgr, the organisation (or the folder's name), Dashboard, Contracts, Tenders, Todos with the number of open todos (`services/todos.counts`), Settings; then a count of the folder's problems when there are any (`⚠ 3 problems`, red when one is an error, leading to `#/problems`, STO-0034), the theme, and "Who am I?" with the role where the original shows the user and the role (UI-0020). Its height is published as `--top-h`, as the original's `topbar.js` (UI-0017).
+
+**Who am I and roles** (`ui/who.js`). The person chosen is kept in `localStorage` under `contractmgr2.whoami.<folder key>`: `demo`, `files:<name>`, or `folder:<key of the handle>`; never in the folder, and an id that is no person of the folder is nobody (STO-0033). `who.actor(model, chosen)` gives the `{person, role}` that every service receives; `who.permissions(actor, readOnly)` gives `{edit, admin}`, the one place that decides which controls are shown, and gives nothing in a folder open for reading. A folder with no role at all makes everyone an administrator, so the first roles can be given; with roles, a person without one and nobody chosen read only (STO-0031). The services check the role again (STO-0007).
+
+**Messages.** `say(text, tag)` puts a `.msg` in `#messages`: `success` and `info` become toasts, `error` stays until the next action (UI-0003). Navigation and the start of the next action clear them.
+
+**Refresh on focus.** On `focus` and on `visibilitychange` to visible, `repo.refresh()`; when the model changed, the menubar and the view are drawn again and an info toast says so; while a form is being typed in (an `input` event since it was drawn) the view is not drawn again and the toast says the change shows once the form is saved or left. A refresh that fails is an error message; the page keeps what it showed (STO-0035, STO-0024). Nothing is refreshed while a dialog is open or a service is running.
+
+### Routes
+
+`ui/router.js` holds the one table. An address is `#` + the original's path without `/t/<slug>/` + its query, so it works on `file://` and journal links (`#/contracts/12`, `#/contracts/suppliers`) are routes; route names are the original's URL names. A parameter must be an id (STO-0012); anything else, an unknown path or a malformed escape is the original's 404 page (UI-0019). A trailing `/` is accepted. `route.url` (path and query) is what return-to keeps. Routes whose page is not built yet show "This page arrives in a later version (milestone …)".
+
+| Route name (original's URL name) | Address | Page in |
+|---|---|---|
+| `home` (`tenant-home`, the Dashboard) | `#/` | M8b |
+| `tenant-settings` | `#/settings` | M5 |
+| `problems` (new) | `#/problems` | M5 |
+| `activity`, `activity-highlights`, `activity-highlight-edit` | `#/activity`, `#/activity/highlights`, `#/activity/highlights/:id/edit` | M8b |
+| `budget`, `durations`, `fulfilment`, `gantt`, `priority`, `workflow` | `#/budget` … `#/workflow` | M8b |
+| `scopes:tree`, `scopes:detail` | `#/scopes`, `#/scopes/:id` | M6a |
+| `contracts:list`, `contracts:create` | `#/contracts`, `#/contracts/new` | M6b |
+| `contracts:suppliers`, `contracts:supplier-new`, `contracts:supplier-detail`, `contracts:supplier-edit` | `#/contracts/suppliers`, `…/new`, `…/:id`, `…/:id/edit` | M5 |
+| `contracts:people`, `contracts:person-new`, `contracts:person-edit` | `#/contracts/people`, `…/new`, `…/:id/edit` | M6a |
+| `contracts:titles`, `contracts:title-new`, `contracts:title-edit` | `#/contracts/titles`, `…/new`, `…/:id/edit` | M6a |
+| `contracts:detail`, `contracts:edit` | `#/contracts/:id`, `#/contracts/:id/edit` | M6b |
+| `contracts:journal-add`, `contracts:journal-edit`, `contracts:event-edit`, `contracts:journal-notes` | `#/contracts/:id/journal/new`, `…/journal/:entry/edit`, `…/journal/event/:event/edit`, `…/journal/:entry/notes` | M6c |
+| `tenders:list`, `tenders:create`, `tenders:detail`, `tenders:edit` | `#/tenders`, `#/tenders/new`, `#/tenders/:id`, `#/tenders/:id/edit` | M6c |
+| `tenders:types`, `tenders:type-new`, `tenders:type-edit` | `#/tenders/types`, `…/new`, `…/:id/edit` | M6a |
+| `tenders:journal-add`, `tenders:journal-edit`, `tenders:event-edit`, `tenders:journal-notes` | as for contracts, under `#/tenders/:id/journal/` | M6c |
+| `todos:list` | `#/todos` | M6c |
+
+The original's POST-only addresses (delete, archive, done, replan, budget, cells...) are not routes: they are actions of the page that shows the record.
+
+### The helpers of every page (`app/js/ui/`)
+
+| File | What it gives | Tested in |
+|---|---|---|
+| `html.js` | `` html`…` ``, the escaping template: every value escaped for where it stands (text, quoted attribute; an address checked by `safeUrl`: `#…`, relative, `http`, `https`, `mailto` for `href`; relative and `blob:` for `src`; anything else becomes `about:invalid`); a value in an unquoted attribute, an `on…` attribute or between attributes throws; `attr(name, value)` for an attribute that may be absent; `raw()` for markup written in the code or cleaned by the sanitiser; `put(element, safe)`, the only way markup enters the page (SEC-0004) | `ui-html.test.js` |
+| `router.js` | the routes (above) | `ui-router.test.js` |
+| `table.js` | the list: `state` (sort, `q`, `page` from the query), `order` (`list-orders.js`, the original's collations), `search` (every word, PostgreSQL's `upper()`), `paginate` (50 a page, `page=all` up to 2000, as `Paginator.get_page`), `headers` and `sortHeader` (`_sort_header.html`, up to three keys), `filterBox`, `pager`, `table` | `ui-table.test.js` |
+| `forms.js` | Django's widgets and a refused form drawn again: `<p class="field has-error">` and one `<span class="field-error">` per message; `actions()` is `_form_actions.html` (Save; Delete for administrators on an existing record, tied to its own form with `data-confirm`); `values(form)` | `ui-forms.test.js` |
+| `errors.js` | `describe(error, model)`: the one decision of how a refusal is shown (below) | `ui-errors.test.js` |
+| `who.js` | "Who am I?", roles, permissions, the key per folder | `ui-who.test.js` |
+| `folders.js` | the folders remembered (IndexedDB) and their keys | `ui-folders.test.js` |
+| `detail-panel.js` | the detail as a page or in the side panel (UI-0005): the switch of `detail_mode.html`, the split layout of `contracts/list.html`, the panel's bar; the original's rule: the panel only when chosen, the window is at least 900 px wide and the click is a plain left click | `detail-panel.test.js` |
+| `dialog.js` | `confirm`, `conflict`, `ask`: a native `<dialog>` opened with `showModal()` (the keyboard stays in it, Escape cancels, the focus goes back), styled with the original's `.gw-modal` (UI-0022) | in a browser |
+| `pages/shell-pages.js`, `pages/settings.js` | the placeholder, Not Found, the problems of the folder; the Settings page | `ui-pages.test.js` |
+
+`errors.describe` turns every error into one of three things. A `FormError` goes back to its form: the page is drawn again with what was typed and each field's messages, and what no field shows becomes a message (`errors.leftOver`). A `RepoError` `conflict` asks *Reload* (read the folder again; the change is not saved) or *Overwrite* (the same service again with every save forced). Everything else is a message that stays: `stale`, `blocked` (with `busy`: the folder was read again, so the view is drawn again), `too-large`, `lock`, `partial` (drawn again: part was written), `read-only`, `write`, and the services' `Forbidden`, `NotFound`, `Unreadable` (its message names the files and what to do) and refusals; a deletion refused because records use it adds *Change it in:* links to them, as the original's `_with_blocker_links` (CTR-0023). An error that is none of these is a bug: it is shown and logged.
+
+## How a page is built
+
+M6 to M8 follow this pattern; the Suppliers pages (M5) are the model.
+
+**Files.** One file per page or group of pages of the original, `app/js/ui/pages/<name>.js`, in the wrapper of `storage.js` so that Node loads it, registering itself in `CM.pages` under the route names it draws:
+
+```js
+(function (root, factory) {
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('../html.js') : root.CM.html, /* forms, table, services... */);
+  if (node) module.exports = api;
+  else {
+    var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
+    pages['contracts:suppliers'] = api.list;
+    pages['contracts:supplier-detail'] = api.detail;
+  }
+})(typeof self !== 'undefined' ? self : globalThis, function (H /* , ... */) { /* ... */ });
+```
+
+Add the file to `index.html` before `main.js` and to `sw.js` (`tests/shell.test.js` fails otherwise), a CSS file of the original that the page needs to both as well, and its route to `ui/router.js` if it is not there.
+
+**A page** is an object:
+
+```js
+{
+  title: function (ctx) { return 'Suppliers'; },                 // the tab shows "Suppliers · <organisation>"
+  render: function (ctx) { return html`...`; },                  // the whole view, from ctx alone
+  actions: { name: async function (ctx, element, event) {} },     // clicks on [data-action="name"]
+  forms:   { name: async function (ctx, values, formElement) {} } // submits of <form data-form="name">
+}
+```
+
+**Render** builds the markup of the original's template (same elements, classes and ids, so `app.css` applies) with `` html`…` `` only, from `ctx`:
+
+| `ctx.` | |
+|---|---|
+| `model`, `repo` | the folder as read; read the model, never change it |
+| `route` | `{name, params, query, path, url}`; `router.get(route.query, 'q')` |
+| `actor`, `can` | the `{person, role}` to give the services; `can.edit`, `can.admin`: the only question a page asks before it shows a control (they are false in a folder open for reading) |
+| `form` | the refused form to draw again: `{name, values, errors}`, or null |
+| `panel` | true when drawn in the side panel (the shell adds the panel's bar) |
+| `readOnly`, `demo`, `folderName`, `version`, `today()` | |
+| `href(name, params, query)`, `withQuery(changes)` | addresses |
+| `back(fallback)` | the view to go back to after a save or a delete (UI-0014) |
+| `run(fn, opts)`, `done(text, hash)`, `say(text, tag)`, `go(hash)`, `render()` | below |
+
+A list builds its table with `table.js`: `state` → `search` → `order` → `paginate` → `headers` → `table` and `pager`; the sort, the search and the page are in the address, so reloading and "‹ Back" keep them. A link to a record is a route (`href="${ctx.href('contracts:supplier-detail', {id: s.id})}"`); the first cell of a row that opens a record is `<td class="row-link">` (`row-link.js`, UI-0009); a list that offers the side panel uses `detailPanel.switchHtml()`, `layout()` and `a[data-detail]`. "‹ Back" is `<a data-back href="<default>">` (or `data-back-own` for a link that names its page); the shell points it at the view remembered.
+
+**Events.** No handler in the markup and no listener per element: `data-action` on a button or link, `data-form` on a form; the shell finds the page and calls it with a fresh `ctx`. `data-confirm="Delete this record?"` on either asks first in a dialog and calls the page only when the person agrees. A form's values arrive as text, as the services take them (`forms.values`).
+
+**Forms and errors.** A handler calls its service through `ctx.run` and ends with `ctx.done`:
+
+```js
+forms: {
+  supplier: async function (ctx, values) {
+    var id = ctx.route.params.id || null;
+    var saved = await ctx.run(function (repo) { return L.save_supplier(repo, ctx.actor, id, values); },
+      { form: 'supplier', values: values, fields: ['name', 'group'] });
+    if (saved) ctx.done("Saved '" + saved.name + "'.", ctx.href('contracts:suppliers'));
+  },
+  delete: async function (ctx) {
+    if (await ctx.run(function (repo) { return L.delete_supplier(repo, ctx.actor, ctx.route.params.id); }))
+      ctx.done('Deleted the supplier.', ctx.back(ctx.href('contracts:suppliers')));
+  }
+}
+```
+
+`run` gives the service the repository (a forcing one after *Overwrite*), and returns its result (true when it returns nothing) or false when it was refused, having already shown the refusal as `errors.describe` decides: a page never looks at an error code. With `{form, values, fields}` a `FormError` draws the page again with `ctx.form` set; render passes `ctx.form.values` and `ctx.form.errors` to `forms.form` or `forms.field`. `done(text, hash)` shows the confirmation as a toast and goes to `hash` (null draws the same view again), with the original's wording ("Saved 'X'.", "Deleted 'X'.").
+
+**Read-only.** A page shows an editing control only when `ctx.can.edit` (or `ctx.can.admin` for what the original shows to administrators: deletions, scopes, procedure types). It never tests the role, `readOnly` or the storage itself.
+
+**Refresh.** A page keeps no state of its own between renders: everything is in `ctx.model` and the address, so the shell can draw it again after a refresh, a refused form or a save. State that must survive (a fold, a choice of mode) goes in the address or in `localStorage`, as the original's scripts keep it.
+
+**Tests.** The page's `render` is tested in Node with a context made from a model (`tests/ui-pages.test.js` shows how): each role, read-only, a refused form, an empty list, and hostile values from the folder.
+
 ## Conventions
 
-The wrapper of a pure module is that of `app/js/storage.js`. A file of the page is listed in `index.html` and in `sw.js` (a test checks it).
+The wrapper of a pure module is that of `app/js/storage.js`. A file of the page is listed in `index.html` and in `sw.js` (a test checks both, and that every module of `ui/`, `services/` and `domain/` is loaded).

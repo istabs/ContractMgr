@@ -1,0 +1,97 @@
+/*
+ * The views of the shell that are not pages of the original: a page that arrives in a later milestone, an address
+ * that is no page (Django's 404), and the problems of the data folder (STO-0014). Pure: render(ctx) gives markup.
+ */
+// @relation(STO-0014, scope=file)
+// @relation(STO-0034, scope=file)
+// @relation(UI-0019, scope=file)
+// @relation(UI-0020, scope=file)
+(function (root, factory) {
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node ? require('../html.js') : root.CM.html, node ? require('../router.js') : root.CM.router);
+  if (node) module.exports = api;
+  else {
+    var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
+    pages.placeholder = api.placeholder;
+    pages.notfound = api.notfound;
+    pages.problems = api.problems;
+  }
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R) {
+  'use strict';
+
+  var html = H.html;
+
+  // The title of each page of the original, for the menu and the pages still to come.
+  var TITLES = {
+    home: 'Dashboard', activity: 'Activity', 'activity-highlights': 'Highlights', 'activity-highlight-edit': 'Edit highlight',
+    budget: 'Budget', durations: 'Durations', fulfilment: 'Fulfilment Plan', gantt: 'Contracts Gantt', priority: 'Procurement Priority',
+    workflow: 'Procurement Workflow', 'scopes:tree': 'Scopes', 'scopes:detail': 'Scope', 'contracts:list': 'Contracts',
+    'contracts:create': 'New contract', 'contracts:suppliers': 'Suppliers', 'contracts:supplier-new': 'New supplier',
+    'contracts:supplier-detail': 'Supplier', 'contracts:supplier-edit': 'Edit supplier', 'contracts:people': 'People',
+    'contracts:person-new': 'New person', 'contracts:person-edit': 'Edit person', 'contracts:titles': 'Titles',
+    'contracts:title-new': 'New title', 'contracts:title-edit': 'Edit title', 'contracts:detail': 'Contract', 'contracts:edit': 'Edit contract',
+    'contracts:journal-add': 'New journal entry', 'contracts:journal-edit': 'Edit journal entry', 'contracts:event-edit': 'Edit change of state',
+    'contracts:journal-notes': 'Notes', 'tenders:list': 'Tenders', 'tenders:create': 'New tender', 'tenders:types': 'Procedure types',
+    'tenders:type-new': 'New procedure type', 'tenders:type-edit': 'Edit procedure type', 'tenders:detail': 'Tender', 'tenders:edit': 'Edit tender',
+    'tenders:journal-add': 'New journal entry', 'tenders:journal-edit': 'Edit journal entry', 'tenders:event-edit': 'Edit change of state',
+    'tenders:journal-notes': 'Notes', 'todos:list': 'Todos', 'tenant-settings': 'Settings', problems: 'Problems of the data folder'
+  };
+
+  function titleOf(name) { return Object.prototype.hasOwnProperty.call(TITLES, name) ? TITLES[name] : 'ContractMgr'; }
+
+  var placeholder = {
+    title: function (ctx) { return titleOf(ctx.route.name); },
+    render: function (ctx) {
+      var r = R.routeOf(ctx.route.name);
+      return html`<div class="page-head"><h1>${titleOf(ctx.route.name)}</h1></div>
+<p class="muted placeholder">This page arrives in a later version${r ? ` (milestone ${r.milestone})` : ''}. Until then, keep using ContractMgr for it.</p>`;
+    }
+  };
+
+  var notfound = {
+    title: function () { return 'Not Found'; },
+    render: function () {
+      return html`<h1>Not Found</h1>
+<p>The requested resource was not found on this server.</p>
+<p><a href="#/">Dashboard</a></p>`;
+    }
+  };
+
+  // Errors first, then warnings; by file and place, in the order the model found them otherwise.
+  function sorted(problems) {
+    return problems.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) {
+      var la = a.p.level === 'error' ? 0 : 1, lb = b.p.level === 'error' ? 0 : 1;
+      return la - lb || (a.p.file < b.p.file ? -1 : a.p.file > b.p.file ? 1 : 0) || a.i - b.i;
+    }).map(function (x) { return x.p; });
+  }
+
+  function counts(problems) {
+    var errors = problems.filter(function (p) { return p.level === 'error'; }).length;
+    return { errors: errors, warnings: problems.length - errors };
+  }
+
+  var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
+
+  // @relation(STO-0014, scope=function)
+  var problems = {
+    title: function () { return titleOf('problems'); },
+    render: function (ctx) {
+      var list = sorted(ctx.model.problems), n = counts(list);
+      return html`<p><a data-back href="#/settings">‹ Back</a></p>
+<div class="page-head"><h1>Problems of the data folder</h1></div>
+${list.length ? html`<p class="muted">${plural(n.errors, 'error', 'errors')}, ${plural(n.warnings, 'warning', 'warnings')}.
+An <strong>error</strong> is something left out: the application does not write that file until it is fixed.
+A <strong>warning</strong> is a rule the file breaks: the value is kept as written. Fix the files in a text editor; the page reads them again when its window gets the focus.</p>
+<table class="data problems">
+  <thead><tr><th scope="col">Level</th><th scope="col">File</th><th scope="col">Where</th><th scope="col">Problem</th></tr></thead>
+  <tbody>
+  ${list.map(function (p) {
+    return html`<tr class="problem-${p.level === 'error' ? 'error' : 'warning'}"><td>${p.level === 'error' ? 'Error' : 'Warning'}</td><td class="nowrap"><code>${p.file}</code></td><td><code>${p.where || ''}</code></td><td>${p.message}</td></tr>`;
+  })}
+  </tbody>
+</table>` : html`<p class="muted">The data folder has no problems.</p>`}`;
+    }
+  };
+
+  return { TITLES: TITLES, titleOf: titleOf, placeholder: placeholder, notfound: notfound, problems: problems, counts: counts, sorted: sorted };
+});

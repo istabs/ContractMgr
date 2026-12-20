@@ -16,30 +16,88 @@
 <meta name="apple-mobile-web-app-title" content="ContractMgr">
 <link rel="stylesheet" href="app/css/app.css">
 <link rel="stylesheet" href="app/css/toast.css">
+<link rel="stylesheet" href="app/css/shell.css">
 <script src="app/js/theme.js"></script>
 </head>
 <body>
+<!-- the menubar of the original's base.html; the shell (app/js/main.js) fills the parts that depend on the folder -->
 <header class="top">
-  <a class="brand" href="./">ContractMgr</a>
+  <a class="brand" href="#/">ContractMgr</a>
+  <span class="tenant" id="tenant" hidden></span>
+  <nav class="main-nav" id="main-nav" hidden>
+    <a href="#/">Dashboard</a>
+    <a href="#/contracts">Contracts</a>
+    <a href="#/tenders">Tenders</a>
+    <a href="#/todos" id="nav-todos">Todos</a>
+    <a href="#/settings">Settings</a>
+  </nav>
   <span class="spacer"></span>
+  <a class="problems-link" id="problems-link" href="#/problems" hidden></a>
   <select class="theme-select" data-theme-select aria-label="Theme" title="Theme: follow the system, always light or always dark">
     <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
   </select>
+  <span class="who" id="who" hidden></span>
 </header>
 <main>
-  <h1>Data folder</h1>
-  <p>Version <span id="version"></span>. This page only checks that the browser can use a folder: it writes
-    <code>contractmgr-proof.toml</code> into the folder you choose and reads it back. Choose an empty folder.</p>
-  <p><button type="button" id="choose">Choose a folder…</button></p>
-  <p id="status" class="msg" role="status" hidden></p>
-  <pre id="content" hidden></pre>
+  <div id="banner"></div>
+  <div id="messages"></div>
+  <div id="view"><p class="muted">Loading…</p></div>
 </main>
 
 <script src="vendor/smol-toml/smol-toml.js"></script>
 <script src="app/js/version.js"></script>
+<script src="app/js/util.js"></script>
+<script src="app/js/plan-edit-core.js"></script>
+<script src="app/js/return-to-core.js"></script>
+<script src="app/js/domain/days.js"></script>
+<script src="app/js/domain/collation-data.js"></script>
+<script src="app/js/domain/fold-data.js"></script>
+<script src="app/js/domain/names.js"></script>
+<script src="app/js/domain/formats.js"></script>
+<script src="app/js/domain/money.js"></script>
+<script src="app/js/domain/workflow.js"></script>
+<script src="app/js/domain/replanning.js"></script>
+<script src="app/js/domain/forecast.js"></script>
+<script src="app/js/domain/execution.js"></script>
+<script src="app/js/domain/budgeting.js"></script>
+<script src="app/js/domain/entities-data.js"></script>
+<script src="app/js/domain/richtext.js"></script>
+<script src="app/js/domain/journal-links.js"></script>
+<script src="app/js/domain/journal-events.js"></script>
+<script src="app/js/domain/todos.js"></script>
+<script src="app/js/domain/list-sorting.js"></script>
+<script src="app/js/toml-io.js"></script>
+<script src="app/js/model.js"></script>
+<script src="app/js/domain/list-orders.js"></script>
+<script src="app/js/domain/by-year.js"></script>
+<script src="app/js/domain/price-chart.js"></script>
+<script src="app/js/domain/tender-gantt.js"></script>
+<script src="app/js/domain/workflow-map.js"></script>
 <script src="app/js/storage.js"></script>
+<script src="app/js/repo.js"></script>
+<script src="app/js/services/common.js"></script>
+<script src="app/js/services/journal.js"></script>
+<script src="app/js/services/lookups.js"></script>
+<script src="app/js/services/scopes.js"></script>
+<script src="app/js/services/contracts.js"></script>
+<script src="app/js/services/tenders.js"></script>
+<script src="app/js/services/highlights.js"></script>
+<script src="app/js/services/todos.js"></script>
+<script src="app/js/services/settings.js"></script>
 <script src="app/js/example-data.js"></script>
-<script src="app/js/proof.js"></script>
+<script src="app/js/toast.js"></script>
+<script src="app/js/row-link.js"></script>
+<script src="app/js/ui/html.js"></script>
+<script src="app/js/ui/router.js"></script>
+<script src="app/js/ui/who.js"></script>
+<script src="app/js/ui/errors.js"></script>
+<script src="app/js/ui/table.js"></script>
+<script src="app/js/ui/forms.js"></script>
+<script src="app/js/ui/dialog.js"></script>
+<script src="app/js/ui/detail-panel.js"></script>
+<script src="app/js/ui/folders.js"></script>
+<script src="app/js/ui/pages/shell-pages.js"></script>
+<script src="app/js/ui/pages/settings.js"></script>
 <script src="app/js/main.js"></script>
 <script src="app/js/sw-register.js"></script>
 </body>

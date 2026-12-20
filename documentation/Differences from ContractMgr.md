@@ -39,9 +39,17 @@ The scope tree is at most 32 levels deep: creating, moving or undoing a move tha
 
 A save is refused when a file it would write is larger than 5 MB (STO-0026), so that the application never writes a file it then refuses to read. The original's database has no limit on the notes of a contract or on its journal; in practice a record reaches it only with very long pasted notes.
 
+In a folder where nobody has a role yet, everyone is an administrator, so that the first person can give the roles (STO-0031); once any role is given, a person without a role (or nobody chosen) reads only, and Settings refuses a change of roles that leaves no administrator (STO-0032). The original creates the first administrator on the command line.
+
 A key person who holds a role in the data folder can't be deleted until the role is changed in Settings (STO-0021). The original keeps roles on user accounts, apart from the people, so a deletion there never takes away anyone's access.
 
+## The shell
+
+The menubar is the original's, except that **Sign out** becomes **Who am I?** (a choice remembered by the browser for each folder, STO-0033) and that a **⚠ problems** link appears when the folder has files the application could not use (STO-0034). Settings also shows the organisation and its time zone (the original's tenant administration), the roles and the data folder, with **Close the folder**. When the window comes back, the page reads again what changed in the folder (STO-0035). A refused save that the original answered with a page of errors keeps the typed values and shows the reason under each field (UI-0021). Pages of later milestones say which version brings them.
+
 ## Addresses
+
+Every page has an address after `#`, the original's without `/t/<slug>`: `#/contracts/suppliers`, `#/tenders/5/edit`, `#/settings` (UI-0014, UI-0019); the full table is in [Architecture](Architecture.md#routes). The list of problems is the new `#/problems`.
 
 Pictures in the notes are files of the data folder, `images/<id>.<ext>`, instead of `/t/<slug>/contracts/images/<id>/`; the migration rewrites them (JRN-0005). Journal links point to the page's own addresses, `#/contracts/<id>`, `#/tenders/<id>`..., instead of `/t/<slug>/…/`.
 
@@ -49,12 +57,12 @@ Pictures in the notes are files of the data folder, `images/<id>.<ext>`, instead
 
 Withdrawn (marked so in `requirements/`, with the reason): SCP-0003, SCP-0006, SCP-0007, SCP-0008, SCP-0011, UI-0004 (administration site); CTR-0009, TND-0011 (importers); JRN-0007, JTD-0010 (one-time conversions); UI-0002, SEC-0002 (server).
 
-Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), TND-0007 and TND-0009 (as above); CTR-0010 again (a generated number skips those in use).
+Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), TND-0007 and TND-0009 (as above); CTR-0010 again (a generated number skips those in use); STO-0004 and STO-0005 (read only and the demonstration as built in M5), UI-0012 (Settings) and UI-0014 (hash addresses).
 
-New: the STO area (STO-0001 to STO-0030); TND-0023 to TND-0025 (deleting a tender and the entries common to the lots while files are not fully known); SCP-0016 (the depth of the tree).
+New: the STO area (STO-0001 to STO-0035); UI-0019 to UI-0022 (addresses, the shell, refused forms, questions); SEC-0004 (values of the folder shown as text, the policy of links); TND-0023 to TND-0025 (deleting a tender and the entries common to the lots while files are not fully known); SCP-0016 (the depth of the tree).
 
 The other requirements are carried over as written. Where they speak of a tenant, read the data folder; where they speak of signing in, of the server or of another tenant, they are revised or withdrawn by the milestone that implements them, at the latest in M9.
 
 ## Acceptance tests
 
-Five ids of the original name two tests each (WEB-CTR-011, WEB-CTR-020, WEB-UI-006, WEB-UI-007, WEB-UI-015); they are kept. WEB-ACC-001 and WEB-ACC-002 are withdrawn; WEB-STO-001 to WEB-STO-010 are new.
+Five ids of the original name two tests each (WEB-CTR-011, WEB-CTR-020, WEB-UI-006, WEB-UI-007, WEB-UI-015); they are kept. WEB-ACC-001 and WEB-ACC-002 are withdrawn; WEB-STO-001 to WEB-STO-020 and WEB-UI-017 to WEB-UI-020 are new.
