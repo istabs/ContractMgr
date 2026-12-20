@@ -153,6 +153,9 @@ window.UAT_DATA = {
         { id: "WEB-CBG-007", title: "Viewer reads only, and the Budget report follows",
           steps: ["As a viewer open a contract", "As an editor change a plan and open the Budget report of that year"],
           expected: "The viewer sees the table without inputs or distribution buttons; the report shows the new amount." },
+        { id: "WEB-CBG-009", title: "Saved in place, on the page and in the side panel (from M7)",
+          steps: ["As an editor scroll down to Budgeting of a contract, change an amount and press Save budget", "Open the Contracts list with Open as: Side panel, open the contract and save an amount there", "Type abc in a box and press Save budget", "Leave the contract and open it again"],
+          expected: "The page stays where it was (the panel stays open) and a toast says Saved the budget.; the boxes show the amounts as 1234,50; abc is refused in red at the top of Budgeting (2026 forecast: Write the value like 1.250,50.) and nothing of that save is kept; after leaving and coming back the message is gone." },
       ],
     },
     {
@@ -480,7 +483,7 @@ window.UAT_DATA = {
           expected: "Only matching contracts show, with their count and total above the table; the sort stays after Filter; the choices are in the address and come back with Back and Forward; Clear shows the active contracts again." },
         { id: "WEB-CTR-029", title: "Contract page in the side panel; Archive and Restore in place (M6b)",
           steps: ["Switch Open as to Side panel and click a contract number", "Press Archive in the panel, then Restore", "Press Open as page, then Back"],
-          expected: "The contract opens beside the list; Archive keeps the panel open and shows the archived badge and a Restore button, Restore reverses it; the page has the same sections: facts, inheritance, tender, budget summary (read only until M7) and journal." },
+          expected: "The contract opens beside the list; Archive keeps the panel open and shows the archived badge and a Restore button, Restore reverses it; the page has the same sections: facts, inheritance, tender, journal and the budgeting area, which saves in place in the panel too." },
         { id: "WEB-CTR-030", title: "Contract form: suggested number and refusals (M6b)",
           steps: ["Press New contract and read the number", "Type -5 as the value and an end date before the start, Save", "Correct, Save, then Edit the contract and make the number empty"],
           expected: "The number is suggested as ctr-YYYY-xxx; the refused form keeps what was typed with a message under each field; a saved contract shows Saved '...' and its page; an empty number is refused." },

@@ -57,7 +57,11 @@ The collapsed state of the scope tree is kept per data folder, not per tenant. U
 
 ## Contracts (M6b)
 
-**Filter** on the contracts list keeps the sort (the original dropped it); the filters are in the address. The budget is read only until M7 (scheduled, not removed). The original's *Edit* page prints a stray template comment under the buttons; it is not reproduced.
+**Filter** on the contracts list keeps the sort (the original dropped it); the filters are in the address. The original's *Edit* page prints a stray template comment under the buttons; it is not reproduced.
+
+## Budgeting of a contract (M7)
+
+The area is the original's and gives the same amounts, messages and boxes after every step (checked step by step against the original's pages). The question before replacing a forecast is the application's dialog instead of the browser's *confirm*. A refusal shows at the top of the area until the next drawing of the page (the original's stayed until the next save of the area). A save that the original answered with a page error because of the role, a file changed outside or a failed write shows its message at the top of the page, as for any other action.
 
 ## Journals, notes and todos (M6c)
 
@@ -86,7 +90,7 @@ Withdrawn (marked so in `requirements/`, with the reason): SCP-0003, SCP-0006, S
 
 Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), SCP-0005 (what is collapsed is kept by the browser for each folder), SCP-0009 and CTR-0025 (the drop and the grid ask the page, which calls the service), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), CTR-0021 (the + window: no fallback page without JavaScript, the page has none), TND-0007 and TND-0009 (as above); CTR-0010 again (a generated number skips those in use); STO-0004 and STO-0005 (read only and the demonstration as built in M5), UI-0012 (Settings) and UI-0014 (hash addresses; after a save or a delete, the list as it was left).
 
-New: the STO area (STO-0001 to STO-0035); UI-0019 to UI-0023 (addresses, the shell, refused forms, questions, a page the role may not open); SEC-0004 (values of the folder shown as text, the policy of links); TND-0023 to TND-0025 (deleting a tender and the entries common to the lots while files are not fully known); SCP-0016 (the depth of the tree); JRN-0009 and JRN-0010 (pictures read from the folder; pasting and dropping into the notes).
+New: the STO area (STO-0001 to STO-0035); UI-0019 to UI-0023 (addresses, the shell, refused forms, questions, a page the role may not open); SEC-0004 (values of the folder shown as text, the policy of links); TND-0023 to TND-0025 (deleting a tender and the entries common to the lots while files are not fully known); SCP-0016 (the depth of the tree); JRN-0009 and JRN-0010 (pictures read from the folder; pasting and dropping into the notes); CTR-0034 (saving the budgeting area in place).
 
 The other requirements are carried over as written. Where they speak of a tenant, read the data folder; where they speak of signing in, of the server or of another tenant, they are revised or withdrawn by the milestone that implements them, at the latest in M9.
 

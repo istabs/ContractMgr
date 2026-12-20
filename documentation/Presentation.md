@@ -54,6 +54,8 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ## Status
 
+Milestone M7 (first part): the **budgeting area** of a contract, editable as in the original: the years of the term with their boxes and the balance to the next year, the forecast distribution with the question before replacing a forecast, quarters, months and effort periods, refusals in the area, saves in place on the page and in the side panel; every step checked against the original's own pages.
+
 Milestone M6c (second part): the **tender pages**: the list (group, state, scope and type filters, search, sorts, paging, count and base price total, side panel), the tender's page with the workflow box (change of state to the allowed states, replan), facts, lots both ways, contracts, journal and the workflow Gantt (read-only until M7: editing the plan on it comes with M7), the form with the nine phases' dates, Archive and Restore in place, Delete by role.
 
 Milestone M6c (first part): **both journals** (the *+* window dated today, the entry form, todos with their box, corrections of a change of state, deletion by role, entries shared by the lots of a tender), the **notes editor** with its toolbar, links and pictures written to the folder's `images/` and shown from it, and the **Todos** page with the number in the menubar.

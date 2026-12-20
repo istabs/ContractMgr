@@ -1,6 +1,6 @@
 # Contracts
 
-How a contract is kept and changed. Adapted from the original's `Contracts.md`; the rules and messages are the original's (`contracts/services.py`, `contracts/forms.py` and the parts of `contracts/views.py` that decide what is saved), the storage is one file per contract ([Data Format](Data%20Format.md#contractsidtoml)). The pages come with M6a and M6b and will be described here then.
+How a contract is kept and changed. Adapted from the original's `Contracts.md`; the rules and messages are the original's (`contracts/services.py`, `contracts/forms.py` and the parts of `contracts/views.py` that decide what is saved), the storage is one file per contract ([Data Format](Data%20Format.md#contractsidtoml)). The pages came with M6b, M6c and M7.
 
 ## The record
 
@@ -47,6 +47,18 @@ The arithmetic is the port of the original's (`domain/budgeting.js`, M3b); the s
 - `distribute_forecast(repo, actor, id, mode)`: spreads the value over the years of the term (`9x5`, `24x7`, `monthly`, `annual`) and keeps the mode; `manual` only records it.
 
 Each returns the original's notice ("Saved the budget.", "Nothing changed.", "Spread the value over 2 years as forecast."); a refusal is a `BudgetError` with the original's message, prefixed by the year and field (`2027 real: Write the value like 1.250,50.`).
+
+### The budgeting area (CTR-0034, M7)
+
+The page of a contract and its side panel draw the original's `_budget.html`. For editors and administrators it has three forms, each an action of the page that calls one function above and draws the area again where it stands:
+
+- **the distribution**: a button per mode, the chosen one pressed; when a year of the table has a forecast, the form asks "Replace the forecast the years already have?" first (cancelling sends nothing), for every button, Manual included, as the original's `onsubmit`;
+- **the years**: a box per amount, holding the stored amount as the original writes it (`1234,50`: a decimal comma, no thousands separator); Save budget sends every box and the service applies only those that differ, so a box left as it was is no change;
+- **the periods**: a row per period with its boxes and a Delete button, and an empty row to add one; Save periods (and each Delete) sends every row, so a change typed in another row is saved with a deletion, and a period deleted and changed in the same save is deleted.
+
+The notice is a toast; a `BudgetError` is shown at the top of the area (`<p class="msg error" role="alert">`), once, and nothing of the save is kept; the role, a file changed outside and a failed write are refused as for any action ([Architecture](Architecture.md#the-shell-m5)). Viewers, a person without a role and a folder open for reading get the amounts as text and the mode as a line.
+
+Every step of the sequences of `tools/oracle/view_cases.py` (balancing, too much, decimals, the largest amount and over, each distribution over 13 months that cross a year and over twelve years, half cents to even, periods added, changed, deleted and refused, the role) posts what the original's page posts and gives the same message, area and charges (`tests/budget-views-vectors.test.js`).
 
 ## Journal (CTR-0017, CTR-0018, CTR-0021, JTD-0001 to JTD-0004)
 

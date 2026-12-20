@@ -61,3 +61,13 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 3. In the workflow box choose **Go** and press **Change**. Result to expect: *'…' is now Go.*, the badge *Go*, the journal line *Lead → Go* with your name. Press **Edit**, give a real date to *Go* and save: the **Workflow** chart appears. Hover a row: its dates and durations.
 4. Press **Replan due dates** and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
 5. Press **Archive**, then **Restore**: the page stays, the badge and the button change, and the journal has both lines. Open a tender that a contract comes from and press **Delete**: the refusal links to the contract. Delete the new tender: *Deleted '…'.* and the list. Choose a viewer: no workflow box, Edit, Archive or Delete, and the New tender address shows *403 Forbidden*.
+
+## Module 6: budgeting a contract (editor, administrator)
+
+Practise in the demonstration (`index.html?demo`), choosing an editor in **Who am I?**.
+
+1. Open a contract with a value and start and end dates in different years, and find **Budgeting** at the end. Result to expect: a row for every year of the term. Type a forecast in the first year and press **Save budget**. Result to expect: *Saved the budget.*, the page stays where it was, the next year has the value less the other years, and *Missing to the value* shows 0,00 € for the forecast.
+2. Type in the first year a forecast larger than the value and save. Result to expect: a red message at the top of the area says the next year would need a negative forecast; nothing changed.
+3. Press **Monthly**. Result to expect: a question, because the years have a forecast; *Cancel* changes nothing; press it again and *OK*: *Spread the value over N years as forecast.*, **Monthly** highlighted, the plan and the real untouched. Open the contract in the side panel: the same, and saving there keeps the panel open.
+4. In the last row of *Quarters, months and effort* type `2026-q2` and a plan, and press **Save periods**. Result to expect: *Saved the periods.* and the row `2026-Q2`. Add `2026-M4-e`, then press **Delete** on `2026-Q2`; try `2026-Q5`: refused, nothing saved.
+5. Choose a viewer. Result to expect: the amounts as text, the mode as a line, no boxes or buttons.

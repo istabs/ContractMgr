@@ -1,8 +1,9 @@
 /*
  * The contract pages: the original's contracts/views.py contract_list, contract_detail, contract_create,
- * contract_edit, contract_archive and contract_delete, drawn as its templates draw them (list.html, _sort_header.html
- * through ui/table.js, detail.html, _detail.html, _budget.html (read-only), form.html, _form_actions.html through
- * ui/forms.js, detail_mode.html through ui/detail-panel.js).
+ * contract_edit, contract_archive, contract_delete, contract_budget, contract_budget_periods and
+ * contract_budget_distribute, drawn as its templates draw them (list.html, _sort_header.html through ui/table.js,
+ * detail.html, _detail.html, _budget.html, form.html, _form_actions.html through ui/forms.js, detail_mode.html through
+ * ui/detail-panel.js).
  *
  *   filtersOf(model, route)       the filters the address asks for, cleaned as _filtered cleans them (CTR-0003):
  *                                 {state, q, scope, supplier, person, year, keys}
@@ -14,10 +15,12 @@
  *                                 journal, budget}, or null for a contract that is gone
  *   formFields(model, contract)   the fields of ContractForm with their choices
  *   journalLookup(model)          what a [[kind:key]] token names (journal-links.js) over the folder
+ *   budgetSection(ctx, c, b, err) the budgeting area (_budget.html, M7): editable for editors and administrators,
+ *                                 text for the others and in a folder open for reading; its three forms are actions
+ *                                 of the detail (budget, budget-periods, budget-distribute)
  *   list, create, edit, detail    the four pages (contracts:list, contracts:create, contracts:edit, contracts:detail)
  *
- * Published as CM.parts for the pages that include the same partials: budgetSection (_budget.html, which M7 makes
- * editable). The journal block, its forms and the journal text are journal.js's (CM.parts.journal, M6c), re-exported
+ * Published as CM.parts for the pages that include the same partials: budgetSection (_budget.html). The journal block, its forms and the journal text are journal.js's (CM.parts.journal, M6c), re-exported
  * here as journalLookup, linkedText and richNotes.
  * Every value read from the folder goes through html`` (escaped); the notes through the sanitiser (richtext.js).
  */
@@ -29,7 +32,11 @@
 // @relation(CTR-0006, scope=file)
 // @relation(CTR-0010, scope=file)
 // @relation(CTR-0011, scope=file)
+// @relation(CTR-0014, scope=file)
+// @relation(CTR-0015, scope=file)
+// @relation(CTR-0016, scope=file)
 // @relation(CTR-0017, scope=file)
+// @relation(CTR-0034, scope=file)
 // @relation(CTR-0022, scope=file)
 // @relation(CTR-0023, scope=file)
 // @relation(CTR-0031, scope=file)
@@ -248,22 +255,55 @@ ${DP.layout(main)}`;
 
   /* ---------------- the detail ---------------- */
 
-  // _budget.html as it is drawn without the right to edit: the distribution, the years and the periods as text.
-  // Editing it (the buttons of the distribution, the boxes, Save budget and Save periods) arrives with M7.
+  /* ---------------- the budgeting area (_budget.html, CTR-0014 to CTR-0016) ---------------- */
+
+  var REPLACE_FORECAST = 'Replace the forecast the years already have?';
+
+  // A refusal of the budgeting area is shown inside it, as the original's HTMX answer (`<p class="msg error"
+  // role="alert">`), not in the messages of the page: kept here for the one drawing that follows the refusal, of the
+  // record it was refused for, while the folder is the one it was refused on.
+  var refusal = null;
+  function refusalFor(ctx) {
+    var r = refusal;
+    if (!r || r.url !== ctx.route.url || r.model !== ctx.model) return null;
+    refusal = null;
+    return r.text;
+  }
+
+  // _budget.html: the forecast distribution (buttons for editors, the mode as text for the others; the question
+  // before replacing a forecast the years already have), the years with their boxes, totals and what is missing to
+  // the value, and the periods inside a year with a row to add one. `error`: the refusal of the last save, shown at
+  // the top as the original does.
   // @relation(CTR-0014, scope=function)
-  function budgetSection(ctx, c, b) {
+  // @relation(CTR-0015, scope=function)
+  // @relation(CTR-0016, scope=function)
+  // @relation(CTR-0034, scope=function)
+  function budgetSection(ctx, c, b, error) {
+    var edit = !!(ctx.can && ctx.can.edit);
     var modeLabel = (b.modes.filter(function (x) { return x[0] === b.mode; })[0] || ['', ''])[1];
-    return html`<section id="budget" class="budget">
-  <h2>Budgeting</h2>
-  ${b.term_known ? '' : html`<p class="muted">The years follow the start and end of the contract; set them to get the years.</p>`}
-  <p class="muted">Forecast distribution: ${modeLabel}</p>
-  ${b.rows.length ? html`<table class="data budget-table">
+    var box = function (v) { return MONEY.decimal_text(v); }; // {{ value|default_if_none:'' }}
+    var input = function (name, value, label, placeholder) {
+      return html`<input name="${name}" value="${box(value)}" inputmode="decimal" aria-label="${label}"${attr('placeholder', placeholder)}>`;
+    };
+    var dist = edit ? html`<form method="post" class="budget-dist" data-form="budget-distribute"${attr('data-confirm', b.has_forecast ? REPLACE_FORECAST : null)}>
+    <span class="muted">Forecast distribution:</span>
+    ${b.modes.map(function (m) {
+    var on = m[0] === b.mode;
+    return html`<button type="submit" name="mode" value="${m[0]}"${attr('class', on ? 'active' : null)} aria-pressed="${on ? 'true' : 'false'}"
+            title="${m[0] === 'manual' ? 'Amounts typed by hand' : 'Spread the value of the contract over the years; December is paid in the next year'}">${m[1]}</button>`;
+  })}
+  </form>` : html`<p class="muted">Forecast distribution: ${modeLabel}</p>`;
+    var years = b.rows.length ? html`<form method="post" data-form="budget">
+    <table class="data budget-table">
       <thead><tr><th>Year</th><th class="num">Forecast</th><th class="num">Plan</th><th class="num">Real</th><th class="num">Deviation</th></tr></thead>
       <tbody>
       ${b.rows.map(function (r) {
     return html`<tr>
           <td>${r.year}${r.outside ? html` <span title="Outside the term of the contract" aria-label="Outside the term">⚠</span>` : ''}</td>
-          <td class="num">${euro(r.forecast)}</td><td class="num">${euro(r.plan)}</td><td class="num">${euro(r.real)}</td>
+          ${edit ? html`<td class="num">${input('forecast-' + r.year, r.forecast, 'Forecast ' + r.year, '0,00')}</td>
+          <td class="num">${input('plan-' + r.year, r.plan, 'Plan ' + r.year, '0,00')}</td>
+          <td class="num">${input('real-' + r.year, r.real, 'Real ' + r.year, '0,00')}</td>`
+    : html`<td class="num">${euro(r.forecast)}</td><td class="num">${euro(r.plan)}</td><td class="num">${euro(r.real)}</td>`}
           <td class="num">${euro(r.deviation)}</td>
         </tr>`;
   })}
@@ -272,15 +312,82 @@ ${DP.layout(main)}`;
         <tr><th>Total</th><th class="num">${euro(b.totals.forecast)}</th><th class="num">${euro(b.totals.plan)}</th><th class="num">${euro(b.totals.real)}</th><th></th></tr>
         ${c.value !== null && c.value !== undefined ? html`<tr class="muted"><td>Missing to the value (${euro(c.value)})</td><td class="num">${euro(b.missing.forecast)}</td><td class="num">${euro(b.missing.plan)}</td><td></td><td></td></tr>` : ''}
       </tfoot>
-    </table>` : ''}
-  ${b.other.length ? html`<h3>Quarters, months and effort</h3>
+    </table>
+    ${edit ? html`<p class="muted">Typing an amount in the forecast or the plan of a year puts what is missing to the value of the contract in the next year. Empty clears.</p>
+    <button type="submit">Save budget</button>` : ''}
+  </form>` : '';
+    var periods = '';
+    if (b.other.length || edit) {
+      periods = html`<h3>Quarters, months and effort</h3>
   <p class="muted">Periods inside a year, written 2026-Q2 or 2026-M04, with -e at the end for effort. Each is spread over its months while the contract is in force and adds to the year in the Budget report; they are not balanced.</p>
-  <table class="data">
+  ${edit ? html`<form method="post" data-form="budget-periods">
+    <table class="data budget-table">
+      <thead><tr><th>Period</th><th class="num">Forecast</th><th class="num">Plan</th><th class="num">Real</th><th></th></tr></thead>
+      <tbody>
+      ${b.other.map(function (o) {
+    return html`<tr>
+          <td>${o.key}${o.outside ? html` <span title="Outside the term of the contract: spread over the whole period" aria-label="Outside the term">⚠</span>` : ''}</td>
+          <td class="num">${input('p:' + o.key + ':forecast', o.forecast, 'Forecast ' + o.key)}</td>
+          <td class="num">${input('p:' + o.key + ':plan', o.plan, 'Plan ' + o.key)}</td>
+          <td class="num">${input('p:' + o.key + ':real', o.real, 'Real ' + o.key)}</td>
+          <td><button type="submit" name="delete" value="${o.key}" class="danger" aria-label="Delete ${o.key}">Delete</button></td>
+        </tr>`;
+  })}
+        <tr>
+          <td><input name="new_key" maxlength="12" placeholder="2027-Q2" aria-label="New period"></td>
+          <td class="num"><input name="new_forecast" inputmode="decimal" aria-label="New period forecast" placeholder="0,00"></td>
+          <td class="num"><input name="new_plan" inputmode="decimal" aria-label="New period plan" placeholder="0,00"></td>
+          <td class="num"><input name="new_real" inputmode="decimal" aria-label="New period real" placeholder="0,00"></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+    <button type="submit">Save periods</button>
+  </form>` : html`<table class="data">
     <thead><tr><th>Period</th><th class="num">Forecast</th><th class="num">Plan</th><th class="num">Real</th></tr></thead>
     <tbody>${b.other.map(function (o) { return html`<tr><td>${o.key}${o.outside ? ' ⚠' : ''}</td><td class="num">${euro(o.forecast)}</td><td class="num">${euro(o.plan)}</td><td class="num">${euro(o.real)}</td></tr>`; })}</tbody>
-  </table>` : ''}
+  </table>`}`;
+    }
+    return html`<section id="budget" class="budget">
+  <h2>Budgeting</h2>
+  ${error ? html`<p class="msg error" role="alert">${error}</p>` : ''}
+  ${b.term_known ? '' : html`<p class="muted">The years follow the start and end of the contract; set them to get the years.</p>`}
+  ${dist}
+  ${years}
+  ${periods}
 </section>`;
   }
+
+  // The three saves of the area (contract_budget, contract_budget_periods, contract_budget_distribute): the service,
+  // then the area drawn again in place with the original's notice as a toast (the side panel open again, UI-0016); a
+  // BudgetError is shown inside the area and nothing is saved; any other refusal (role, a file changed outside, a
+  // failed write) as every other action shows it.
+  // @relation(CTR-0034, scope=function)
+  // @relation(UI-0016, scope=function)
+  function budgetAction(call) {
+    return async function (ctx, values) {
+      var id = ctx.route.params.id, refused = null;
+      refusal = null;
+      var r = await ctx.run(async function (repo) {
+        try {
+          return await call(repo, ctx.actor, id, values || {});
+        } catch (e) {
+          if (e && e.name === 'BudgetError') { refused = e.message; return null; }
+          throw e;
+        }
+      });
+      if (refused !== null) {
+        refusal = { url: ctx.route.url, model: ctx.repo ? ctx.repo.model : ctx.model, text: refused };
+        stay(ctx, null);
+      } else if (r) stay(ctx, r.notice);
+    };
+  }
+  // @relation(CTR-0014, scope=function)
+  var saveBudget = budgetAction(function (repo, actor, id, values) { return CS.set_budget(repo, actor, id, values); });
+  // @relation(CTR-0016, scope=function)
+  var savePeriods = budgetAction(function (repo, actor, id, values) { return CS.set_periods(repo, actor, id, values); });
+  // @relation(CTR-0015, scope=function)
+  var distribute = budgetAction(function (repo, actor, id, values) { return CS.distribute_forecast(repo, actor, id, Object.prototype.hasOwnProperty.call(values, 'mode') ? values.mode : ''); });
 
   // _detail.html (inside <div id="detail-body">): all of it, as the page and as the body of the side panel.
   // @relation(CTR-0031, scope=function)
@@ -326,7 +433,7 @@ ${DP.layout(main)}`;
 
 ${JP.section(ctx, 'contract', c, d.journal, lookup)}
 
-${budgetSection(ctx, c, d.budget)}
+${budgetSection(ctx, c, d.budget, refusalFor(ctx))}
 </div>`;
   }
 
@@ -464,7 +571,7 @@ ${F.actions({ canDelete: !!c && ctx.can.admin, deleteMessage: 'Delete this contr
   var detail = {
     title: function (ctx) { var c = contractOf(ctx.model, ctx.route.params.id); return c ? titleOf(c) : P.notfound.title(ctx); },
     render: renderDetail,
-    forms: Object.assign({ archive: archive, delete: remove }, JP.detailForms),
+    forms: Object.assign({ archive: archive, delete: remove, budget: saveBudget, 'budget-periods': savePeriods, 'budget-distribute': distribute }, JP.detailForms),
     actions: Object.assign({}, JP.detailActions)
   };
 
@@ -482,5 +589,6 @@ ${F.actions({ canDelete: !!c && ctx.can.admin, deleteMessage: 'Delete this contr
 
   return { STATES: STATES, filtersOf: filtersOf, listRows: listRows, listData: listData, detailData: detailData, formFields: formFields,
     formValues: formValues, journalLookup: journalLookup, linkedText: linkedText, richNotes: richNotes, budgetSection: budgetSection,
+    REPLACE_FORECAST: REPLACE_FORECAST,
     wire: wire, list: list, create: create, edit: edit, detail: detail };
 });
