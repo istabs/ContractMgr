@@ -1,0 +1,826 @@
+{
+ "module": "contracts.by_year, contracts.price_chart",
+ "today": "2026-12-10",
+ "generated_by": "tools/oracle/oracle.py",
+ "note": "the contracts of each supplier and scope by year, and their price chart, as the detail pages build them; contracts are {$model, pk}",
+ "constants": {
+  "contracts of exemplo": [
+   {
+    "id": 1,
+    "number": "12/DGA/2025",
+    "is_planned": false,
+    "value": "45000.00",
+    "contract_date": "2025-03-01",
+    "starts_on": "2025-04-01",
+    "ends_on": "2027-03-31",
+    "real_starts_on": "2025-04-15",
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2025",
+      "13500.00",
+      "13500.00",
+      "12000.50"
+     ],
+     [
+      "2026-M04-e",
+      null,
+      null,
+      "1500.00"
+     ],
+     [
+      "2026-Q2",
+      null,
+      "4500.00",
+      null
+     ],
+     [
+      "2027",
+      "4500.00",
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "id": 2,
+    "number": "ctr-2026-001",
+    "is_planned": true,
+    "value": "120000.50",
+    "contract_date": "2026-01-10",
+    "starts_on": "2026-07-01",
+    "ends_on": "2028-06-30",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026",
+      "30000.13",
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "id": 3,
+    "number": "5/DGA/2022",
+    "is_planned": false,
+    "value": "30000.00",
+    "contract_date": "2022-02-01",
+    "starts_on": "2022-04-01",
+    "ends_on": "2025-03-31",
+    "real_starts_on": "2022-04-01",
+    "real_ends_on": "2025-03-31",
+    "charges": []
+   },
+   {
+    "id": 4,
+    "number": "ctr-2025-004",
+    "is_planned": true,
+    "value": null,
+    "contract_date": null,
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   }
+  ],
+  "contracts of oracle": [
+   {
+    "id": 5,
+    "number": "12/DGA/2025",
+    "is_planned": false,
+    "value": "1.00",
+    "contract_date": "2026-12-10",
+    "starts_on": "2025-06-30",
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "x",
+      "100.00",
+      "0.00",
+      "100.00"
+     ]
+    ]
+   },
+   {
+    "id": 6,
+    "number": "9",
+    "is_planned": false,
+    "value": "99.99",
+    "contract_date": "2025-06-30",
+    "starts_on": "2026-12-10",
+    "ends_on": null,
+    "real_starts_on": "2026-12-20",
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-M03-e",
+      null,
+      null,
+      null
+     ],
+     [
+      "x",
+      "0.00",
+      "99.99",
+      "120000.50"
+     ]
+    ]
+   },
+   {
+    "id": 7,
+    "number": "9",
+    "is_planned": false,
+    "value": null,
+    "contract_date": "2025-06-30",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-M03-e",
+      "1.00",
+      "1.00",
+      null
+     ]
+    ]
+   },
+   {
+    "id": 8,
+    "number": "5/DGA/2022",
+    "is_planned": false,
+    "value": null,
+    "contract_date": null,
+    "starts_on": "2024-01-01",
+    "ends_on": "2024-12-31",
+    "real_starts_on": "2024-01-11",
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 9,
+    "number": "ctr-2025-001",
+    "is_planned": true,
+    "value": "120000.50",
+    "contract_date": "2025-06-30",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 10,
+    "number": "Ábc-1",
+    "is_planned": false,
+    "value": "0.00",
+    "contract_date": "2026-12-10",
+    "starts_on": "2026-12-10",
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 11,
+    "number": "9",
+    "is_planned": false,
+    "value": "100.00",
+    "contract_date": "2025-06-30",
+    "starts_on": "2026-12-10",
+    "ends_on": null,
+    "real_starts_on": "2026-12-20",
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-M03-e",
+      "120000.50",
+      "100.00",
+      "99.99"
+     ],
+     [
+      "2026-Q2",
+      "1.00",
+      "100.00",
+      null
+     ],
+     [
+      "2027",
+      "0.00",
+      "120000.50",
+      "0.00"
+     ]
+    ]
+   },
+   {
+    "id": 12,
+    "number": "5/DGA/2022",
+    "is_planned": false,
+    "value": "1.00",
+    "contract_date": "2027-03-01",
+    "starts_on": "2024-01-01",
+    "ends_on": "2024-01-31",
+    "real_starts_on": "2024-01-11",
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 13,
+    "number": "ctr-2026-001",
+    "is_planned": true,
+    "value": "120000.50",
+    "contract_date": "2025-06-30",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-M03-e",
+      "100.00",
+      null,
+      "0.00"
+     ]
+    ]
+   },
+   {
+    "id": 14,
+    "number": "99",
+    "is_planned": false,
+    "value": "1.00",
+    "contract_date": "2025-06-30",
+    "starts_on": "2025-06-30",
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 15,
+    "number": "100",
+    "is_planned": false,
+    "value": "120000.50",
+    "contract_date": "2026-12-10",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 16,
+    "number": "abc-2",
+    "is_planned": false,
+    "value": "99.99",
+    "contract_date": "2026-12-10",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026",
+      "99.99",
+      "0.00",
+      "1.00"
+     ],
+     [
+      "2026-Q2",
+      "100.00",
+      "1.00",
+      "100.00"
+     ]
+    ]
+   },
+   {
+    "id": 17,
+    "number": "9",
+    "is_planned": false,
+    "value": "99.99",
+    "contract_date": "2025-06-30",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2025",
+      "99.99",
+      "100.00",
+      "99.99"
+     ]
+    ]
+   },
+   {
+    "id": 18,
+    "number": "CTR-2026-002",
+    "is_planned": true,
+    "value": "0.00",
+    "contract_date": null,
+    "starts_on": "2025-06-30",
+    "ends_on": "2027-09-08",
+    "real_starts_on": "2025-07-10",
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 19,
+    "number": "99",
+    "is_planned": false,
+    "value": "100.00",
+    "contract_date": "2024-01-01",
+    "starts_on": "2027-03-01",
+    "ends_on": "2028-02-29",
+    "real_starts_on": "2027-03-11",
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2025",
+      "1.00",
+      "100.00",
+      "99.99"
+     ],
+     [
+      "2026",
+      null,
+      "0.00",
+      "1.00"
+     ],
+     [
+      "2026-M03-e",
+      null,
+      "99.99",
+      "1.00"
+     ]
+    ]
+   },
+   {
+    "id": 20,
+    "number": "9",
+    "is_planned": false,
+    "value": "100.00",
+    "contract_date": "2025-06-30",
+    "starts_on": "2025-06-30",
+    "ends_on": "2027-09-08",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 21,
+    "number": "12/dga/2024",
+    "is_planned": false,
+    "value": "100.00",
+    "contract_date": null,
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 22,
+    "number": "5/DGA/2022",
+    "is_planned": false,
+    "value": "99.99",
+    "contract_date": "2027-03-01",
+    "starts_on": "2024-01-01",
+    "ends_on": "2026-03-11",
+    "real_starts_on": "2024-01-11",
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-M03-e",
+      "0.00",
+      "1.00",
+      "100.00"
+     ],
+     [
+      "2026-Q2",
+      "0.00",
+      "100.00",
+      "0.00"
+     ]
+    ]
+   },
+   {
+    "id": 23,
+    "number": "ctr-2027-001",
+    "is_planned": true,
+    "value": "100.00",
+    "contract_date": "2027-03-01",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 24,
+    "number": "9",
+    "is_planned": false,
+    "value": null,
+    "contract_date": "2024-01-01",
+    "starts_on": "2025-06-30",
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-M03-e",
+      "99.99",
+      "120000.50",
+      "0.00"
+     ],
+     [
+      "2026-Q2",
+      "0.00",
+      "1.00",
+      "1.00"
+     ],
+     [
+      "2027",
+      null,
+      "1.00",
+      "100.00"
+     ]
+    ]
+   },
+   {
+    "id": 25,
+    "number": "ctr-2024-001",
+    "is_planned": true,
+    "value": "1.00",
+    "contract_date": "2024-01-01",
+    "starts_on": "2025-06-30",
+    "ends_on": "2026-06-30",
+    "real_starts_on": "2025-07-10",
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-Q2",
+      "99.99",
+      "1.00",
+      "120000.50"
+     ],
+     [
+      "2027",
+      "0.00",
+      "100.00",
+      "99.99"
+     ]
+    ]
+   },
+   {
+    "id": 26,
+    "number": "12/dga/2024",
+    "is_planned": false,
+    "value": "0.00",
+    "contract_date": "2025-06-30",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 27,
+    "number": "ctr-2026-003",
+    "is_planned": true,
+    "value": "100.00",
+    "contract_date": null,
+    "starts_on": "2027-03-01",
+    "ends_on": "2029-05-09",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2025",
+      "120000.50",
+      null,
+      "99.99"
+     ],
+     [
+      "2027",
+      "120000.50",
+      "100.00",
+      "100.00"
+     ],
+     [
+      "x",
+      "120000.50",
+      "1.00",
+      "1.00"
+     ]
+    ]
+   },
+   {
+    "id": 28,
+    "number": "ctr-2025-002",
+    "is_planned": true,
+    "value": null,
+    "contract_date": "2025-06-30",
+    "starts_on": "2026-12-10",
+    "ends_on": "2027-01-09",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 29,
+    "number": "abc-2",
+    "is_planned": false,
+    "value": "100.00",
+    "contract_date": "2024-01-01",
+    "starts_on": "2027-03-01",
+    "ends_on": "2029-05-09",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "x",
+      "120000.50",
+      "100.00",
+      "0.00"
+     ]
+    ]
+   },
+   {
+    "id": 30,
+    "number": "99",
+    "is_planned": false,
+    "value": "1.00",
+    "contract_date": "2026-12-10",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026",
+      null,
+      "1.00",
+      "120000.50"
+     ]
+    ]
+   },
+   {
+    "id": 31,
+    "number": "ctr-2026-004",
+    "is_planned": true,
+    "value": "1.00",
+    "contract_date": null,
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026",
+      "100.00",
+      "99.99",
+      null
+     ]
+    ]
+   },
+   {
+    "id": 32,
+    "number": "Ábc-1",
+    "is_planned": false,
+    "value": null,
+    "contract_date": "2026-12-10",
+    "starts_on": "2027-03-01",
+    "ends_on": "2027-03-31",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 33,
+    "number": "12/DGA/2025",
+    "is_planned": false,
+    "value": "0.00",
+    "contract_date": "2026-12-10",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-Q2",
+      "100.00",
+      "0.00",
+      "100.00"
+     ]
+    ]
+   },
+   {
+    "id": 34,
+    "number": "12/dga/2024",
+    "is_planned": false,
+    "value": "1.00",
+    "contract_date": "2025-06-30",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026-M03-e",
+      "1.00",
+      "100.00",
+      "0.00"
+     ],
+     [
+      "2027",
+      null,
+      null,
+      "100.00"
+     ]
+    ]
+   },
+   {
+    "id": 35,
+    "number": "12/DGA/2025",
+    "is_planned": false,
+    "value": "100.00",
+    "contract_date": "2027-03-01",
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2025",
+      "99.99",
+      "100.00",
+      "100.00"
+     ],
+     [
+      "2026",
+      "100.00",
+      null,
+      null
+     ]
+    ]
+   },
+   {
+    "id": 36,
+    "number": "ctr-2026-005",
+    "is_planned": true,
+    "value": "0.00",
+    "contract_date": null,
+    "starts_on": "2024-01-01",
+    "ends_on": "2026-03-11",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026",
+      "99.99",
+      null,
+      null
+     ],
+     [
+      "2026-M03-e",
+      "1.00",
+      "100.00",
+      "99.99"
+     ],
+     [
+      "x",
+      "0.00",
+      "0.00",
+      "100.00"
+     ]
+    ]
+   },
+   {
+    "id": 37,
+    "number": "12/dga/2024",
+    "is_planned": false,
+    "value": "0.00",
+    "contract_date": "2024-01-01",
+    "starts_on": "2027-03-01",
+    "ends_on": "2027-03-31",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026",
+      "0.00",
+      "1.00",
+      "120000.50"
+     ],
+     [
+      "2026-Q2",
+      "99.99",
+      "120000.50",
+      "0.00"
+     ]
+    ]
+   },
+   {
+    "id": 38,
+    "number": "12/dga/2024",
+    "is_planned": false,
+    "value": "1.00",
+    "contract_date": null,
+    "starts_on": null,
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2026",
+      "1.00",
+      null,
+      "0.00"
+     ],
+     [
+      "2026-M03-e",
+      "120000.50",
+      "99.99",
+      "100.00"
+     ],
+     [
+      "2026-Q2",
+      "0.00",
+      "100.00",
+      "100.00"
+     ]
+    ]
+   },
+   {
+    "id": 39,
+    "number": "Ábc-1",
+    "is_planned": false,
+    "value": "1.00",
+    "contract_date": null,
+    "starts_on": "2027-03-01",
+    "ends_on": "2027-03-31",
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": []
+   },
+   {
+    "id": 40,
+    "number": "12/dga/2024",
+    "is_planned": false,
+    "value": "100.00",
+    "contract_date": "2024-01-01",
+    "starts_on": "2025-06-30",
+    "ends_on": null,
+    "real_starts_on": null,
+    "real_ends_on": null,
+    "charges": [
+     [
+      "2025",
+      null,
+      "100.00",
+      "99.99"
+     ]
+    ]
+   }
+  ]
+ },
+ "cases": {
+  "supplier": [
+   {"args":["exemplo",1,"2026-12-10"],"result":{"won":{"groups":[{"year":2025,"rows":[{"$model":"contracts.contract","pk":1}],"total":"45000.00"},{"year":2022,"rows":[{"$model":"contracts.contract","pk":3}],"total":"30000.00"}],"total":"75000.00","count":2},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":181.0,"label":"1.000 €","base":false},{"y":128.0,"label":"2.000 €","base":false},{"y":75.0,"label":"3.000 €","base":false},{"y":22.0,"label":"4.000 €","base":false}],"ticks":[{"x":108.66593647316539,"label":"07/22"},{"x":190.89156626506025,"label":"2023"},{"x":271.776560788609,"label":"07/23"},{"x":354.00219058050385,"label":"2024"},{"x":435.3340635268346,"label":"07/24"},{"x":517.5596933187295,"label":"2025"},{"x":598.4446878422782,"label":"07/25"},{"x":680.670317634173,"label":"2026"},{"x":761.5553121577218,"label":"07/26"},{"x":843.7809419496167,"label":"2027"}],"tick_y":238,"tick_label_y":254,"today":{"x":833.9496166484118,"anchor":"end","dx":-4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":3},"start":"2022-04-01","end":"2025-03-31","stop":"2025-04-01","value":30000.0,"segments":[["2022-04-01","2025-04-01",833.3333333333334]],"warnings":[],"months":36.0,"price":833.3333333333334,"lines":[]},"contract":{"$model":"contracts.contract","pk":3},"x0":68.0,"x1":555.7787513691128,"y":189.83333333333331,"parts":[{"x":68.0,"w":487.7787513691128,"y":189.83333333333331,"h":44.166666666666686,"x1":555.7787513691128}],"top":"M68.0 189.8 H555.8","title":"Contract 5/DGA/2022\nAdobe Systems Ireland\n2022-04-01 → 2025-03-31 · 36,0 months\n30.000,00 € · 833,33 €/month","label":{"x":69.0,"y":182.83333333333331,"text":"5/DGA/2022"}},{"info":{"contract":{"$model":"contracts.contract","pk":1},"start":"2025-04-15","end":"2027-03-31","stop":"2027-04-01","value":18000.5,"segments":[["2025-04-15","2026-01-01",1333.388888888889],["2026-01-01","2026-04-01",0],["2026-04-01","2026-05-01",3021.84375],["2026-05-01","2026-07-01",1500.0],["2026-07-01","2027-04-01",0]],"warnings":[],"months":23.548387096774192,"price":764.404794520548,"lines":["2025: 12.000,50 € (real) · 1.333,39 €/month","2026-Q2: 4.500,00 € · 1.500,00 €/month","2026-M04-e: 1.500,00 € (real) · effort"]},"contract":{"$model":"contracts.contract","pk":1},"x0":564.0350492880614,"x1":882.0,"y":163.33038888888888,"parts":[{"x":564.0350492880614,"w":116.63526834611162,"y":163.33038888888888,"h":70.66961111111112,"x1":680.670317634173},{"x":680.670317634173,"w":40.21905805038341,"y":234.0,"h":0.0,"x1":720.8893756845564},{"x":720.8893756845564,"w":13.406352683461137,"y":73.84228125000001,"h":160.15771875,"x1":734.2957283680175},{"x":734.2957283680175,"w":27.259583789704266,"y":154.5,"h":79.5,"x1":761.5553121577218},{"x":761.5553121577218,"w":120.4446878422782,"y":234.0,"h":0.0,"x1":882.0}],"top":"M564.0 163.3 H680.7 V234.0 H720.9 V73.8 H734.3 V154.5 H761.6 V234.0 H882.0","title":"Contract 12/DGA/2025\nAdobe Systems Ireland\n2025-04-15 → 2027-03-31 · 23,5 months\n18.000,50 € · 764,40 €/month\n2025: 12.000,50 € (real) · 1.333,39 €/month\n2026-Q2: 4.500,00 € · 1.500,00 €/month\n2026-M04-e: 1.500,00 € (real) · effort","label":{"x":565.0350492880614,"y":156.33038888888888,"text":"12/DGA/2025"}}],"sums":[],"sum_path":"","summary":{"years":"5,0","value":"48.000,50 €","mean":"806,08 €"},"plot_h":212}}},
+   {"args":["exemplo",2,"2026-12-10"],"result":{"won":{"groups":[],"total":"0","count":0},"chart":null}},
+   {"args":["exemplo",3,"2026-12-10"],"result":{"won":{"groups":[],"total":"0","count":0},"chart":null}},
+   {"args":["oracle",4,"2026-12-10"],"result":{"won":{"groups":[{"year":2025,"rows":[{"$model":"contracts.contract","pk":5}],"total":"1.00"},{"year":null,"rows":[{"$model":"contracts.contract","pk":38}],"total":"1.00"}],"total":"2.00","count":2},"chart":null}},
+   {"args":["oracle",5,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":32},{"$model":"contracts.contract","pk":39}],"total":"1.00"},{"year":2026,"rows":[{"$model":"contracts.contract","pk":33},{"$model":"contracts.contract","pk":11},{"$model":"contracts.contract","pk":6},{"$model":"contracts.contract","pk":10}],"total":"199.99"},{"year":2024,"rows":[{"$model":"contracts.contract","pk":8}],"total":"0"},{"year":null,"rows":[{"$model":"contracts.contract","pk":21}],"total":"100.00"}],"total":"300.99","count":8},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":181.0,"label":"0 €","base":false},{"y":128.0,"label":"0 €","base":false},{"y":75.0,"label":"1 €","base":false},{"y":22.0,"label":"1 €","base":false}],"ticks":[{"x":68.0,"label":"03/27"},{"x":884.0,"label":null}],"tick_y":238,"tick_label_y":254,"today":null,"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":39},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":1.0,"segments":[["2027-03-01","2027-04-01",1.0]],"warnings":[],"months":1.0,"price":1.0,"lines":[]},"contract":{"$model":"contracts.contract","pk":39},"x0":68.0,"x1":882.0,"y":22.0,"parts":[{"x":68.0,"w":814.0,"y":22.0,"h":212.0,"x1":882.0}],"top":"M68.0 22.0 H882.0","title":"Contract Ábc-1\nacme lda\n2027-03-01 → 2027-03-31 · 1,0 months\n1,00 € · 1,00 €/month","label":{"x":69.0,"y":15.0,"text":"Ábc-1"}}],"sums":[],"sum_path":"","summary":{"years":"1,1","value":"500,98 €","mean":"1,00 €"},"plot_h":212}}},
+   {"args":["oracle",6,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":35}],"total":"100.00"},{"year":2026,"rows":[{"$model":"contracts.contract","pk":15}],"total":"120000.50"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":20}],"total":"100.00"}],"total":"120200.50","count":3},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":181.0,"label":"1 €","base":false},{"y":128.0,"label":"2 €","base":false},{"y":75.0,"label":"3 €","base":false},{"y":22.0,"label":"4 €","base":false}],"ticks":[{"x":69.0187265917603,"label":"07/25"},{"x":162.74157303370788,"label":"10/25"},{"x":256.4644194756554,"label":"2026"},{"x":348.1498127340824,"label":"04/26"},{"x":440.85393258426967,"label":"07/26"},{"x":534.5767790262172,"label":"10/26"},{"x":628.2996254681648,"label":"2027"},{"x":719.9850187265918,"label":"04/27"},{"x":812.689138576779,"label":"07/27"}],"tick_y":238,"tick_label_y":254,"today":{"x":605.8876404494382,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},"contract":{"$model":"contracts.contract","pk":20},"x0":68.0,"x1":882.0,"y":44.714285714285694,"parts":[{"x":68.0,"w":814.0,"y":44.714285714285694,"h":189.2857142857143,"x1":882.0}],"top":"M68.0 44.7 H882.0","title":"Contract 9\nÁbaco\n2025-06-30 → 2027-09-08 · 26,3 months\n100,00 € · 3,80 €/month","label":{"x":69.0,"y":37.714285714285694,"text":"9"}}],"sums":[],"sum_path":"","summary":{"years":"2,2","value":"120.200,50 €","mean":"3,80 €"},"plot_h":212}}},
+   {"args":["oracle",7,"2026-12-10"],"result":{"won":{"groups":[{"year":2025,"rows":[{"$model":"contracts.contract","pk":14}],"total":"1.00"}],"total":"1.00","count":1},"chart":null}},
+   {"args":["oracle",8,"2026-12-10"],"result":{"won":{"groups":[{"year":2025,"rows":[{"$model":"contracts.contract","pk":40},{"$model":"contracts.contract","pk":24}],"total":"100.00"}],"total":"100.00","count":2},"chart":null}},
+   {"args":["oracle",9,"2026-12-10"],"result":{"won":{"groups":[{"year":2026,"rows":[{"$model":"contracts.contract","pk":16}],"total":"99.99"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":7}],"total":"0"},{"year":2024,"rows":[{"$model":"contracts.contract","pk":22}],"total":"99.99"}],"total":"199.98","count":3},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":163.33333333333334,"label":"100 €","base":false},{"y":92.66666666666669,"label":"200 €","base":false},{"y":22.0,"label":"300 €","base":false}],"ticks":[{"x":151.56005056890012,"label":"04/24"},{"x":245.4361567635904,"label":"07/24"},{"x":340.34386852085964,"label":"10/24"},{"x":435.2515802781289,"label":"2025"},{"x":528.0960809102403,"label":"04/25"},{"x":621.9721871049304,"label":"07/25"},{"x":716.8798988621998,"label":"10/25"},{"x":811.787610619469,"label":"2026"}],"tick_y":238,"tick_label_y":254,"today":null,"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":22},"start":"2024-01-11","end":"2026-03-11","stop":"2026-03-12","value":100.0,"segments":[["2024-01-11","2026-03-01",0],["2026-03-01","2026-03-12",276.6988636363636]],"warnings":[],"months":26.032258064516128,"price":3.841387856257745,"lines":["2026-M03-e: 100,00 € (real) · effort","2026-Q2: 0,00 € (real) · no charge"]},"contract":{"$model":"contracts.contract","pk":22},"x0":68.0,"x1":882.0,"y":234.0,"parts":[{"x":68.0,"w":804.6523388116309,"y":234.0,"h":0.0,"x1":872.6523388116309},{"x":872.6523388116309,"w":9.347661188369102,"y":38.466136363636394,"h":195.5338636363636,"x1":882.0}],"top":"M68.0 234.0 H872.7 V38.5 H882.0","title":"Contract 5/DGA/2022\n9 Lda\n2024-01-11 → 2026-03-11 · 26,0 months\n100,00 € · 3,84 €/month\n2026-M03-e: 100,00 € (real) · effort\n2026-Q2: 0,00 € (real) · no charge","label":{"x":69.0,"y":227.0,"text":"5/DGA/2022"}}],"sums":[],"sum_path":"","summary":{"years":"2,2","value":"202,00 €","mean":"3,84 €"},"plot_h":212}}},
+   {"args":["oracle",10,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":37}],"total":"0"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":26},{"$model":"contracts.contract","pk":17}],"total":"99.99"},{"year":2024,"rows":[{"$model":"contracts.contract","pk":12}],"total":"1.00"}],"total":"100.99","count":4},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":181.0,"label":"0 €","base":false},{"y":128.0,"label":"0 €","base":false},{"y":75.0,"label":"1 €","base":false},{"y":22.0,"label":"1 €","base":false}],"ticks":[{"x":124.20408163265306,"label":"04/24"},{"x":187.34693877551018,"label":"07/24"},{"x":251.18367346938774,"label":"10/24"},{"x":315.0204081632653,"label":"2025"},{"x":377.46938775510205,"label":"04/25"},{"x":440.61224489795916,"label":"07/25"},{"x":504.4489795918367,"label":"10/25"},{"x":568.2857142857143,"label":"2026"},{"x":630.734693877551,"label":"04/26"},{"x":693.8775510204082,"label":"07/26"},{"x":757.7142857142857,"label":"10/26"},{"x":821.5510204081633,"label":"2027"},{"x":884.0,"label":null}],"tick_y":238,"tick_label_y":254,"today":{"x":806.2857142857143,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":12},"start":"2024-01-11","end":"2024-01-31","stop":"2024-02-01","value":1.0,"segments":[["2024-01-11","2024-02-01",1.0]],"warnings":[],"months":0.6774193548387096,"price":1.4761904761904763,"lines":[]},"contract":{"$model":"contracts.contract","pk":12},"x0":68.0,"x1":80.57142857142857,"y":22.0,"parts":[{"x":68.0,"w":12.57142857142857,"y":22.0,"h":212.0,"x1":80.57142857142857}],"top":"M68.0 22.0 H80.6","title":"Contract 5/DGA/2022\nÑu\n2024-01-11 → 2024-01-31 · 0,7 months\n1,00 € · 1,48 €/month","label":null},{"info":{"contract":{"$model":"contracts.contract","pk":37},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":120000.5,"segments":[["2027-03-01","2027-04-01",0]],"warnings":["Charges outside the term: 2026"],"months":1.0,"price":120000.5,"lines":["2026: 120.000,50 € (real) · outside the term","2026-Q2: 0,00 € (real) · no charge"]},"contract":{"$model":"contracts.contract","pk":37},"x0":862.4897959183673,"x1":882.0,"y":234.0,"parts":[{"x":862.4897959183673,"w":19.51020408163265,"y":234.0,"h":0.0,"x1":882.0}],"top":"M862.5 234.0 H882.0","title":"Contract 12/dga/2024\nÑu\n2027-03-01 → 2027-03-31 · 1,0 months\n120.000,50 € · 120.000,50 €/month\n2026: 120.000,50 € (real) · outside the term\n2026-Q2: 0,00 € (real) · no charge\n⚠ Charges outside the term: 2026","label":null}],"sums":[],"sum_path":"","summary":{"years":"0,1","value":"120.101,49 €","mean":"71.539,36 €"},"plot_h":212}}}
+  ],
+  "scope": [
+   {"args":["exemplo",1,"2026-12-10"],"result":{"won":{"groups":[{"year":2026,"rows":[{"$model":"contracts.contract","pk":2}],"total":"120000.50"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":1}],"total":"45000.00"},{"year":2022,"rows":[{"$model":"contracts.contract","pk":3}],"total":"30000.00"}],"total":"195000.50","count":3},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":163.33333333333334,"label":"2.000 €","base":false},{"y":92.66666666666669,"label":"4.000 €","base":false},{"y":22.0,"label":"6.000 €","base":false}],"ticks":[{"x":100.52562417871222,"label":"07/22"},{"x":166.29172141918528,"label":"2023"},{"x":230.9855453350854,"label":"07/23"},{"x":296.75164257555844,"label":"2024"},{"x":361.8028909329829,"label":"07/24"},{"x":427.568988173456,"label":"2025"},{"x":492.26281208935615,"label":"07/25"},{"x":558.0289093298293,"label":"2026"},{"x":622.7227332457293,"label":"07/26"},{"x":688.4888304862023,"label":"2027"},{"x":753.1826544021025,"label":"07/27"},{"x":818.9487516425755,"label":"2028"},{"x":884.0,"label":null}],"tick_y":238,"tick_label_y":254,"today":{"x":680.6254927726675,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":3},"start":"2022-04-01","end":"2025-03-31","stop":"2025-04-01","value":30000.0,"segments":[["2022-04-01","2025-04-01",833.3333333333334]],"warnings":[],"months":36.0,"price":833.3333333333334,"lines":[]},"contract":{"$model":"contracts.contract","pk":3},"x0":68.0,"x1":457.73718791064385,"y":204.55555555555554,"parts":[{"x":68.0,"w":389.73718791064385,"y":204.55555555555554,"h":29.444444444444457,"x1":457.73718791064385}],"top":"M68.0 204.6 H457.7","title":"Contract 5/DGA/2022\nAdobe Systems Ireland\n2022-04-01 → 2025-03-31 · 36,0 months\n30.000,00 € · 833,33 €/month","label":{"x":69.0,"y":197.55555555555554,"text":"5/DGA/2022"}},{"info":{"contract":{"$model":"contracts.contract","pk":1},"start":"2025-04-15","end":"2027-03-31","stop":"2027-04-01","value":18000.5,"segments":[["2025-04-15","2026-01-01",1333.388888888889],["2026-01-01","2026-04-01",0],["2026-04-01","2026-05-01",3021.84375],["2026-05-01","2026-07-01",1500.0],["2026-07-01","2027-04-01",0]],"warnings":[],"months":23.548387096774192,"price":764.404794520548,"lines":["2025: 12.000,50 € (real) · 1.333,39 €/month","2026-Q2: 4.500,00 € · 1.500,00 €/month","2026-M04-e: 1.500,00 € (real) · effort"]},"contract":{"$model":"contracts.contract","pk":1},"x0":464.74113009198425,"x1":718.6570302233903,"y":186.88692592592594,"parts":[{"x":464.74113009198425,"w":93.28777923784503,"y":186.88692592592594,"h":47.11307407407406,"x1":558.0289093298293},{"x":558.0289093298293,"w":32.16819973718782,"y":234.0,"h":0.0,"x1":590.1971090670171},{"x":590.1971090670171,"w":10.722733245729273,"y":127.2281875,"h":106.7718125,"x1":600.9198423127464},{"x":600.9198423127464,"w":21.802890932982905,"y":181.0,"h":53.0,"x1":622.7227332457293},{"x":622.7227332457293,"w":95.934296977661,"y":234.0,"h":0.0,"x1":718.6570302233903}],"top":"M464.7 186.9 H558.0 V234.0 H590.2 V127.2 H600.9 V181.0 H622.7 V234.0 H718.7","title":"Contract 12/DGA/2025\nAdobe Systems Ireland\n2025-04-15 → 2027-03-31 · 23,5 months\n18.000,50 € · 764,40 €/month\n2025: 12.000,50 € (real) · 1.333,39 €/month\n2026-Q2: 4.500,00 € · 1.500,00 €/month\n2026-M04-e: 1.500,00 € (real) · effort","label":{"x":465.74113009198425,"y":179.88692592592594,"text":"12/DGA/2025"}},{"info":{"contract":{"$model":"contracts.contract","pk":2},"start":"2026-07-01","end":"2028-06-30","stop":"2028-07-01","value":120000.5,"segments":[["2026-07-01","2028-07-01",5000.020833333333]],"warnings":[],"months":24.0,"price":5000.020833333333,"lines":[]},"contract":{"$model":"contracts.contract","pk":2},"x0":622.7227332457293,"x1":882.0,"y":57.33259722222223,"parts":[{"x":622.7227332457293,"w":259.2772667542707,"y":57.33259722222223,"h":176.66740277777777,"x1":882.0}],"top":"M622.7 57.3 H882.0","title":"Contract ctr-2026-001\nOutsystems, S.A.\n2026-07-01 → 2028-06-30 · 24,0 months\n120.000,50 € · 5.000,02 €/month","label":{"x":623.7227332457293,"y":50.33259722222223,"text":"ctr-2026-001"}}],"sums":[{"x0":622.7227332457293,"x1":720.6570302233903,"w":97.934296977661,"y":57.33259722222223,"from":"2026-07-01","to":"2027-04-01","infos":[{"contract":{"$model":"contracts.contract","pk":1},"start":"2025-04-15","end":"2027-03-31","stop":"2027-04-01","value":18000.5,"segments":[["2025-04-15","2026-01-01",1333.388888888889],["2026-01-01","2026-04-01",0],["2026-04-01","2026-05-01",3021.84375],["2026-05-01","2026-07-01",1500.0],["2026-07-01","2027-04-01",0]],"warnings":[],"months":23.548387096774192,"price":764.404794520548,"lines":["2025: 12.000,50 € (real) · 1.333,39 €/month","2026-Q2: 4.500,00 € · 1.500,00 €/month","2026-M04-e: 1.500,00 € (real) · effort"]},{"contract":{"$model":"contracts.contract","pk":2},"start":"2026-07-01","end":"2028-06-30","stop":"2028-07-01","value":120000.5,"segments":[["2026-07-01","2028-07-01",5000.020833333333]],"warnings":[],"months":24.0,"price":5000.020833333333,"lines":[]}],"sum":5000.020833333333,"title":"Sum of 2 contracts\n12/DGA/2025 + ctr-2026-001\n2026-07-01 → 2027-03-31\n5.000,02 €/month"}],"sum_path":"M622.7 57.3 H720.7","summary":{"years":"6,2","value":"168.001,00 €","mean":"2.254,04 €"},"plot_h":212}}},
+   {"args":["exemplo",2,"2026-12-10"],"result":{"won":{"groups":[{"year":2026,"rows":[{"$model":"contracts.contract","pk":2}],"total":"120000.50"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":1}],"total":"45000.00"},{"year":2022,"rows":[{"$model":"contracts.contract","pk":3}],"total":"30000.00"}],"total":"195000.50","count":3},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":163.33333333333334,"label":"2.000 €","base":false},{"y":92.66666666666669,"label":"4.000 €","base":false},{"y":22.0,"label":"6.000 €","base":false}],"ticks":[{"x":100.52562417871222,"label":"07/22"},{"x":166.29172141918528,"label":"2023"},{"x":230.9855453350854,"label":"07/23"},{"x":296.75164257555844,"label":"2024"},{"x":361.8028909329829,"label":"07/24"},{"x":427.568988173456,"label":"2025"},{"x":492.26281208935615,"label":"07/25"},{"x":558.0289093298293,"label":"2026"},{"x":622.7227332457293,"label":"07/26"},{"x":688.4888304862023,"label":"2027"},{"x":753.1826544021025,"label":"07/27"},{"x":818.9487516425755,"label":"2028"},{"x":884.0,"label":null}],"tick_y":238,"tick_label_y":254,"today":{"x":680.6254927726675,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":3},"start":"2022-04-01","end":"2025-03-31","stop":"2025-04-01","value":30000.0,"segments":[["2022-04-01","2025-04-01",833.3333333333334]],"warnings":[],"months":36.0,"price":833.3333333333334,"lines":[]},"contract":{"$model":"contracts.contract","pk":3},"x0":68.0,"x1":457.73718791064385,"y":204.55555555555554,"parts":[{"x":68.0,"w":389.73718791064385,"y":204.55555555555554,"h":29.444444444444457,"x1":457.73718791064385}],"top":"M68.0 204.6 H457.7","title":"Contract 5/DGA/2022\nAdobe Systems Ireland\n2022-04-01 → 2025-03-31 · 36,0 months\n30.000,00 € · 833,33 €/month","label":{"x":69.0,"y":197.55555555555554,"text":"5/DGA/2022"}},{"info":{"contract":{"$model":"contracts.contract","pk":1},"start":"2025-04-15","end":"2027-03-31","stop":"2027-04-01","value":18000.5,"segments":[["2025-04-15","2026-01-01",1333.388888888889],["2026-01-01","2026-04-01",0],["2026-04-01","2026-05-01",3021.84375],["2026-05-01","2026-07-01",1500.0],["2026-07-01","2027-04-01",0]],"warnings":[],"months":23.548387096774192,"price":764.404794520548,"lines":["2025: 12.000,50 € (real) · 1.333,39 €/month","2026-Q2: 4.500,00 € · 1.500,00 €/month","2026-M04-e: 1.500,00 € (real) · effort"]},"contract":{"$model":"contracts.contract","pk":1},"x0":464.74113009198425,"x1":718.6570302233903,"y":186.88692592592594,"parts":[{"x":464.74113009198425,"w":93.28777923784503,"y":186.88692592592594,"h":47.11307407407406,"x1":558.0289093298293},{"x":558.0289093298293,"w":32.16819973718782,"y":234.0,"h":0.0,"x1":590.1971090670171},{"x":590.1971090670171,"w":10.722733245729273,"y":127.2281875,"h":106.7718125,"x1":600.9198423127464},{"x":600.9198423127464,"w":21.802890932982905,"y":181.0,"h":53.0,"x1":622.7227332457293},{"x":622.7227332457293,"w":95.934296977661,"y":234.0,"h":0.0,"x1":718.6570302233903}],"top":"M464.7 186.9 H558.0 V234.0 H590.2 V127.2 H600.9 V181.0 H622.7 V234.0 H718.7","title":"Contract 12/DGA/2025\nAdobe Systems Ireland\n2025-04-15 → 2027-03-31 · 23,5 months\n18.000,50 € · 764,40 €/month\n2025: 12.000,50 € (real) · 1.333,39 €/month\n2026-Q2: 4.500,00 € · 1.500,00 €/month\n2026-M04-e: 1.500,00 € (real) · effort","label":{"x":465.74113009198425,"y":179.88692592592594,"text":"12/DGA/2025"}},{"info":{"contract":{"$model":"contracts.contract","pk":2},"start":"2026-07-01","end":"2028-06-30","stop":"2028-07-01","value":120000.5,"segments":[["2026-07-01","2028-07-01",5000.020833333333]],"warnings":[],"months":24.0,"price":5000.020833333333,"lines":[]},"contract":{"$model":"contracts.contract","pk":2},"x0":622.7227332457293,"x1":882.0,"y":57.33259722222223,"parts":[{"x":622.7227332457293,"w":259.2772667542707,"y":57.33259722222223,"h":176.66740277777777,"x1":882.0}],"top":"M622.7 57.3 H882.0","title":"Contract ctr-2026-001\nOutsystems, S.A.\n2026-07-01 → 2028-06-30 · 24,0 months\n120.000,50 € · 5.000,02 €/month","label":{"x":623.7227332457293,"y":50.33259722222223,"text":"ctr-2026-001"}}],"sums":[{"x0":622.7227332457293,"x1":720.6570302233903,"w":97.934296977661,"y":57.33259722222223,"from":"2026-07-01","to":"2027-04-01","infos":[{"contract":{"$model":"contracts.contract","pk":1},"start":"2025-04-15","end":"2027-03-31","stop":"2027-04-01","value":18000.5,"segments":[["2025-04-15","2026-01-01",1333.388888888889],["2026-01-01","2026-04-01",0],["2026-04-01","2026-05-01",3021.84375],["2026-05-01","2026-07-01",1500.0],["2026-07-01","2027-04-01",0]],"warnings":[],"months":23.548387096774192,"price":764.404794520548,"lines":["2025: 12.000,50 € (real) · 1.333,39 €/month","2026-Q2: 4.500,00 € · 1.500,00 €/month","2026-M04-e: 1.500,00 € (real) · effort"]},{"contract":{"$model":"contracts.contract","pk":2},"start":"2026-07-01","end":"2028-06-30","stop":"2028-07-01","value":120000.5,"segments":[["2026-07-01","2028-07-01",5000.020833333333]],"warnings":[],"months":24.0,"price":5000.020833333333,"lines":[]}],"sum":5000.020833333333,"title":"Sum of 2 contracts\n12/DGA/2025 + ctr-2026-001\n2026-07-01 → 2027-03-31\n5.000,02 €/month"}],"sum_path":"M622.7 57.3 H720.7","summary":{"years":"6,2","value":"168.001,00 €","mean":"2.254,04 €"},"plot_h":212}}},
+   {"args":["exemplo",3,"2026-12-10"],"result":{"won":{"groups":[{"year":2025,"rows":[{"$model":"contracts.contract","pk":1}],"total":"45000.00"},{"year":2022,"rows":[{"$model":"contracts.contract","pk":3}],"total":"30000.00"}],"total":"75000.00","count":2},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":181.0,"label":"1.000 €","base":false},{"y":128.0,"label":"2.000 €","base":false},{"y":75.0,"label":"3.000 €","base":false},{"y":22.0,"label":"4.000 €","base":false}],"ticks":[{"x":108.66593647316539,"label":"07/22"},{"x":190.89156626506025,"label":"2023"},{"x":271.776560788609,"label":"07/23"},{"x":354.00219058050385,"label":"2024"},{"x":435.3340635268346,"label":"07/24"},{"x":517.5596933187295,"label":"2025"},{"x":598.4446878422782,"label":"07/25"},{"x":680.670317634173,"label":"2026"},{"x":761.5553121577218,"label":"07/26"},{"x":843.7809419496167,"label":"2027"}],"tick_y":238,"tick_label_y":254,"today":{"x":833.9496166484118,"anchor":"end","dx":-4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":3},"start":"2022-04-01","end":"2025-03-31","stop":"2025-04-01","value":30000.0,"segments":[["2022-04-01","2025-04-01",833.3333333333334]],"warnings":[],"months":36.0,"price":833.3333333333334,"lines":[]},"contract":{"$model":"contracts.contract","pk":3},"x0":68.0,"x1":555.7787513691128,"y":189.83333333333331,"parts":[{"x":68.0,"w":487.7787513691128,"y":189.83333333333331,"h":44.166666666666686,"x1":555.7787513691128}],"top":"M68.0 189.8 H555.8","title":"Contract 5/DGA/2022\nAdobe Systems Ireland\n2022-04-01 → 2025-03-31 · 36,0 months\n30.000,00 € · 833,33 €/month","label":{"x":69.0,"y":182.83333333333331,"text":"5/DGA/2022"}},{"info":{"contract":{"$model":"contracts.contract","pk":1},"start":"2025-04-15","end":"2027-03-31","stop":"2027-04-01","value":18000.5,"segments":[["2025-04-15","2026-01-01",1333.388888888889],["2026-01-01","2026-04-01",0],["2026-04-01","2026-05-01",3021.84375],["2026-05-01","2026-07-01",1500.0],["2026-07-01","2027-04-01",0]],"warnings":[],"months":23.548387096774192,"price":764.404794520548,"lines":["2025: 12.000,50 € (real) · 1.333,39 €/month","2026-Q2: 4.500,00 € · 1.500,00 €/month","2026-M04-e: 1.500,00 € (real) · effort"]},"contract":{"$model":"contracts.contract","pk":1},"x0":564.0350492880614,"x1":882.0,"y":163.33038888888888,"parts":[{"x":564.0350492880614,"w":116.63526834611162,"y":163.33038888888888,"h":70.66961111111112,"x1":680.670317634173},{"x":680.670317634173,"w":40.21905805038341,"y":234.0,"h":0.0,"x1":720.8893756845564},{"x":720.8893756845564,"w":13.406352683461137,"y":73.84228125000001,"h":160.15771875,"x1":734.2957283680175},{"x":734.2957283680175,"w":27.259583789704266,"y":154.5,"h":79.5,"x1":761.5553121577218},{"x":761.5553121577218,"w":120.4446878422782,"y":234.0,"h":0.0,"x1":882.0}],"top":"M564.0 163.3 H680.7 V234.0 H720.9 V73.8 H734.3 V154.5 H761.6 V234.0 H882.0","title":"Contract 12/DGA/2025\nAdobe Systems Ireland\n2025-04-15 → 2027-03-31 · 23,5 months\n18.000,50 € · 764,40 €/month\n2025: 12.000,50 € (real) · 1.333,39 €/month\n2026-Q2: 4.500,00 € · 1.500,00 €/month\n2026-M04-e: 1.500,00 € (real) · effort","label":{"x":565.0350492880614,"y":156.33038888888888,"text":"12/DGA/2025"}}],"sums":[],"sum_path":"","summary":{"years":"5,0","value":"48.000,50 €","mean":"806,08 €"},"plot_h":212}}},
+   {"args":["exemplo",4,"2026-12-10"],"result":{"won":{"groups":[{"year":2026,"rows":[{"$model":"contracts.contract","pk":2}],"total":"120000.50"}],"total":"120000.50","count":1},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":163.33333333333334,"label":"2.000 €","base":false},{"y":92.66666666666669,"label":"4.000 €","base":false},{"y":22.0,"label":"6.000 €","base":false}],"ticks":[{"x":68.0,"label":"07/26"},{"x":170.69767441860466,"label":"10/26"},{"x":273.3953488372093,"label":"2027"},{"x":373.8604651162791,"label":"04/27"},{"x":475.44186046511624,"label":"07/27"},{"x":578.1395348837209,"label":"10/27"},{"x":680.8372093023256,"label":"2028"},{"x":782.4186046511628,"label":"04/28"},{"x":884.0,"label":null}],"tick_y":238,"tick_label_y":254,"today":{"x":248.8372093023256,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":2},"start":"2026-07-01","end":"2028-06-30","stop":"2028-07-01","value":120000.5,"segments":[["2026-07-01","2028-07-01",5000.020833333333]],"warnings":[],"months":24.0,"price":5000.020833333333,"lines":[]},"contract":{"$model":"contracts.contract","pk":2},"x0":68.0,"x1":882.0,"y":57.33259722222223,"parts":[{"x":68.0,"w":814.0,"y":57.33259722222223,"h":176.66740277777777,"x1":882.0}],"top":"M68.0 57.3 H882.0","title":"Contract ctr-2026-001\nOutsystems, S.A.\n2026-07-01 → 2028-06-30 · 24,0 months\n120.000,50 € · 5.000,02 €/month","label":{"x":69.0,"y":50.33259722222223,"text":"ctr-2026-001"}}],"sums":[],"sum_path":"","summary":{"years":"2,0","value":"120.000,50 €","mean":"5.000,02 €"},"plot_h":212}}},
+   {"args":["exemplo",5,"2026-12-10"],"result":{"won":{"groups":[],"total":"0","count":0},"chart":null}},
+   {"args":["exemplo",6,"2026-12-10"],"result":{"won":{"groups":[{"year":null,"rows":[{"$model":"contracts.contract","pk":4}],"total":"0"}],"total":"0","count":1},"chart":null}},
+   {"args":["exemplo",7,"2026-12-10"],"result":{"won":{"groups":[{"year":null,"rows":[{"$model":"contracts.contract","pk":4}],"total":"0"}],"total":"0","count":1},"chart":null}},
+   {"args":["exemplo",8,"2026-12-10"],"result":{"won":{"groups":[],"total":"0","count":0},"chart":null}},
+   {"args":["oracle",9,"2026-12-10"],"result":{"won":{"groups":[],"total":"0","count":0},"chart":null}},
+   {"args":["oracle",10,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":35},{"$model":"contracts.contract","pk":29},{"$model":"contracts.contract","pk":23}],"total":"300.00"},{"year":2026,"rows":[{"$model":"contracts.contract","pk":30}],"total":"1.00"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":34},{"$model":"contracts.contract","pk":26},{"$model":"contracts.contract","pk":7},{"$model":"contracts.contract","pk":14},{"$model":"contracts.contract","pk":18},{"$model":"contracts.contract","pk":9}],"total":"120002.50"},{"year":null,"rows":[{"$model":"contracts.contract","pk":38},{"$model":"contracts.contract","pk":21},{"$model":"contracts.contract","pk":31}],"total":"102.00"}],"total":"120405.50","count":13},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":181.0,"label":"1 €","base":false},{"y":128.0,"label":"2 €","base":false},{"y":75.0,"label":"3 €","base":false},{"y":22.0,"label":"4 €","base":false}],"ticks":[{"x":170.0,"label":"2026"},{"x":275.4971428571429,"label":"07/26"},{"x":382.74285714285713,"label":"2027"},{"x":488.24,"label":"07/27"},{"x":595.4857142857143,"label":"2028"},{"x":701.5657142857143,"label":"07/28"},{"x":808.8114285714286,"label":"2029"}],"tick_y":238,"tick_label_y":254,"today":{"x":369.92,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":18},"start":"2025-07-10","end":"2027-09-08","stop":"2027-09-09","value":0.0,"segments":[["2025-07-10","2027-09-09",0.0]],"warnings":[],"months":25.967741935483872,"price":0.0,"lines":[]},"contract":{"$model":"contracts.contract","pk":18},"x0":68.0,"x1":527.04,"y":234.0,"parts":[{"x":68.0,"w":459.03999999999996,"y":234.0,"h":0.0,"x1":527.04}],"top":"M68.0 234.0 H527.0","title":"Contract CTR-2026-002\n10 Lda\n2025-07-10 → 2027-09-08 · 26,0 months\n0,00 € · 0,00 €/month","label":{"x":69.0,"y":227.0,"text":"CTR-2026-002"}},{"info":{"contract":{"$model":"contracts.contract","pk":29},"start":"2027-03-01","end":"2029-05-09","stop":"2029-05-10","value":100.0,"segments":[["2027-03-01","2029-05-10",3.7037037037037037]],"warnings":["Keys that are not periods: x"],"months":26.29032258064516,"price":3.8036809815950923,"lines":[]},"contract":{"$model":"contracts.contract","pk":29},"x0":417.1314285714286,"x1":882.0,"y":37.703703703703695,"parts":[{"x":417.1314285714286,"w":464.8685714285714,"y":37.703703703703695,"h":196.2962962962963,"x1":882.0}],"top":"M417.1 37.7 H882.0","title":"Contract abc-2\n2027-03-01 → 2029-05-09 · 26,3 months\n100,00 € · 3,80 €/month\n⚠ Keys that are not periods: x","label":{"x":418.1314285714286,"y":30.703703703703695,"text":"abc-2"}}],"sums":[{"x0":417.1314285714286,"x1":529.04,"w":111.90857142857135,"y":37.703703703703695,"from":"2027-03-01","to":"2027-09-09","infos":[{"contract":{"$model":"contracts.contract","pk":18},"start":"2025-07-10","end":"2027-09-08","stop":"2027-09-09","value":0.0,"segments":[["2025-07-10","2027-09-09",0.0]],"warnings":[],"months":25.967741935483872,"price":0.0,"lines":[]},{"contract":{"$model":"contracts.contract","pk":29},"start":"2027-03-01","end":"2029-05-09","stop":"2029-05-10","value":100.0,"segments":[["2027-03-01","2029-05-10",3.7037037037037037]],"warnings":["Keys that are not periods: x"],"months":26.29032258064516,"price":3.8036809815950923,"lines":[]}],"sum":3.7037037037037037,"title":"Sum of 2 contracts\nCTR-2026-002 + abc-2\n2027-03-01 → 2027-09-08\n3,70 €/month"}],"sum_path":"M417.1 37.7 H529.0","summary":{"years":"3,8","value":"240.802,99 €","mean":"2,17 €"},"plot_h":212}}},
+   {"args":["oracle",11,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":37}],"total":"0"},{"year":2026,"rows":[{"$model":"contracts.contract","pk":15},{"$model":"contracts.contract","pk":33},{"$model":"contracts.contract","pk":11},{"$model":"contracts.contract","pk":16},{"$model":"contracts.contract","pk":28},{"$model":"contracts.contract","pk":10}],"total":"120200.49"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":5},{"$model":"contracts.contract","pk":20},{"$model":"contracts.contract","pk":24},{"$model":"contracts.contract","pk":25},{"$model":"contracts.contract","pk":13}],"total":"120102.50"},{"year":2024,"rows":[{"$model":"contracts.contract","pk":8}],"total":"0"}],"total":"240302.99","count":13},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":163.33333333333334,"label":"20.000 €","base":false},{"y":92.66666666666669,"label":"40.000 €","base":false},{"y":22.0,"label":"60.000 €","base":false}],"ticks":[{"x":69.0187265917603,"label":"07/25"},{"x":162.74157303370788,"label":"10/25"},{"x":256.4644194756554,"label":"2026"},{"x":348.1498127340824,"label":"04/26"},{"x":440.85393258426967,"label":"07/26"},{"x":534.5767790262172,"label":"10/26"},{"x":628.2996254681648,"label":"2027"},{"x":719.9850187265918,"label":"04/27"},{"x":812.689138576779,"label":"07/27"}],"tick_y":238,"tick_label_y":254,"today":{"x":605.8876404494382,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},"contract":{"$model":"contracts.contract","pk":20},"x0":68.0,"x1":882.0,"y":233.98738095238096,"parts":[{"x":68.0,"w":814.0,"y":233.98738095238096,"h":0.012619047619040202,"x1":882.0}],"top":"M68.0 234.0 H882.0","title":"Contract 9\nÁbaco\n2025-06-30 → 2027-09-08 · 26,3 months\n100,00 € · 3,80 €/month","label":{"x":69.0,"y":226.98738095238096,"text":"9"}},{"info":{"contract":{"$model":"contracts.contract","pk":25},"start":"2025-07-10","end":"2026-06-30","stop":"2026-07-01","value":120100.49,"segments":[["2025-07-10","2026-04-01",0],["2026-04-01","2026-07-01",40000.166666666664]],"warnings":["Charges outside the term: 2027"],"months":11.7,"price":10264.999145299147,"lines":["2026-Q2: 120.000,50 € (real) · 40.000,17 €/month","2027: 99,99 € (real) · outside the term"]},"contract":{"$model":"contracts.contract","pk":25},"x0":78.187265917603,"x1":438.85393258426967,"y":234.0,"parts":[{"x":78.187265917603,"w":269.9625468164794,"y":234.0,"h":0.0,"x1":348.1498127340824},{"x":348.1498127340824,"w":90.70411985018728,"y":92.66607777777779,"h":141.3339222222222,"x1":438.85393258426967}],"top":"M78.2 234.0 H348.1 V92.7 H438.9","title":"Contract ctr-2024-001\n9 Lda\n2025-07-10 → 2026-06-30 · 11,7 months\n120.100,49 € · 10.265,00 €/month\n2026-Q2: 120.000,50 € (real) · 40.000,17 €/month\n2027: 99,99 € (real) · outside the term\n⚠ Charges outside the term: 2027","label":{"x":79.187265917603,"y":227.0,"text":"ctr-2024-001"}},{"info":{"contract":{"$model":"contracts.contract","pk":37},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":120000.5,"segments":[["2027-03-01","2027-04-01",0]],"warnings":["Charges outside the term: 2026"],"months":1.0,"price":120000.5,"lines":["2026: 120.000,50 € (real) · outside the term","2026-Q2: 0,00 € (real) · no charge"]},"contract":{"$model":"contracts.contract","pk":37},"x0":688.4044943820224,"x1":717.9850187265918,"y":234.0,"parts":[{"x":688.4044943820224,"w":29.580524344569312,"y":234.0,"h":0.0,"x1":717.9850187265918}],"top":"M688.4 234.0 H718.0","title":"Contract 12/dga/2024\nÑu\n2027-03-01 → 2027-03-31 · 1,0 months\n120.000,50 € · 120.000,50 €/month\n2026: 120.000,50 € (real) · outside the term\n2026-Q2: 0,00 € (real) · no charge\n⚠ Charges outside the term: 2026","label":null}],"sums":[{"x0":78.187265917603,"x1":348.1498127340824,"w":269.9625468164794,"y":233.98738095238096,"from":"2025-07-10","to":"2026-04-01","infos":[{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},{"contract":{"$model":"contracts.contract","pk":25},"start":"2025-07-10","end":"2026-06-30","stop":"2026-07-01","value":120100.49,"segments":[["2025-07-10","2026-04-01",0],["2026-04-01","2026-07-01",40000.166666666664]],"warnings":["Charges outside the term: 2027"],"months":11.7,"price":10264.999145299147,"lines":["2026-Q2: 120.000,50 € (real) · 40.000,17 €/month","2027: 99,99 € (real) · outside the term"]}],"sum":3.5714285714285716,"title":"Sum of 2 contracts\n9 + ctr-2024-001\n2025-07-10 → 2026-03-31\n3,57 €/month"},{"x0":348.1498127340824,"x1":440.85393258426967,"w":92.70411985018728,"y":92.65345873015875,"from":"2026-04-01","to":"2026-07-01","infos":[{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},{"contract":{"$model":"contracts.contract","pk":25},"start":"2025-07-10","end":"2026-06-30","stop":"2026-07-01","value":120100.49,"segments":[["2025-07-10","2026-04-01",0],["2026-04-01","2026-07-01",40000.166666666664]],"warnings":["Charges outside the term: 2027"],"months":11.7,"price":10264.999145299147,"lines":["2026-Q2: 120.000,50 € (real) · 40.000,17 €/month","2027: 99,99 € (real) · outside the term"]}],"sum":40003.73809523809,"title":"Sum of 2 contracts\n9 + ctr-2024-001\n2026-04-01 → 2026-06-30\n40.003,74 €/month"},{"x0":688.4044943820224,"x1":719.9850187265918,"w":31.580524344569312,"y":233.98738095238096,"from":"2027-03-01","to":"2027-04-01","infos":[{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},{"contract":{"$model":"contracts.contract","pk":37},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":120000.5,"segments":[["2027-03-01","2027-04-01",0]],"warnings":["Charges outside the term: 2026"],"months":1.0,"price":120000.5,"lines":["2026: 120.000,50 € (real) · outside the term","2026-Q2: 0,00 € (real) · no charge"]}],"sum":3.5714285714285716,"title":"Sum of 2 contracts\n9 + 12/dga/2024\n2027-03-01 → 2027-03-31\n3,57 €/month"}],"sum_path":"M78.2 234.0 H348.1 V92.7 H440.9 M688.4 234.0 H720.0","summary":{"years":"3,2","value":"360.704,48 €","mean":"9.125,28 €"},"plot_h":212}}},
+   {"args":["oracle",12,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":27},{"$model":"contracts.contract","pk":32},{"$model":"contracts.contract","pk":39}],"total":"101.00"},{"year":2026,"rows":[{"$model":"contracts.contract","pk":6}],"total":"99.99"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":17}],"total":"99.99"},{"year":2024,"rows":[{"$model":"contracts.contract","pk":12},{"$model":"contracts.contract","pk":36}],"total":"1.00"}],"total":"301.98","count":7},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":163.33333333333334,"label":"100 €","base":false},{"y":92.66666666666669,"label":"200 €","base":false},{"y":22.0,"label":"300 €","base":false}],"ticks":[{"x":68.0,"label":"2024"},{"x":143.92638036809817,"label":"07/24"},{"x":220.68711656441718,"label":"2025"},{"x":296.1963190184049,"label":"07/25"},{"x":372.95705521472394,"label":"2026"},{"x":448.46625766871165,"label":"07/26"},{"x":525.2269938650306,"label":"2027"},{"x":600.7361963190184,"label":"07/27"},{"x":677.4969325153374,"label":"2028"},{"x":753.4233128834355,"label":"07/28"},{"x":830.1840490797547,"label":"2029"}],"tick_y":238,"tick_label_y":254,"today":{"x":516.0490797546013,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":36},"start":"2024-01-01","end":"2026-03-11","stop":"2026-03-12","value":99.99,"segments":[["2024-01-01","2026-03-01",0],["2026-03-01","2026-03-12",276.67119375]],"warnings":["Keys that are not periods: x"],"months":26.35483870967742,"price":3.793990208078335,"lines":["2026-M03-e: 99,99 € (real) · effort"]},"contract":{"$model":"contracts.contract","pk":36},"x0":68.0,"x1":400.159509202454,"y":234.0,"parts":[{"x":68.0,"w":329.57055214723925,"y":234.0,"h":0.0,"x1":397.57055214723925},{"x":397.57055214723925,"w":2.5889570552147347,"y":38.485689750000006,"h":195.51431025,"x1":400.159509202454}],"top":"M68.0 234.0 H397.6 V38.5 H400.2","title":"Contract ctr-2026-005\n2024-01-01 → 2026-03-11 · 26,4 months\n99,99 € · 3,79 €/month\n2026-M03-e: 99,99 € (real) · effort\n⚠ Keys that are not periods: x","label":{"x":69.0,"y":227.0,"text":"ctr-2026-005"}},{"info":{"contract":{"$model":"contracts.contract","pk":12},"start":"2024-01-11","end":"2024-01-31","stop":"2024-02-01","value":1.0,"segments":[["2024-01-11","2024-02-01",1.0]],"warnings":[],"months":0.6774193548387096,"price":1.4761904761904763,"lines":[]},"contract":{"$model":"contracts.contract","pk":12},"x0":72.1717791411043,"x1":78.93251533742331,"y":233.29333333333332,"parts":[{"x":72.1717791411043,"w":6.760736196319016,"y":233.29333333333332,"h":0.7066666666666777,"x1":78.93251533742331}],"top":"M72.2 233.3 H78.9","title":"Contract 5/DGA/2022\nÑu\n2024-01-11 → 2024-01-31 · 0,7 months\n1,00 € · 1,48 €/month","label":null},{"info":{"contract":{"$model":"contracts.contract","pk":27},"start":"2027-03-01","end":"2029-05-09","stop":"2029-05-10","value":199.99,"segments":[["2027-03-01","2028-01-01",10.0],["2028-01-01","2029-05-10",0]],"warnings":["Charges outside the term: 2025","Keys that are not periods: x"],"months":26.29032258064516,"price":7.606981595092026,"lines":["2025: 99,99 € (real) · outside the term","2027: 100,00 € (real) · 10,00 €/month"]},"contract":{"$model":"contracts.contract","pk":27},"x0":549.8404907975461,"x1":882.0,"y":226.93333333333334,"parts":[{"x":549.8404907975461,"w":127.65644171779138,"y":226.93333333333334,"h":7.066666666666663,"x1":677.4969325153374},{"x":677.4969325153374,"w":204.50306748466255,"y":234.0,"h":0.0,"x1":882.0}],"top":"M549.8 226.9 H677.5 V234.0 H882.0","title":"Contract ctr-2026-003\n9 Lda\n2027-03-01 → 2029-05-09 · 26,3 months\n199,99 € · 7,61 €/month\n2025: 99,99 € (real) · outside the term\n2027: 100,00 € (real) · 10,00 €/month\n⚠ Charges outside the term: 2025\n⚠ Keys that are not periods: x","label":{"x":550.8404907975461,"y":219.93333333333334,"text":"ctr-2026-003"}},{"info":{"contract":{"$model":"contracts.contract","pk":39},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":1.0,"segments":[["2027-03-01","2027-04-01",1.0]],"warnings":[],"months":1.0,"price":1.0,"lines":[]},"contract":{"$model":"contracts.contract","pk":39},"x0":549.8404907975461,"x1":560.7730061349694,"y":233.29333333333332,"parts":[{"x":549.8404907975461,"w":10.932515337423297,"y":233.29333333333332,"h":0.7066666666666777,"x1":560.7730061349694}],"top":"M549.8 233.3 H560.8","title":"Contract Ábc-1\nacme lda\n2027-03-01 → 2027-03-31 · 1,0 months\n1,00 € · 1,00 €/month","label":null}],"sums":[{"x0":72.1717791411043,"x1":80.93251533742331,"w":8.760736196319016,"y":233.29333333333332,"from":"2024-01-11","to":"2024-02-01","infos":[{"contract":{"$model":"contracts.contract","pk":36},"start":"2024-01-01","end":"2026-03-11","stop":"2026-03-12","value":99.99,"segments":[["2024-01-01","2026-03-01",0],["2026-03-01","2026-03-12",276.67119375]],"warnings":["Keys that are not periods: x"],"months":26.35483870967742,"price":3.793990208078335,"lines":["2026-M03-e: 99,99 € (real) · effort"]},{"contract":{"$model":"contracts.contract","pk":12},"start":"2024-01-11","end":"2024-01-31","stop":"2024-02-01","value":1.0,"segments":[["2024-01-11","2024-02-01",1.0]],"warnings":[],"months":0.6774193548387096,"price":1.4761904761904763,"lines":[]}],"sum":1.0,"title":"Sum of 2 contracts\nctr-2026-005 + 5/DGA/2022\n2024-01-11 → 2024-01-31\n1,00 €/month"},{"x0":549.8404907975461,"x1":562.7730061349694,"w":12.932515337423297,"y":226.22666666666666,"from":"2027-03-01","to":"2027-04-01","infos":[{"contract":{"$model":"contracts.contract","pk":27},"start":"2027-03-01","end":"2029-05-09","stop":"2029-05-10","value":199.99,"segments":[["2027-03-01","2028-01-01",10.0],["2028-01-01","2029-05-10",0]],"warnings":["Charges outside the term: 2025","Keys that are not periods: x"],"months":26.29032258064516,"price":7.606981595092026,"lines":["2025: 99,99 € (real) · outside the term","2027: 100,00 € (real) · 10,00 €/month"]},{"contract":{"$model":"contracts.contract","pk":39},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":1.0,"segments":[["2027-03-01","2027-04-01",1.0]],"warnings":[],"months":1.0,"price":1.0,"lines":[]}],"sum":11.0,"title":"Sum of 2 contracts\nctr-2026-003 + Ábc-1\n2027-03-01 → 2027-03-31\n11,00 €/month"}],"sum_path":"M72.2 233.3 H80.9 M549.8 226.2 H562.8","summary":{"years":"4,4","value":"501,96 €","mean":"5,74 €"},"plot_h":212}}},
+   {"args":["oracle",13,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":32},{"$model":"contracts.contract","pk":39}],"total":"1.00"},{"year":2026,"rows":[{"$model":"contracts.contract","pk":6}],"total":"99.99"},{"year":2024,"rows":[{"$model":"contracts.contract","pk":36}],"total":"0"}],"total":"100.99","count":4},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":163.33333333333334,"label":"100 €","base":false},{"y":92.66666666666669,"label":"200 €","base":false},{"y":22.0,"label":"300 €","base":false}],"ticks":[{"x":68.0,"label":"2024"},{"x":130.61045531197303,"label":"04/24"},{"x":193.22091062394605,"label":"07/24"},{"x":256.5193929173693,"label":"10/24"},{"x":319.81787521079264,"label":"2025"},{"x":381.7403035413153,"label":"04/25"},{"x":444.35075885328837,"label":"07/25"},{"x":507.64924114671163,"label":"10/25"},{"x":570.947723440135,"label":"2026"},{"x":632.8701517706577,"label":"04/26"},{"x":695.4806070826306,"label":"07/26"},{"x":758.779089376054,"label":"10/26"},{"x":822.0775716694773,"label":"2027"},{"x":884.0,"label":null}],"tick_y":238,"tick_label_y":254,"today":{"x":806.9409780775717,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":36},"start":"2024-01-01","end":"2026-03-11","stop":"2026-03-12","value":99.99,"segments":[["2024-01-01","2026-03-01",0],["2026-03-01","2026-03-12",276.67119375]],"warnings":["Keys that are not periods: x"],"months":26.35483870967742,"price":3.793990208078335,"lines":["2026-M03-e: 99,99 € (real) · effort"]},"contract":{"$model":"contracts.contract","pk":36},"x0":68.0,"x1":617.1096121416526,"y":234.0,"parts":[{"x":68.0,"w":543.5413153456998,"y":234.0,"h":0.0,"x1":611.5413153456998},{"x":611.5413153456998,"w":5.568296795952847,"y":38.485689750000006,"h":195.51431025,"x1":617.1096121416526}],"top":"M68.0 234.0 H611.5 V38.5 H617.1","title":"Contract ctr-2026-005\n2024-01-01 → 2026-03-11 · 26,4 months\n99,99 € · 3,79 €/month\n2026-M03-e: 99,99 € (real) · effort\n⚠ Keys that are not periods: x","label":{"x":69.0,"y":227.0,"text":"ctr-2026-005"}},{"info":{"contract":{"$model":"contracts.contract","pk":39},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":1.0,"segments":[["2027-03-01","2027-04-01",1.0]],"warnings":[],"months":1.0,"price":1.0,"lines":[]},"contract":{"$model":"contracts.contract","pk":39},"x0":862.6711635750422,"x1":882.0,"y":233.29333333333332,"parts":[{"x":862.6711635750422,"w":19.328836424957785,"y":233.29333333333332,"h":0.7066666666666777,"x1":882.0}],"top":"M862.7 233.3 H882.0","title":"Contract Ábc-1\nacme lda\n2027-03-01 → 2027-03-31 · 1,0 months\n1,00 € · 1,00 €/month","label":null}],"sums":[],"sum_path":"","summary":{"years":"2,3","value":"200,98 €","mean":"3,69 €"},"plot_h":212}}},
+   {"args":["oracle",14,"2026-12-10"],"result":{"won":{"groups":[{"year":2026,"rows":[{"$model":"contracts.contract","pk":15},{"$model":"contracts.contract","pk":10}],"total":"120000.50"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":24},{"$model":"contracts.contract","pk":13}],"total":"120000.50"}],"total":"240001.00","count":4},"chart":null}},
+   {"args":["oracle",15,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":29},{"$model":"contracts.contract","pk":23}],"total":"200.00"},{"year":2026,"rows":[{"$model":"contracts.contract","pk":30}],"total":"1.00"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":26},{"$model":"contracts.contract","pk":7}],"total":"0"},{"year":null,"rows":[{"$model":"contracts.contract","pk":31}],"total":"1.00"}],"total":"202.00","count":6},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":181.0,"label":"1 €","base":false},{"y":128.0,"label":"2 €","base":false},{"y":75.0,"label":"3 €","base":false},{"y":22.0,"label":"4 €","base":false}],"ticks":[{"x":99.58052434456928,"label":"04/27"},{"x":192.28464419475657,"label":"07/27"},{"x":286.0074906367041,"label":"10/27"},{"x":379.7303370786517,"label":"2028"},{"x":472.4344569288389,"label":"04/28"},{"x":565.1385767790263,"label":"07/28"},{"x":658.8614232209737,"label":"10/28"},{"x":752.5842696629214,"label":"2029"},{"x":844.2696629213483,"label":"04/29"}],"tick_y":238,"tick_label_y":254,"today":null,"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":29},"start":"2027-03-01","end":"2029-05-09","stop":"2029-05-10","value":100.0,"segments":[["2027-03-01","2029-05-10",3.7037037037037037]],"warnings":["Keys that are not periods: x"],"months":26.29032258064516,"price":3.8036809815950923,"lines":[]},"contract":{"$model":"contracts.contract","pk":29},"x0":68.0,"x1":882.0,"y":37.703703703703695,"parts":[{"x":68.0,"w":814.0,"y":37.703703703703695,"h":196.2962962962963,"x1":882.0}],"top":"M68.0 37.7 H882.0","title":"Contract abc-2\n2027-03-01 → 2029-05-09 · 26,3 months\n100,00 € · 3,80 €/month\n⚠ Keys that are not periods: x","label":{"x":69.0,"y":30.703703703703695,"text":"abc-2"}}],"sums":[],"sum_path":"","summary":{"years":"2,2","value":"120.301,49 €","mean":"3,80 €"},"plot_h":212}}},
+   {"args":["oracle",16,"2026-12-10"],"error":{"type":"ZeroDivisionError","message":"float division by zero"}},
+   {"args":["oracle",17,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":27}],"total":"100.00"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":17}],"total":"99.99"},{"year":2024,"rows":[{"$model":"contracts.contract","pk":12}],"total":"1.00"}],"total":"200.99","count":3},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":181.0,"label":"2 €","base":false},{"y":128.0,"label":"5 €","base":false},{"y":75.0,"label":"8 €","base":false},{"y":22.0,"label":"10 €","base":false}],"ticks":[{"x":140.12332990750258,"label":"07/24"},{"x":217.27852004110997,"label":"2025"},{"x":293.1757451181912,"label":"07/25"},{"x":370.33093525179856,"label":"2026"},{"x":446.2281603288797,"label":"07/26"},{"x":523.3833504624872,"label":"2027"},{"x":599.2805755395683,"label":"07/27"},{"x":676.4357656731758,"label":"2028"},{"x":752.7523124357656,"label":"07/28"},{"x":829.907502569373,"label":"2029"}],"tick_y":238,"tick_label_y":254,"today":{"x":514.158273381295,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":12},"start":"2024-01-11","end":"2024-01-31","stop":"2024-02-01","value":1.0,"segments":[["2024-01-11","2024-02-01",1.0]],"warnings":[],"months":0.6774193548387096,"price":1.4761904761904763,"lines":[]},"contract":{"$model":"contracts.contract","pk":12},"x0":68.0,"x1":74.80575539568345,"y":212.8,"parts":[{"x":68.0,"w":6.805755395683448,"y":212.8,"h":21.19999999999999,"x1":74.80575539568345}],"top":"M68.0 212.8 H74.8","title":"Contract 5/DGA/2022\nÑu\n2024-01-11 → 2024-01-31 · 0,7 months\n1,00 € · 1,48 €/month","label":null},{"info":{"contract":{"$model":"contracts.contract","pk":27},"start":"2027-03-01","end":"2029-05-09","stop":"2029-05-10","value":199.99,"segments":[["2027-03-01","2028-01-01",10.0],["2028-01-01","2029-05-10",0]],"warnings":["Charges outside the term: 2025","Keys that are not periods: x"],"months":26.29032258064516,"price":7.606981595092026,"lines":["2025: 99,99 € (real) · outside the term","2027: 100,00 € (real) · 10,00 €/month"]},"contract":{"$model":"contracts.contract","pk":27},"x0":548.1233299075026,"x1":882.0,"y":22.0,"parts":[{"x":548.1233299075026,"w":128.31243576567317,"y":22.0,"h":212.0,"x1":676.4357656731758},{"x":676.4357656731758,"w":205.56423432682425,"y":234.0,"h":0.0,"x1":882.0}],"top":"M548.1 22.0 H676.4 V234.0 H882.0","title":"Contract ctr-2026-003\n9 Lda\n2027-03-01 → 2029-05-09 · 26,3 months\n199,99 € · 7,61 €/month\n2025: 99,99 € (real) · outside the term\n2027: 100,00 € (real) · 10,00 €/month\n⚠ Charges outside the term: 2025\n⚠ Keys that are not periods: x","label":{"x":549.1233299075026,"y":15.0,"text":"ctr-2026-003"}}],"sums":[],"sum_path":"","summary":{"years":"2,2","value":"300,98 €","mean":"7,45 €"},"plot_h":212}}},
+   {"args":["oracle",18,"2026-12-10"],"result":{"won":{"groups":[{"year":2027,"rows":[{"$model":"contracts.contract","pk":37}],"total":"0"},{"year":2026,"rows":[{"$model":"contracts.contract","pk":33},{"$model":"contracts.contract","pk":11},{"$model":"contracts.contract","pk":16},{"$model":"contracts.contract","pk":28}],"total":"199.99"},{"year":2025,"rows":[{"$model":"contracts.contract","pk":5},{"$model":"contracts.contract","pk":20},{"$model":"contracts.contract","pk":25}],"total":"102.00"},{"year":2024,"rows":[{"$model":"contracts.contract","pk":8}],"total":"0"}],"total":"301.99","count":9},"chart":{"width":900,"height":260,"left":68,"right":884,"base":234,"top":22,"grid":[{"y":234.0,"label":"0 €","base":true},{"y":163.33333333333334,"label":"20.000 €","base":false},{"y":92.66666666666669,"label":"40.000 €","base":false},{"y":22.0,"label":"60.000 €","base":false}],"ticks":[{"x":69.0187265917603,"label":"07/25"},{"x":162.74157303370788,"label":"10/25"},{"x":256.4644194756554,"label":"2026"},{"x":348.1498127340824,"label":"04/26"},{"x":440.85393258426967,"label":"07/26"},{"x":534.5767790262172,"label":"10/26"},{"x":628.2996254681648,"label":"2027"},{"x":719.9850187265918,"label":"04/27"},{"x":812.689138576779,"label":"07/27"}],"tick_y":238,"tick_label_y":254,"today":{"x":605.8876404494382,"anchor":"start","dx":4,"label":"today"},"ended":null,"steps":[{"info":{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},"contract":{"$model":"contracts.contract","pk":20},"x0":68.0,"x1":882.0,"y":233.98738095238096,"parts":[{"x":68.0,"w":814.0,"y":233.98738095238096,"h":0.012619047619040202,"x1":882.0}],"top":"M68.0 234.0 H882.0","title":"Contract 9\nÁbaco\n2025-06-30 → 2027-09-08 · 26,3 months\n100,00 € · 3,80 €/month","label":{"x":69.0,"y":226.98738095238096,"text":"9"}},{"info":{"contract":{"$model":"contracts.contract","pk":25},"start":"2025-07-10","end":"2026-06-30","stop":"2026-07-01","value":120100.49,"segments":[["2025-07-10","2026-04-01",0],["2026-04-01","2026-07-01",40000.166666666664]],"warnings":["Charges outside the term: 2027"],"months":11.7,"price":10264.999145299147,"lines":["2026-Q2: 120.000,50 € (real) · 40.000,17 €/month","2027: 99,99 € (real) · outside the term"]},"contract":{"$model":"contracts.contract","pk":25},"x0":78.187265917603,"x1":438.85393258426967,"y":234.0,"parts":[{"x":78.187265917603,"w":269.9625468164794,"y":234.0,"h":0.0,"x1":348.1498127340824},{"x":348.1498127340824,"w":90.70411985018728,"y":92.66607777777779,"h":141.3339222222222,"x1":438.85393258426967}],"top":"M78.2 234.0 H348.1 V92.7 H438.9","title":"Contract ctr-2024-001\n9 Lda\n2025-07-10 → 2026-06-30 · 11,7 months\n120.100,49 € · 10.265,00 €/month\n2026-Q2: 120.000,50 € (real) · 40.000,17 €/month\n2027: 99,99 € (real) · outside the term\n⚠ Charges outside the term: 2027","label":{"x":79.187265917603,"y":227.0,"text":"ctr-2024-001"}},{"info":{"contract":{"$model":"contracts.contract","pk":37},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":120000.5,"segments":[["2027-03-01","2027-04-01",0]],"warnings":["Charges outside the term: 2026"],"months":1.0,"price":120000.5,"lines":["2026: 120.000,50 € (real) · outside the term","2026-Q2: 0,00 € (real) · no charge"]},"contract":{"$model":"contracts.contract","pk":37},"x0":688.4044943820224,"x1":717.9850187265918,"y":234.0,"parts":[{"x":688.4044943820224,"w":29.580524344569312,"y":234.0,"h":0.0,"x1":717.9850187265918}],"top":"M688.4 234.0 H718.0","title":"Contract 12/dga/2024\nÑu\n2027-03-01 → 2027-03-31 · 1,0 months\n120.000,50 € · 120.000,50 €/month\n2026: 120.000,50 € (real) · outside the term\n2026-Q2: 0,00 € (real) · no charge\n⚠ Charges outside the term: 2026","label":null}],"sums":[{"x0":78.187265917603,"x1":348.1498127340824,"w":269.9625468164794,"y":233.98738095238096,"from":"2025-07-10","to":"2026-04-01","infos":[{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},{"contract":{"$model":"contracts.contract","pk":25},"start":"2025-07-10","end":"2026-06-30","stop":"2026-07-01","value":120100.49,"segments":[["2025-07-10","2026-04-01",0],["2026-04-01","2026-07-01",40000.166666666664]],"warnings":["Charges outside the term: 2027"],"months":11.7,"price":10264.999145299147,"lines":["2026-Q2: 120.000,50 € (real) · 40.000,17 €/month","2027: 99,99 € (real) · outside the term"]}],"sum":3.5714285714285716,"title":"Sum of 2 contracts\n9 + ctr-2024-001\n2025-07-10 → 2026-03-31\n3,57 €/month"},{"x0":348.1498127340824,"x1":440.85393258426967,"w":92.70411985018728,"y":92.65345873015875,"from":"2026-04-01","to":"2026-07-01","infos":[{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},{"contract":{"$model":"contracts.contract","pk":25},"start":"2025-07-10","end":"2026-06-30","stop":"2026-07-01","value":120100.49,"segments":[["2025-07-10","2026-04-01",0],["2026-04-01","2026-07-01",40000.166666666664]],"warnings":["Charges outside the term: 2027"],"months":11.7,"price":10264.999145299147,"lines":["2026-Q2: 120.000,50 € (real) · 40.000,17 €/month","2027: 99,99 € (real) · outside the term"]}],"sum":40003.73809523809,"title":"Sum of 2 contracts\n9 + ctr-2024-001\n2026-04-01 → 2026-06-30\n40.003,74 €/month"},{"x0":688.4044943820224,"x1":719.9850187265918,"w":31.580524344569312,"y":233.98738095238096,"from":"2027-03-01","to":"2027-04-01","infos":[{"contract":{"$model":"contracts.contract","pk":20},"start":"2025-06-30","end":"2027-09-08","stop":"2027-09-09","value":100.0,"segments":[["2025-06-30","2027-09-09",3.5714285714285716]],"warnings":[],"months":26.322580645161292,"price":3.799019607843137,"lines":[]},{"contract":{"$model":"contracts.contract","pk":37},"start":"2027-03-01","end":"2027-03-31","stop":"2027-04-01","value":120000.5,"segments":[["2027-03-01","2027-04-01",0]],"warnings":["Charges outside the term: 2026"],"months":1.0,"price":120000.5,"lines":["2026: 120.000,50 € (real) · outside the term","2026-Q2: 0,00 € (real) · no charge"]}],"sum":3.5714285714285716,"title":"Sum of 2 contracts\n9 + 12/dga/2024\n2027-03-01 → 2027-03-31\n3,57 €/month"}],"sum_path":"M78.2 234.0 H348.1 V92.7 H440.9 M688.4 234.0 H720.0","summary":{"years":"3,2","value":"240.602,98 €","mean":"9.125,28 €"},"plot_h":212}}}
+  ]
+ }
+}

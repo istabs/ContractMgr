@@ -5,6 +5,7 @@
 - Chrome or Edge to edit. No installation is needed to open the page.
 - Node 20 or later only for the local server and the tests.
 - StrictDoc (0.30 or later) only to build the requirements site.
+- The original ContractMgr, its virtual environment and its PostgreSQL server only for the oracle and the migration.
 
 ## Open the application
 
@@ -16,6 +17,22 @@ At this stage (M0) the page only writes `contractmgr-proof.toml` into the folder
 ## Run the tests
 
 `npm test` runs every test with Node alone; there is nothing to install.
+
+## The oracle
+
+The ports of the original's rules are tested against what the original's own Python returns (STO-0017). `tools/oracle/oracle.py` computes those results and writes them to `tests/vectors/*.json`, which are committed, so `npm test` needs no Python. Run it again only when its inputs, the fixture or the original change:
+
+```sh
+npm run oracle
+```
+
+It runs with the original's virtual environment (`../ContractMgr/code/.venv`; set `CONTRACTMGR` when the original is elsewhere) and its PostgreSQL server. It creates a database of its own, `contractmgr2_oracle`, loads `tools/oracle/fixture.json`, runs the cases and drops the database; it writes nothing in the original's folder. A run takes a few seconds and gives the same files every time: `git diff tests/vectors` shows what the original now does differently.
+
+It connects with the original's database settings (`DB_HOST`, `DB_USER`...) and replaces any database already named `contractmgr2_oracle` on that server. Run it against a development server, never with the production environment loaded.
+
+## The example and the migration
+
+`example/` is the conversion of `tools/oracle/fixture.json`, and `app/js/example-data.js` embeds it for the demonstration (`npm run gen-example`). Converting a real database is described in [Migration from ContractMgr](Migration%20from%20ContractMgr.md).
 
 ## Requirements and traceability
 
@@ -29,4 +46,4 @@ At this stage (M0) the page only writes `contractmgr-proof.toml` into the folder
 | `Port 8000 is in use` | Stop the other program or give another port. |
 | The page looks old after an update | Reload once while the server is running. |
 
-Publishing on GitHub Pages and the oracle tools are described here when M10 and M2 add them.
+Publishing on GitHub Pages is described here when M10 adds it.

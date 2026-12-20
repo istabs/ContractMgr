@@ -1,0 +1,1246 @@
+[
+ {
+  "model": "auth.user",
+  "pk": 1,
+  "fields": {
+   "password": "!",
+   "last_login": null,
+   "is_superuser": false,
+   "username": "csa",
+   "first_name": "",
+   "last_name": "",
+   "email": "",
+   "is_staff": false,
+   "is_active": true,
+   "date_joined": "2025-11-01T09:00:00Z",
+   "groups": [],
+   "user_permissions": []
+  }
+ },
+ {
+  "model": "auth.user",
+  "pk": 2,
+  "fields": {
+   "password": "!",
+   "last_login": null,
+   "is_superuser": false,
+   "username": "jpm",
+   "first_name": "",
+   "last_name": "",
+   "email": "",
+   "is_staff": false,
+   "is_active": true,
+   "date_joined": "2025-11-01T09:00:00Z",
+   "groups": [],
+   "user_permissions": []
+  }
+ },
+ {
+  "model": "auth.user",
+  "pk": 3,
+  "fields": {
+   "password": "!",
+   "last_login": null,
+   "is_superuser": false,
+   "username": "rms",
+   "first_name": "",
+   "last_name": "",
+   "email": "",
+   "is_staff": false,
+   "is_active": true,
+   "date_joined": "2025-11-01T09:00:00Z",
+   "groups": [],
+   "user_permissions": []
+  }
+ },
+ {
+  "model": "tenants.tenant",
+  "pk": 1,
+  "fields": {
+   "slug": "exemplo",
+   "name": "Ministério Exemplo",
+   "is_active": true,
+   "created_at": "2025-11-01T09:00:00Z"
+  }
+ },
+ {
+  "model": "tenants.membership",
+  "pk": 1,
+  "fields": {
+   "user": [
+    "csa"
+   ],
+   "tenant": 1,
+   "role": "admin"
+  }
+ },
+ {
+  "model": "tenants.membership",
+  "pk": 2,
+  "fields": {
+   "user": [
+    "jpm"
+   ],
+   "tenant": 1,
+   "role": "editor"
+  }
+ },
+ {
+  "model": "tenants.membership",
+  "pk": 3,
+  "fields": {
+   "user": [
+    "rms"
+   ],
+   "tenant": 1,
+   "role": "viewer"
+  }
+ },
+ {
+  "model": "scopes.scope",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "name": "DGA",
+   "parent": null,
+   "path": "/1/",
+   "started": "2020-01-01",
+   "ended": null,
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z"
+  }
+ },
+ {
+  "model": "scopes.scope",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "name": "Apps",
+   "parent": 1,
+   "path": "/1/2/",
+   "started": null,
+   "ended": null,
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z"
+  }
+ },
+ {
+  "model": "scopes.scope",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "name": "Adobe",
+   "parent": 2,
+   "path": "/1/2/3/",
+   "started": null,
+   "ended": null,
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z"
+  }
+ },
+ {
+  "model": "scopes.scope",
+  "pk": 4,
+  "fields": {
+   "tenant": 1,
+   "name": "Outsystems",
+   "parent": 2,
+   "path": "/1/2/4/",
+   "started": null,
+   "ended": null,
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z"
+  }
+ },
+ {
+  "model": "scopes.scope",
+  "pk": 5,
+  "fields": {
+   "tenant": 1,
+   "name": "Formação",
+   "parent": 1,
+   "path": "/1/5/",
+   "started": null,
+   "ended": null,
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z"
+  }
+ },
+ {
+  "model": "scopes.scope",
+  "pk": 6,
+  "fields": {
+   "tenant": 1,
+   "name": "DSCI",
+   "parent": null,
+   "path": "/6/",
+   "started": null,
+   "ended": null,
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z"
+  }
+ },
+ {
+  "model": "scopes.scope",
+  "pk": 7,
+  "fields": {
+   "tenant": 1,
+   "name": "SOC \"24x7\"",
+   "parent": 6,
+   "path": "/6/7/",
+   "started": null,
+   "ended": null,
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z"
+  }
+ },
+ {
+  "model": "scopes.scope",
+  "pk": 8,
+  "fields": {
+   "tenant": 1,
+   "name": "Comunicações",
+   "parent": null,
+   "path": "/8/",
+   "started": "2021-03-01",
+   "ended": "2025-12-31",
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z"
+  }
+ },
+ {
+  "model": "scopes.movebatch",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "user": [
+    "csa"
+   ],
+   "summary": "Moved Outsystems to /DGA/Apps",
+   "created_at": "2025-11-03T09:15:00Z",
+   "undone_at": null
+  }
+ },
+ {
+  "model": "scopes.moveentry",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "batch": 1,
+   "scope_pk": 4,
+   "scope_name": "Outsystems",
+   "old_parent_pk": 1,
+   "new_parent_pk": 2
+  }
+ },
+ {
+  "model": "scopes.movebatch",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "user": [
+    "csa"
+   ],
+   "summary": "Moved 2 scopes to the top level",
+   "created_at": "2025-11-04T16:40:00Z",
+   "undone_at": "2025-11-04T16:41:12Z"
+  }
+ },
+ {
+  "model": "scopes.moveentry",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "batch": 2,
+   "scope_pk": 5,
+   "scope_name": "Formação",
+   "old_parent_pk": 1,
+   "new_parent_pk": null
+  }
+ },
+ {
+  "model": "scopes.moveentry",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "batch": 2,
+   "scope_pk": 8,
+   "scope_name": "Comunicações",
+   "old_parent_pk": 6,
+   "new_parent_pk": null
+  }
+ },
+ {
+  "model": "contracts.supplier",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "name": "Adobe Systems Ireland",
+   "group": "DGA",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "contracts.supplier",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "name": "Outsystems, S.A.",
+   "group": "DGA",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "contracts.supplier",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "name": "Segurança & Cª, Lda.",
+   "group": "DSCI",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "contracts.title",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "name": "Director"
+  }
+ },
+ {
+  "model": "contracts.title",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "name": "Eng."
+  }
+ },
+ {
+  "model": "contracts.title",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "name": "Dr."
+  }
+ },
+ {
+  "model": "contracts.keyperson",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "ref": "CSA",
+   "name": "Carla Sá Antunes",
+   "title": 1,
+   "organisation": "DGA",
+   "role": "Diretora de Serviços",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "contracts.keyperson",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "ref": "JPM",
+   "name": "João Paulo Martins",
+   "title": 2,
+   "organisation": "DSCI",
+   "role": "Gestor de contratos",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "contracts.keyperson",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "ref": "RMS",
+   "name": "Rita Mendes",
+   "title": null,
+   "organisation": "UMC",
+   "role": "",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "tenders.tendertype",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "code": "cPub",
+   "description": "Concurso público",
+   "max_price": null,
+   "min_entities": 1,
+   "days_go_to_ismn": 30,
+   "days_prep_to_done": 120,
+   "days_total": 210,
+   "months": 7,
+   "phase_offsets": {
+    "go": 0,
+    "start": 17,
+    "reqs": 45,
+    "ismn": 60,
+    "prep": 90,
+    "tramit": 150,
+    "contr": 180,
+    "done": 200,
+    "handover": 210
+   },
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "tenders.tendertype",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "code": "AD",
+   "description": "Ajuste direto",
+   "max_price": "20000.00",
+   "min_entities": 1,
+   "days_go_to_ismn": null,
+   "days_prep_to_done": null,
+   "days_total": 60,
+   "months": 2,
+   "phase_offsets": {
+    "go": 0,
+    "start": 10,
+    "contr": 45,
+    "handover": 60
+   },
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "dashboard.highlight",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "user": "CSA",
+   "date": "2026-11-30",
+   "text": "Renovação Adobe aprovada pela direção.",
+   "created_at": "2026-11-30T17:05:00Z",
+   "updated_at": "2026-11-30T17:05:00Z"
+  }
+ },
+ {
+  "model": "dashboard.highlight",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "user": "CSA",
+   "date": "2026-12-02",
+   "text": "Workshop de requisitos Outsystems: 12 participantes.",
+   "created_at": "2026-12-02T08:30:00Z",
+   "updated_at": "2026-12-02T08:30:00Z"
+  }
+ },
+ {
+  "model": "contracts.contractnumbersequence",
+  "pk": 25,
+  "fields": {
+   "tenant": 1,
+   "year": 2025,
+   "last": 4
+  }
+ },
+ {
+  "model": "contracts.contractnumbersequence",
+  "pk": 26,
+  "fields": {
+   "tenant": 1,
+   "year": 2026,
+   "last": 1
+  }
+ },
+ {
+  "model": "contracts.journalimage",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "name": "",
+   "content_type": "image/png",
+   "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+   "created_at": "2025-03-10T10:00:00Z"
+  }
+ },
+ {
+  "model": "contracts.contract",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "number": "12/DGA/2025",
+   "contract_date": "2025-03-01",
+   "aka": "Adobe CC",
+   "description": "Licenças Adobe Creative Cloud\npara a DGA e as escolas.",
+   "value": "45000.00",
+   "scope": 3,
+   "supplier": 1,
+   "manager": 1,
+   "tender_ref": "168/UMC/2024",
+   "tender": 1,
+   "starts_on": "2025-04-01",
+   "ends_on": "2027-03-31",
+   "real_starts_on": "2025-04-15",
+   "real_ends_on": null,
+   "notes": "Preço \"fechado\" até 2027; ver C:\\Contratos\\Adobe.\n# Não é um comentário: é texto.",
+   "forecast_dist": "monthly",
+   "archived": false,
+   "legacy_path": "",
+   "created_at": "2025-03-02T11:20:00Z",
+   "updated_at": "2025-03-02T11:20:00Z",
+   "inherits": [
+    3
+   ]
+  }
+ },
+ {
+  "model": "contracts.contractcharge",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "key": "2025",
+   "forecast": "13500.00",
+   "plan": "13500.00",
+   "real": "12000.50"
+  }
+ },
+ {
+  "model": "contracts.contractcharge",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "key": "2026-M04-e",
+   "forecast": null,
+   "plan": null,
+   "real": "1500.00"
+  }
+ },
+ {
+  "model": "contracts.contractcharge",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "key": "2026-Q2",
+   "forecast": null,
+   "plan": "4500.00",
+   "real": null
+  }
+ },
+ {
+  "model": "contracts.contractcharge",
+  "pk": 4,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "key": "2027",
+   "forecast": "4500.00",
+   "plan": null,
+   "real": null
+  }
+ },
+ {
+  "model": "contracts.contractjournalentry",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "date": "2025-04-15",
+   "author": 1,
+   "author_name": "CSA",
+   "description": "Arranque do contrato",
+   "body": "<p>Reunião com a <strong>Adobe</strong> sobre [[tender:1|o concurso]].</p>\n<p><img src=\"/t/exemplo/contracts/images/1/\" alt=\"Quadro\"></p>",
+   "created_at": "2025-04-15T14:02:00Z",
+   "kind": "note",
+   "owner": null,
+   "due": null,
+   "done_at": null
+  }
+ },
+ {
+  "model": "contracts.contractjournalentry",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "date": "2026-11-20",
+   "author": 2,
+   "author_name": "JPM",
+   "description": "Pedir a faturação de novembro",
+   "body": "",
+   "created_at": "2026-11-20T09:00:00Z",
+   "kind": "todo",
+   "owner": 2,
+   "due": "2026-12-15",
+   "done_at": null
+  }
+ },
+ {
+  "model": "contracts.contractjournalentry",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "date": "2026-11-25",
+   "author": null,
+   "author_name": "admin",
+   "description": "Confirmar o número de licenças com [[person:RMS]]",
+   "body": "",
+   "created_at": "2026-11-25T10:30:00Z",
+   "kind": "todo",
+   "owner": 1,
+   "due": "2026-11-30",
+   "done_at": "2026-11-29T16:45:10Z"
+  }
+ },
+ {
+  "model": "contracts.contractevent",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "at": "2025-06-01T08:00:00Z",
+   "user": null,
+   "author": "CSA",
+   "from_state": "active",
+   "to_state": "archived",
+   "text": "Archived"
+  }
+ },
+ {
+  "model": "contracts.contractevent",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "contract": 1,
+   "at": "2025-06-02T08:00:00Z",
+   "user": null,
+   "author": "CSA",
+   "from_state": "archived",
+   "to_state": "active",
+   "text": "Restored"
+  }
+ },
+ {
+  "model": "contracts.contract",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "number": "ctr-2026-001",
+   "contract_date": "2026-01-10",
+   "aka": "Outsystems 2026",
+   "description": "",
+   "value": "120000.50",
+   "scope": 4,
+   "supplier": 2,
+   "manager": 2,
+   "tender_ref": "",
+   "tender": 2,
+   "starts_on": "2026-07-01",
+   "ends_on": "2028-06-30",
+   "real_starts_on": null,
+   "real_ends_on": null,
+   "notes": "",
+   "forecast_dist": "9x5",
+   "archived": false,
+   "legacy_path": "",
+   "created_at": "2026-01-10T09:00:00Z",
+   "updated_at": "2026-01-10T09:00:00Z",
+   "inherits": []
+  }
+ },
+ {
+  "model": "contracts.contractcharge",
+  "pk": 5,
+  "fields": {
+   "tenant": 1,
+   "contract": 2,
+   "key": "2026",
+   "forecast": "30000.13",
+   "plan": null,
+   "real": null
+  }
+ },
+ {
+  "model": "contracts.contract",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "number": "5/DGA/2022",
+   "contract_date": "2022-02-01",
+   "aka": "Adobe 2022",
+   "description": "",
+   "value": "30000.00",
+   "scope": 3,
+   "supplier": 1,
+   "manager": 1,
+   "tender_ref": "",
+   "tender": null,
+   "starts_on": "2022-04-01",
+   "ends_on": "2025-03-31",
+   "real_starts_on": "2022-04-01",
+   "real_ends_on": "2025-03-31",
+   "notes": "",
+   "forecast_dist": "manual",
+   "archived": true,
+   "legacy_path": "",
+   "created_at": "2025-11-02T10:00:00Z",
+   "updated_at": "2025-11-02T10:00:00Z",
+   "inherits": []
+  }
+ },
+ {
+  "model": "contracts.contractevent",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "contract": 3,
+   "at": "2025-04-01T09:00:00Z",
+   "user": null,
+   "author": "CSA",
+   "from_state": "active",
+   "to_state": "archived",
+   "text": "Archived"
+  }
+ },
+ {
+  "model": "contracts.contract",
+  "pk": 4,
+  "fields": {
+   "tenant": 1,
+   "number": "ctr-2025-004",
+   "contract_date": null,
+   "aka": "",
+   "description": "",
+   "value": null,
+   "scope": 7,
+   "supplier": 3,
+   "manager": null,
+   "tender_ref": "",
+   "tender": null,
+   "starts_on": null,
+   "ends_on": null,
+   "real_starts_on": null,
+   "real_ends_on": null,
+   "notes": "",
+   "forecast_dist": "manual",
+   "archived": false,
+   "legacy_path": "",
+   "created_at": "2025-12-01T09:00:00Z",
+   "updated_at": "2025-12-01T09:00:00Z",
+   "inherits": []
+  }
+ },
+ {
+  "model": "tenders.tender",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "internal_id": "DGA-2024-003",
+   "reference": "168/UMC/2024",
+   "aka": "Adobe CC",
+   "description": "Aquisição de licenças Adobe.",
+   "scope": 3,
+   "tender_type": 1,
+   "price_base": "50000.00",
+   "state": "sucesso",
+   "state_due": null,
+   "focal_np": 1,
+   "focal_nac": 2,
+   "focal_umc": 3,
+   "notes": "",
+   "archived": true,
+   "legacy_path": "",
+   "created_at": "2024-09-01T10:00:00Z",
+   "updated_at": "2024-09-01T10:00:00Z",
+   "lots": []
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "go",
+   "due_on": "2024-09-01",
+   "real_on": "2024-09-02"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "start",
+   "due_on": "2024-09-18",
+   "real_on": "2024-09-20"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "reqs",
+   "due_on": "2024-10-16",
+   "real_on": "2024-10-20"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 4,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "ismn",
+   "due_on": "2024-10-31",
+   "real_on": "2024-11-04"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 5,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "prep",
+   "due_on": "2024-11-30",
+   "real_on": "2024-12-10"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 6,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "tramit",
+   "due_on": "2025-01-29",
+   "real_on": "2025-02-05"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 7,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "contr",
+   "due_on": "2025-02-28",
+   "real_on": "2025-03-01"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 8,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "done",
+   "due_on": "2025-03-20",
+   "real_on": "2025-03-25"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 9,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "phase": "handover",
+   "due_on": "2025-03-30",
+   "real_on": "2025-04-01"
+  }
+ },
+ {
+  "model": "tenders.tenderevent",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "at": "2025-03-01T12:00:00Z",
+   "user": null,
+   "author": "CSA",
+   "from_state": "contrato",
+   "to_state": "sucesso",
+   "text": "Contrato → Sucesso",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "tenders.tenderevent",
+  "pk": 4,
+  "fields": {
+   "tenant": 1,
+   "tender": 1,
+   "at": "2025-05-01T10:00:00Z",
+   "user": null,
+   "author": "CSA",
+   "from_state": "",
+   "to_state": "",
+   "text": "Archived",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "tenders.tenderjournalentry",
+  "pk": 1,
+  "fields": {
+   "tenant": 1,
+   "date": "2025-03-01",
+   "author": 1,
+   "author_name": "CSA",
+   "description": "Contrato assinado: [[contract:12/DGA/2025]]",
+   "body": "",
+   "created_at": "2025-03-01T12:00:00Z",
+   "kind": "note",
+   "owner": null,
+   "due": null,
+   "done_at": null,
+   "legacy_path": "",
+   "tenders": [
+    1
+   ]
+  }
+ },
+ {
+  "model": "tenders.tender",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "internal_id": "DGA-2026-001",
+   "reference": "",
+   "aka": "Outsystems — lote 1",
+   "description": "",
+   "scope": 4,
+   "tender_type": 1,
+   "price_base": "100000.00",
+   "state": "tramitacao",
+   "state_due": "2026-12-31",
+   "focal_np": 2,
+   "focal_nac": null,
+   "focal_umc": 3,
+   "notes": "Dois lotes:\n1. plataforma;\n2. formação.",
+   "archived": false,
+   "legacy_path": "",
+   "created_at": "2026-01-05T10:00:00Z",
+   "updated_at": "2026-01-05T10:00:00Z",
+   "lots": [
+    3
+   ]
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 10,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "go",
+   "due_on": "2026-01-05",
+   "real_on": "2026-01-05"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 11,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "start",
+   "due_on": "2026-01-22",
+   "real_on": "2026-01-30"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 12,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "reqs",
+   "due_on": "2026-02-19",
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 13,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "ismn",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 14,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "prep",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 15,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "tramit",
+   "due_on": "2026-06-04",
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 16,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "contr",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 17,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "done",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 18,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "phase": "handover",
+   "due_on": "2026-08-03",
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderevent",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "at": "2026-01-05T10:00:00Z",
+   "user": null,
+   "author": "JPM",
+   "from_state": "lead",
+   "to_state": "go",
+   "text": "Lead → Go",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "tenders.tenderevent",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "tender": 2,
+   "at": "2026-03-10T11:00:00Z",
+   "user": null,
+   "author": "JPM",
+   "from_state": "preparacao",
+   "to_state": "tramitacao",
+   "text": "Preparação → Tramitação",
+   "legacy_path": ""
+  }
+ },
+ {
+  "model": "tenders.tenderjournalentry",
+  "pk": 2,
+  "fields": {
+   "tenant": 1,
+   "date": "2026-02-01",
+   "author": 2,
+   "author_name": "JPM",
+   "description": "Requisitos enviados à UMC",
+   "body": "<p>Comum aos dois lotes.</p>",
+   "created_at": "2026-02-01T09:30:00Z",
+   "kind": "note",
+   "owner": null,
+   "due": null,
+   "done_at": null,
+   "legacy_path": "",
+   "tenders": [
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "model": "tenders.tenderjournalentry",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "date": "2026-11-28",
+   "author": 3,
+   "author_name": "RMS",
+   "description": "Responder aos esclarecimentos",
+   "body": "",
+   "created_at": "2026-11-28T15:00:00Z",
+   "kind": "todo",
+   "owner": 3,
+   "due": "2026-12-10",
+   "done_at": "2026-12-01T10:15:00Z",
+   "legacy_path": "",
+   "tenders": [
+    2
+   ]
+  }
+ },
+ {
+  "model": "tenders.tender",
+  "pk": 3,
+  "fields": {
+   "tenant": 1,
+   "internal_id": "DGA-2026-002",
+   "reference": "",
+   "aka": "Outsystems — lote 2 (formação)",
+   "description": "",
+   "scope": 5,
+   "tender_type": 2,
+   "price_base": "15000.00",
+   "state": "tramitacao",
+   "state_due": null,
+   "focal_np": 2,
+   "focal_nac": null,
+   "focal_umc": null,
+   "notes": "",
+   "archived": false,
+   "legacy_path": "",
+   "created_at": "2026-01-05T10:05:00Z",
+   "updated_at": "2026-01-05T10:05:00Z",
+   "lots": [
+    2
+   ]
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 19,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "go",
+   "due_on": "2026-01-05",
+   "real_on": "2026-01-05"
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 20,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "start",
+   "due_on": "2026-01-15",
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 21,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "reqs",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 22,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "ismn",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 23,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "prep",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 24,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "tramit",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 25,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "contr",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 26,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "done",
+   "due_on": null,
+   "real_on": null
+  }
+ },
+ {
+  "model": "tenders.tenderphase",
+  "pk": 27,
+  "fields": {
+   "tenant": 1,
+   "tender": 3,
+   "phase": "handover",
+   "due_on": null,
+   "real_on": null
+  }
+ }
+]
