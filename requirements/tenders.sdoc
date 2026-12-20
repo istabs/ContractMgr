@@ -76,7 +76,8 @@ Administrators and editors shall be able to replan a tender: the due date of eac
 phase for which its procedure type gives an offset becomes the real date of its Go
 phase plus that offset in days, replacing the due dates there were, after
 confirmation. It shall be refused, changing nothing, when the tender has no
-procedure type, the type has no offsets, or the Go phase has no real date.
+procedure type, the type has no offsets, or the Go phase has no real date, and
+when a due date would fall after the year 9999 (where the original fails).
 <<<
 
 [REQUIREMENT]
@@ -103,7 +104,10 @@ see them. Only administrators shall be able to delete a
 tender, and not one that a contract refers to. The system shall refuse a base price
 that is negative or has more than two decimals, and a scope, type, focal point or
 lot of another tenant. The scope of a tender shall be a scope without sub-scopes.
-A scope that has tenders shall not be deleted.
+A scope that has tenders shall not be deleted. Deleting a tender removes it from
+its lots and from the journal entries it shares, which stay with the other
+tenders (TND-0013); in ContractMgr2 a shared entry stored in the deleted tender's
+file moves, before that file is removed, to the file of the first other tender.
 <<<
 
 [REQUIREMENT]
@@ -164,7 +168,8 @@ person whose reference is the user's name, else the user's name, optional; descr
 required; details, optional) and to change one. For a tender with lots, the new
 entry may be common to all the lots, which is the default until the contract
 phase. Only administrators shall delete an entry. An entry of another tenant, or
-of another tender, shall not be reachable.
+of another tender, shall not be reachable. (Restated in ContractMgr2: the user is
+the person chosen in "Who am I?", as in CTR-0018.)
 <<<
 
 [REQUIREMENT]

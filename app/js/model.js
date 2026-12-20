@@ -9,13 +9,13 @@
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('./util.js') : root.CM.util, node ? require('./toml-io.js') : root.CM.tomlIo,
-    node ? require('./domain/names.js') : root.CM.names);
+    node ? require('./domain/names.js') : root.CM.names, node ? require('./domain/days.js') : root.CM.days);
   if (node) module.exports = api;
   else (root.CM = root.CM || {}).model = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, N) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, N, D) {
   'use strict';
 
-  var GENERATED_NUMBER = /^ctr-(\d{4})-(\d+)$/i; // CTR-0010
+  var GENERATED_NUMBER = /^ctr-(\p{Nd}{4})-(\p{Nd}+)$/iu; // CTR-0010; Python's \d: the decimal digits of any script
   var PERIOD = /^(\d{4})(?:-(?:Q([1-4])|M(0?[1-9]|1[0-2])))?(-e)?$/i; // CTR-0012, as contracts/execution.py KEY
   var SCOPE_YEARS = [1990, 2100]; // SCP-0013
   var CONTRACT_STATES = ['active', 'planned', 'archived'];
@@ -218,7 +218,8 @@
         tenders.forEach(function (id) { r.journalOfTender.add(id, { tender: t.id, entry: e }); });
       });
     });
-    r.lots.forEach(function (list) { list.sort(U.compareIds); });
+    // a pair stored in both files counts once
+    r.lots.forEach(function (list, k) { r.lots.set(k, Array.from(new Set(list)).sort(U.compareIds)); });
   }
 
   /* --------------------------------- rules --------------------------------- */
@@ -262,6 +263,12 @@
   }
 
   function isGenerated(number) { return GENERATED_NUMBER.test(U.collapse(number)); }
+  // The year and the sequence of a generated number ({year, seq}, whole numbers), or null (CTR-0010).
+  function generated(number) {
+    var g = GENERATED_NUMBER.exec(U.collapse(number));
+    return g ? { year: D.digits(g[1]), seq: D.digits(g[2]) } : null;
+  }
+  var yearKey = function (year) { return String(year).padStart(4, '0'); }; // the key of [counters]
 
   // The state of a contract (CTR-0002): archived wins over planned; planned is a generated number or none.
   // @relation(CTR-0002, scope=function)
@@ -284,13 +291,13 @@
       });
       if (c.scope && m.tree.has(c.scope) && !m.tree.get(c.scope).isLeaf) warn(file, 'scope', 'is a scope with sub-scopes');
       // a generated number is used by one contract only, and the counter of its year is past it
-      var g = GENERATED_NUMBER.exec(U.collapse(c.number));
+      var g = generated(c.number);
       if (g) {
-        var k = U.collapse(c.number).toLowerCase();
+        var k = N.upper(U.collapse(c.number)); // iexact
         if (numbers.has(k)) warn(file, 'number', 'is also the number of contract ' + numbers.get(k));
         else numbers.set(k, c.id);
-        var last = m.settings.counters[g[1]];
-        if (!(last >= +g[2])) warn('settings.toml', 'counters.' + g[1], 'is ' + (last === undefined ? 'missing' : last) +
+        var last = m.settings.counters[yearKey(g.year)];
+        if (!(last >= g.seq)) warn('settings.toml', 'counters.' + yearKey(g.year), 'is ' + (last === undefined ? 'missing' : last) +
           ', but contract ' + c.id + ' has the number ' + U.collapse(c.number) + ', which could be given again');
       }
       var keys = new Map();
@@ -349,7 +356,7 @@
   }
 
   return {
-    build: build, contractState: contractState, isGenerated: isGenerated, emptySettings: emptySettings,
+    build: build, contractState: contractState, isGenerated: isGenerated, generated: generated, yearKey: yearKey, emptySettings: emptySettings,
     GENERATED_NUMBER: GENERATED_NUMBER, PERIOD: PERIOD, MAX_DEPTH: MAX_DEPTH
   };
 });

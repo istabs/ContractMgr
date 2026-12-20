@@ -252,9 +252,19 @@ Settings first, so that nobody loses access to "Who am I?" by a deletion.
 UID: STO-0022
 TITLE: Nothing is deleted while a file that may use it cannot be read
 STATEMENT: >>>
-The system shall refuse to delete a scope, a supplier, a key person or a procedure
-type while a file of contracts/ or tenders/ that could refer to it cannot be read
-at all (not valid TOML, a newer schema, a name that is not an id such as a
+The system shall refuse to delete a scope, a supplier, a key person, a procedure
+type, a contract or a tender while a file of contracts/ or tenders/ that could
+refer to it cannot be read at all (not valid TOML, a newer schema, a name that is not an id such as a
 synchronisation client's conflicted copy), and shall name those files, so that a
 record is never deleted while something may still use it.
+<<<
+
+[REQUIREMENT]
+UID: STO-0023
+TITLE: A link to a file that cannot be read is kept when saving
+STATEMENT: >>>
+The system shall keep, when a contract or a tender is saved, its links to
+inherited contracts or to lots whose file cannot be read for now, as the form
+cannot offer them, so that a broken file does not make another record lose its
+link.
 <<<

@@ -59,7 +59,8 @@ cleaned. In ContractMgr2 the pictures are files of the data folder, `images/<id>
 40 letters, digits and hyphens and the extension png, jpg, gif or webp, and that is the only address a cleaned note
 keeps (a migrated note's addresses are rewritten to it); any other picture, an external one or a `data:` address
 included, is dropped. An empty, too big or unrecognised file, or a request without a file, is refused with a message and keeps
-nothing; the upload answers POST only and the picture GET only.
+nothing; the upload answers POST only and the picture GET only. In ContractMgr2 there is no upload to a server: the
+picture is written to images/ of the data folder by an editor or administrator, before the entry whose notes show it.
 <<<
 
 [REQUIREMENT]

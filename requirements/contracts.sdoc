@@ -135,6 +135,11 @@ when the contract that had it has been renumbered or deleted, and concurrent
 creations shall get different ones. A person can change the number afterwards,
 like any other, to what the contract is really called; the number can then not be
 emptied. A generated number shall not be used by two contracts of a tenant.
+(Restated in ContractMgr2: the counters are [counters] of settings.toml, written
+before the contract, so that a contract that fails to save still uses its number
+up; the digits of the number may be those of any script, as the original's
+Python reads them; a number whose sequence passes 2147483647, the largest
+counter, is refused, where the original fails.)
 <<<
 
 [REQUIREMENT]
@@ -271,7 +276,10 @@ the key people, by default the key person whose reference is the user's name,
 else the user's name, optional; description, required, at most 300 characters;
 details, optional) and to change one. Only administrators shall delete an entry.
 The author's name is kept if the key person is deleted. An entry of another
-tenant, or of another contract, shall not be reachable.
+tenant, or of another contract, shall not be reachable. (Restated in
+ContractMgr2: the user is the person chosen in "Who am I?": by default the author,
+and with no author chosen, their reference signs the entry; with nobody chosen
+it is unsigned.)
 <<<
 
 [REQUIREMENT]

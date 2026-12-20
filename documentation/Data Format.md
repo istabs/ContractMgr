@@ -342,7 +342,7 @@ A picture of the notes of a journal entry (JRN-0005), with the extension of its 
 
 ## Actions that write two files
 
-They write in a fixed order that leaves a readable folder if the second write fails. Nothing is written when either file was changed outside or has an error; if the second write fails, the page says which file was saved and which was not (STO-0020). The actions of M4b are done in that milestone:
+They write in a fixed order that leaves a readable folder if the second write fails. Nothing is written when either file was changed outside or has an error; if the second write fails, the page says which file was saved and which was not (STO-0020):
 
 | Action | First | Then |
 |---|---|---|
@@ -351,8 +351,8 @@ They write in a fixed order that leaves a readable folder if the second write fa
 | create a contract with a generated number | `settings.toml` (counter) | the contract |
 | a journal note with a new picture | the picture | the contract or tender |
 | delete a contract that others inherit from | the contracts that inherit | delete the contract |
-| delete the first tender of a shared entry | the next tender, with the entry | delete the tender (meanwhile the entry is in two files: the reader uses the first and reports it) |
-| change the lots of a tender | the tender | the other tender, if the pair was stored there |
+| delete a tender | each other tender that receives one of its shared entries (the first of the entry's other tenders, by id) or loses a lot pair or an `also` naming it | delete the tender (if it fails, a moved entry is in two files: the reader uses the first and reports it) |
+| change the lots of a tender | the tender | each other tender that stored a pair now removed |
 
 ## Not carried over from the database
 

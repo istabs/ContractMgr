@@ -4,7 +4,8 @@
  *   list(dir)         -> [{name, kind: 'file'|'dir'}]  ([] when the folder does not exist)
  *   read(path, max)   -> {text, size, lastModified} | null  (null when it does not exist; text null when the file has
  *                        more than `max` bytes, so that a huge file is never loaded into memory)
- *   write(path, text) -> lastModified                  (creates the folders needed)
+ *   write(path, data) -> lastModified                  (text, or the bytes of a picture as a Uint8Array; creates the
+ *                                                       folders needed)
  *   remove(path)      -> removes one file (ignored when it does not exist)
  * Paths are relative to the data folder, with "/" (e.g. "contracts/ctr-12.toml"); "." and ".." are refused.
  * FileListStorage reads a folder chosen with <input type="file" webkitdirectory> in browsers that cannot write one
@@ -60,12 +61,12 @@
       return { text: await file.text(), size: file.size, lastModified: file.lastModified };
     } catch (e) { if (isNotFound(e)) return null; throw e; }
   };
-  FolderStorage.prototype.write = async function (path, text) {
+  FolderStorage.prototype.write = async function (path, data) {
     var parts = filePath(path), name = parts.pop();
     var d = await this._dir(parts, true);
     var handle = await d.getFileHandle(name, { create: true });
     var writable = await handle.createWritable();
-    await writable.write(text);
+    await writable.write(data);
     await writable.close();
     return (await handle.getFile()).lastModified;
   };
@@ -103,11 +104,14 @@
   MemoryStorage.prototype.read = async function (path, max) {
     var f = this.files[filePath(path).join('/')];
     if (!f) return null;
+    if (f.bytes) return { text: null, size: f.bytes.length, lastModified: f.lastModified }; // a picture: not text
     var size = new TextEncoder().encode(f.text).length;
     return { text: max !== undefined && size > max ? null : f.text, size: size, lastModified: f.lastModified };
   };
-  MemoryStorage.prototype.write = async function (path, text) {
-    var f = this.files[filePath(path).join('/')] = { text: String(text), lastModified: ++this.clock };
+  MemoryStorage.prototype.write = async function (path, data) {
+    var f = this.files[filePath(path).join('/')] = data instanceof Uint8Array
+      ? { text: null, bytes: data.slice(), lastModified: ++this.clock }
+      : { text: String(data), lastModified: ++this.clock };
     return f.lastModified;
   };
   MemoryStorage.prototype.remove = async function (path) { delete this.files[filePath(path).join('/')]; };

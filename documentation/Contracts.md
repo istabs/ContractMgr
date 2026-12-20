@@ -1,10 +1,55 @@
 # Contracts
 
-**Not written yet.** This document is written in milestone M4 of [PLAN.md](../PLAN.md). It will say:
+How a contract is kept and changed. Adapted from the original's `Contracts.md`; the rules and messages are the original's (`contracts/services.py`, `contracts/forms.py` and the parts of `contracts/views.py` that decide what is saved), the storage is one file per contract ([Data Format](Data%20Format.md#contractsidtoml)). The pages come with M6a and M6b and will be described here then.
 
-- the contract model in the data folder;
-- the generated numbers and their counters;
-- charges by period, budgeting and the forecast distribution;
-- archiving, deleting and the journal of a contract.
+## The record
 
-Until then the reference is the original project (`../ContractMgr`) and the requirements in `requirements/`.
+`contracts/<id>.toml` holds the contract with everything that belongs only to it: its charges by period, its journal and its changes of state. Scope, supplier, manager and tender are ids; the reverse relations (the contracts of a scope, a supplier, a person, a tender, and the contracts that inherit from one) are derived when the folder is read. Almost every change writes this one file.
+
+Everything is in `app/js/services/contracts.js`, with the original's function names; the journal parts shared with tenders are in `services/journal.js`. Each change checks the role of the person acting first (STO-0007): editors and administrators create, edit, archive, budget and write the journal; only administrators delete a contract or a journal entry and correct a change of state.
+
+## Create and edit (CTR-0004)
+
+`save_contract(repo, actor, id, fields)` takes the values as typed and cleans them as the original's form: text without blanks at the ends and within the lengths of the file, days `YYYY-MM-DD` (as Python's `strptime` reads them: `2026-1-5` too), the value as euros (`1.250,50 €`, not negative, at most two decimals and twelve digits), a scope without sub-scopes, a supplier, a manager, a tender and inherited contracts that exist (not itself), and each end not before its start. A refusal is a `FormError` with Django's message for each field. An edit keeps what the form does not hold: charges, journal, changes of state, the forecast distribution and the moment of creation. The Archived box of the form changes the flag without a line in the journal, as in the original.
+
+## The number (CTR-0001, CTR-0002, CTR-0010)
+
+A contract starts with a fictitious number `ctr-YYYY-xxx`: YYYY is the year of its contract date, else today's; xxx its sequence in that year, at least three digits. A contract is *planned* while its number is generated (or empty), *active* once it has its real one, *archived* when archived; the state is derived, never stored.
+
+- The counters are `[counters]` of `settings.toml`, the last sequence given in each year. They only grow, so a number is never given twice, even after the contract was renumbered or deleted.
+- `suggest_number(model, year)` gives the next number without using it up.
+- When a contract is created, `settle_number` decides its number: none (or blanks) gets the next of its year; a generated number another contract already has, in any case, gets the next free one of *its* year; a free generated number is kept and moves the counter past it, never back; a real number is kept and uses nothing up.
+- Creating a contract with a generated number writes `settings.toml` first and the contract second. If the second write fails, the number stays used up and the error says which file was saved.
+- On edit the number is required, and a generated number of another contract is refused. Real numbers may repeat.
+- Digits of any script count, as Python's `\d` reads them (`ctr-٢٠٢٦-٠٠٧` is the seventh of 2026). A sequence past 2147483647, the largest counter, is refused, where the original fails.
+
+## Archive and the changes of state (CTR-0005, CTR-0028)
+
+`set_archived` writes a line in the journal (`[[events]]`) with the moment, the person of "Who am I?" (their reference, empty with nobody chosen), the state before and after (`active`, `planned` or `archived`) and the text `Archived` or `Restored`. Archiving twice writes nothing. An administrator corrects such a line with `update_event`: day, time (empty keeps the time it had), author and text; the states never change. Moments are kept in UTC and shown in the organisation's time zone (STO-0016).
+
+## Delete (CTR-0006)
+
+Only an administrator deletes a contract, and not while a contract file can't be read, as it may inherit from it (STO-0022). The contracts that inherit from it lose that link: they are written first, then the contract's file is removed, so a failure leaves the contract in place.
+
+Saving a contract keeps its links to inherited contracts whose file can't be read for now: the form can't offer them, and they come back when the file is fixed (STO-0023).
+
+## Budgeting (CTR-0014 to CTR-0016)
+
+The arithmetic is the port of the original's (`domain/budgeting.js`, M3b); the services apply it and save the contract.
+
+- `set_budget(repo, actor, id, values)`: the table of the years. `values` holds `forecast-2026`, `plan-2026`, `real-2026` as typed. Only amounts that differ from the stored ones change, in order of year and then field, and all of them or none. For the forecast and the plan, what is missing to reach the value goes to the next year of the term; if the other years already pass the value, nothing changes.
+- `set_periods(repo, actor, id, values)`: quarters, months and effort periods (`2026-Q2`, `2026-M04`, `-e`). Deletions, changes (`p:<key>:<field>`) and one new period (`new_key`, `new_forecast`...) are applied together or not at all. A key written another way (`2026-m4-E`) is the same period and is stored in its canonical form.
+- `distribute_forecast(repo, actor, id, mode)`: spreads the value over the years of the term (`9x5`, `24x7`, `monthly`, `annual`) and keeps the mode; `manual` only records it.
+
+Each returns the original's notice ("Saved the budget.", "Nothing changed.", "Spread the value over 2 years as forecast."); a refusal is a `BudgetError` with the original's message, prefixed by the year and field (`2027 real: Write the value like 1.250,50.`).
+
+## Journal (CTR-0017, CTR-0018, CTR-0021, JTD-0001 to JTD-0004)
+
+An entry is `[[journal]]` of the contract: day, author, description (required, at most 300 characters, blanks collapsed), optional notes, and, for a todo, owner, due day and when it was done ([Todos](Todos.md)).
+
+- `add_journal_entry(repo, actor, id, fields, {modal})`: the author is one of the people, or none; with none, the reference of the person of "Who am I?" signs it, as the original's user name. `modal` is the Log button: the entry is dated today whatever was sent.
+- `update_journal_entry`: the notes stay unless new ones are given; a new author signs it, and choosing none keeps the name already there. Without `todo` the entry keeps its kind.
+- `update_journal_notes`, `complete_journal_todo`, `delete_journal_entry` (administrators).
+- `journal_rows(model, id, today)`: entries and changes of state together, newest first, each change with its time in the organisation's zone.
+
+Notes are cleaned by the sanitiser every time they are saved (JRN-0002, JRN-0006): at most 100 000 characters of HTML. A picture for the notes (`add_journal_image`) is checked by its first bytes (PNG, JPEG, GIF or WebP, never SVG; at most 2 MB, inclusive) and written as `images/<id>.<ext>` before the entry that shows it.
