@@ -85,3 +85,12 @@ test('a half of a character in the query is written as the replacement character
   assert.equal(workflow.label('constructor'), '');
   assert.equal(workflow.label('nope'), '');
 });
+
+test('a supplier\'s list leaves out the planned contracts: no number, blank, or a generated one (CTR-0029, CTR-0002)', () => {
+  const c = (number, value) => ({ number, value, starts_on: '2026-01-01' });
+  const all = [c('12/2026', 100), c('', 1), c('  ', 2), c(undefined, 3), c('ctr-2026-001', 4), c('CTR-2026-002', 5)];
+  const won = byYear.by_year(all, false);
+  assert.deepEqual([won.count, won.total], [1, 100]);
+  assert.equal(byYear.by_year(all).count, 6);
+  assert.equal(byYear.by_year([{ number: 'x', value: null, contract_date: null }]).groups[0].year, null);
+});
