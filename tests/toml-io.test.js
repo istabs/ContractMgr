@@ -254,7 +254,8 @@ test('paths, what each file of the folder is, and the pictures', () => {
   assert.throws(() => io.pathOf('tender', '../x'), /Not an id/);
   assert.throws(() => io.pathOf('nothing'), /Unknown kind/);
   assert.throws(() => io.serialize('nothing', {}), /Unknown kind/);
-  const roles = { 'settings.toml': 'toml', 'contracts/1.toml': 'toml', 'tenders/a-1.toml': 'toml', 'contracts/1 (copy).toml': 'toml',
+  // a name that is not an id is reported from its path, without reading the file (Gate B E, STO-0028)
+  const roles = { 'settings.toml': 'toml', 'contracts/1.toml': 'toml', 'tenders/a-1.toml': 'toml', 'contracts/1 (copy).toml': 'report',
     'images/1.png': 'image', 'images/1.svg': 'report', 'images/1.PNG': 'report', 'contracts/notes.txt': 'report', 'contracts/sub/1.toml': 'report',
     'contracts/.DS_Store': 'ignore', '.git/config': 'ignore', 'README.md': 'ignore', 'backup/settings.toml': 'ignore' };
   for (const [path, role] of Object.entries(roles)) assert.equal(io.roleOf(path), role, path);
@@ -262,6 +263,83 @@ test('paths, what each file of the folder is, and the pictures', () => {
   const bad = io.imageFile('images/Photo 1.png');
   assert.equal(bad.blocked, true);
   assert.equal(bad.problems.length, 1);
+});
+
+/* ---------- Gate B: files reported from their path alone, files that can't be read ---------- */
+
+// @relation(STO-0028, scope=function)
+test('a file the application does not use is reported from its path, with the messages parseFile gives (Gate B E)', () => {
+  for (const path of ['contracts/signed.pdf', 'tenders/notes.txt', 'images/1.svg', 'contracts/12 (conflicted copy).toml', 'tenders/A1.toml', 'contracts/sub/1.toml']) {
+    assert.equal(io.roleOf(path), 'report', path);
+    const r = io.pathFile(path);
+    assert.deepEqual(r, io.parseFile(path, 'schema = 1\n'), path);
+    assert.equal(r.data, null);
+    assert.equal(r.blocked, true);
+    assert.equal(r.problems.length, 1);
+    assert.equal(r.problems[0].level, 'error');
+  }
+  assert.match(io.pathFile('contracts/signed.pdf').problems[0].message, /^is not a file of the data folder$/);
+  assert.match(io.pathFile('contracts/12 (conflicted copy).toml').problems[0].message, /^has a name that is not an id: compare it with the record it copies, then remove or rename it$/);
+  assert.equal(io.pathFile('contracts/12 (conflicted copy).toml').kind, 'contract');
+});
+
+// @relation(STO-0029, scope=function)
+test('a TOML file at the top of the folder that is not one of the application is reported; a copy names the file it copies (Gate B F)', () => {
+  const copies = {
+    "suppliers (Ana's conflicted copy 2026-12-20).toml": 'suppliers.toml', // Dropbox
+    'suppliers (conflicted copy).toml': 'suppliers.toml',
+    'people-DESKTOP-7QK.toml': 'people.toml', // OneDrive
+    'settings (1).toml': 'settings.toml', // Google Drive, a browser download
+    'scopes.sync-conflict-20261220-101500-ABCDEFG.toml': 'scopes.toml', // Syncthing
+    'tender-types 2.toml': 'tender-types.toml', // iCloud
+    'scopes-history (1).toml': 'scopes-history.toml', // the longest name that fits, not scopes.toml
+    'scopes-PC.toml': 'scopes.toml',
+    'highlights.TOML': 'highlights.toml',
+    'Suppliers.toml': 'suppliers.toml', // differs only by case
+    'SETTINGS.Toml': 'settings.toml',
+  };
+  for (const [name, original] of Object.entries(copies)) {
+    assert.equal(io.roleOf(name), 'report', name);
+    const r = io.pathFile(name);
+    assert.equal(r.blocked, true, name);
+    assert.equal(r.data, null, name);
+    assert.deepEqual(r.problems.map((p) => [p.level, p.file, p.where]), [['error', name, '']], name);
+    assert.equal(r.problems[0].message, 'looks like a copy of ' + original + ', such as a synchronisation client leaves when two people change it at once, and is not read: compare it with ' + original + ', copy into that file what is missing, then remove the copy', name);
+  }
+  for (const name of ['random.toml', 'backup.toml', '__proto__.toml', 'constructor (1).toml', '<img src=x onerror=alert(1)>.toml', ' suppliers.toml']) {
+    assert.equal(io.roleOf(name), 'report', name);
+    assert.equal(io.pathFile(name).problems[0].message, 'is not a file of the application and is not read: move it out of the data folder', name);
+  }
+  // not TOML, hidden, or not at the top: ignored as before; the application's own files are read
+  for (const name of ['notes.txt', 'README.md', 'suppliers.toml.bak', 'suppliers.tml', '.suppliers.toml', '.toml', 'backup/suppliers (1).toml']) assert.equal(io.roleOf(name), 'ignore', name);
+  for (const name of ['settings.toml', 'scopes.toml', 'scopes-history.toml', 'suppliers.toml', 'people.toml', 'tender-types.toml', 'highlights.toml']) assert.equal(io.roleOf(name), 'toml', name);
+  // parseFile, given such a path, gives the same report
+  assert.deepEqual(io.parseFile('settings (1).toml', 'schema = 1\n'), io.pathFile('settings (1).toml'));
+});
+
+// @relation(STO-0025, scope=function)
+test('a file the storage could not read is an error that names it and gives the reason; nothing of it is taken (Gate B B)', () => {
+  for (const path of ['suppliers.toml', 'contracts/1.toml', 'tenders/a-1.toml']) {
+    const r = io.unreadableFile(path, 'The requested file could not be read');
+    assert.equal(r.path, path);
+    assert.equal(r.kind, io.kindOf(path).kind);
+    assert.equal(r.data, null);
+    assert.equal(r.blocked, true);
+    assert.deepEqual(r.problems, [{ level: 'error', file: path, where: '',
+      message: 'could not be read (The requested file could not be read): another program, such as a synchronisation client, may be using it. It is read again when the window gets the focus' }]);
+  }
+  assert.match(io.unreadableFile('suppliers.toml', '').problems[0].message, /^could not be read: another program/);
+});
+
+// @relation(STO-0026, scope=function)
+test('the size of a text is counted in UTF-8 bytes: at the limit it fits, one byte over it does not (Gate B C)', () => {
+  assert.equal(io.overLimit(''), false);
+  assert.equal(io.overLimit('a'.repeat(io.MAX_FILE)), false);
+  assert.equal(io.overLimit('a'.repeat(io.MAX_FILE + 1)), true);
+  assert.equal(io.overLimit('é'.repeat(io.MAX_FILE / 2)), false);
+  assert.equal(io.overLimit('é'.repeat(io.MAX_FILE / 2) + 'a'), true);
+  assert.equal(io.overLimit('😀'.repeat(io.MAX_FILE / 4)), false);
+  assert.equal(io.overLimit('😀'.repeat(io.MAX_FILE / 4) + 'a'), true);
 });
 
 /* ---------- Gate A and security review of M1 ---------- */

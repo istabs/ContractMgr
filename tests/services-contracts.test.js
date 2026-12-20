@@ -529,3 +529,48 @@ test('update_event: a day and time outside the years 1 to 9999 in UTC is refused
     assert.equal(snapshot(repo), before);
   }
 });
+
+// ---- Gate B: a generated number is never one a contract already has (the original's uniq_generated_number)
+
+test('numbers: a contract renumbered to the next generated number does not make it given twice', async () => {
+  const repo = await world();
+  const a = await create(repo, { contract_date: '2026-01-10' });
+  assert.equal(a.number, 'ctr-2026-001');
+  await S.save_contract(repo, EDITOR, a.id, { number: 'ctr-2026-002', contract_date: '2026-01-10' });
+  assert.equal(counter(repo, '2026'), 1); // edits move no counter
+  assert.equal(S.suggest_number(repo.model, 2026), 'ctr-2026-003'); // the suggestion skips it too
+  const b = await create(repo, { contract_date: '2026-02-01' });
+  assert.equal(b.number, 'ctr-2026-003');
+  assert.equal(counter(repo, '2026'), 3); // the counter ends at the number given
+  // typed while taken: replaced by the next free one, not by the taken one
+  assert.equal((await create(repo, { number: 'ctr-2026-002' })).number, 'ctr-2026-004');
+  assert.equal(counter(repo, '2026'), 4);
+  assert.ok(!repo.model.problems.some((p) => /is also the number of contract/.test(p.message)));
+});
+
+test('numbers: a counter behind the contracts (settings.toml missing or older) skips every number in use', async () => {
+  // the same number in another case, with blanks, with leading zeros or with the digits of another script counts as taken
+  const contracts = { 'contracts/a.toml': 'schema = 1\nnumber = "ctr-2026-001"\n', 'contracts/b.toml': 'schema = 1\nnumber = " CTR-2026-002 "\n',
+    'contracts/c.toml': 'schema = 1\nnumber = "ctr-2026-٠٠٣"\n', 'contracts/d.toml': 'schema = 1\nnumber = "ctr-2026-0004"\n',
+    'contracts/e.toml': 'schema = 1\nnumber = "ctr-2026-007"\n', 'contracts/f.toml': 'schema = 1\nnumber = "ctr-2025-005"\n' };
+  for (const settings of [undefined, 'schema = 1\n[counters]\n2026 = 1\n']) {
+    const repo = await world(Object.assign({}, contracts, settings ? { 'settings.toml': settings } : {}));
+    assert.equal(S.suggest_number(repo.model, 2026), 'ctr-2026-005');
+    assert.equal((await create(repo, { contract_date: '2026-03-01' })).number, 'ctr-2026-005'); // another year's 005 does not count
+    assert.equal(counter(repo, '2026'), 5);
+    assert.equal((await create(repo, { contract_date: '2026-03-01' })).number, 'ctr-2026-006');
+    assert.equal((await create(repo, { contract_date: '2026-03-01' })).number, 'ctr-2026-008');
+    assert.equal(counter(repo, '2026'), 8);
+  }
+});
+
+test('numbers: skipping taken numbers still stops at the largest counter', async () => {
+  const repo = await world({ 'settings.toml': 'schema = 1\n[counters]\n2026 = 2147483646\n',
+    'contracts/a.toml': 'schema = 1\nnumber = "ctr-2026-2147483647"\n' });
+  const before = snapshot(repo);
+  await assert.rejects(create(repo, { contract_date: '2026-03-01' }), formError('number', /^That number is too large\.$/));
+  assert.equal(snapshot(repo), before);
+  // exactly the largest is given when it is free
+  const free = await world({ 'settings.toml': 'schema = 1\n[counters]\n2026 = 2147483646\n' });
+  assert.equal((await create(free, { contract_date: '2026-03-01' })).number, 'ctr-2026-2147483647');
+});

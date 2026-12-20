@@ -52,6 +52,7 @@
   // notes, archived, and due_<phase> and real_<phase> for the nine phases. id null creates. Returns the tender.
   // @relation(TND-0004, scope=function)
   // @relation(TND-0009, scope=function)
+  // @relation(STO-0023, scope=function)
   async function save_tender(repo, actor, id, fields) {
     C.need(actor, 'editor');
     var m = repo.model, self = C.existing(m.tender, id, 'tender');
@@ -61,8 +62,9 @@
       o.reference = C.text(add, 'reference', field(fields, 'reference'), { max: 80 });
       o.aka = C.text(add, 'aka', field(fields, 'aka'), { max: 300 });
       o.description = C.text(add, 'description', field(fields, 'description'));
-      o.scope = C.choice(add, 'scope', field(fields, 'scope'), function (x) { return m.tree.has(x) && m.tree.get(x).isLeaf; });
-      o.tender_type = C.choice(add, 'tender_type', field(fields, 'tender_type'), function (x) { return m.type.has(x); });
+      // a link to a record whose file can't be read for now is kept (STO-0023)
+      o.scope = C.link(add, 'scope', field(fields, 'scope'), function (x) { return m.tree.has(x) && m.tree.get(x).isLeaf; }, m, 'scope', self && self.scope);
+      o.tender_type = C.link(add, 'tender_type', field(fields, 'tender_type'), function (x) { return m.type.has(x); }, m, 'type', self && self.tender_type);
       o.price_base = C.euro(add, 'price_base', field(fields, 'price_base'));
       if (!self) {
         var s = field(fields, 'state');
@@ -73,9 +75,10 @@
       }
       o.state_due = C.date(add, 'state_due', field(fields, 'state_due'));
       ['focal_np', 'focal_nac', 'focal_umc'].forEach(function (k) {
-        o[k] = C.choice(add, k, field(fields, k), function (x) { return m.person.has(x); });
+        o[k] = C.link(add, k, field(fields, k), function (x) { return m.person.has(x); }, m, 'person', self && self[k]);
       });
-      o.lots = C.choices(add, 'lots', field(fields, 'lots'), function (x) { return m.tender.has(x) && (!self || x !== self.id); });
+      o.lots = C.links(add, 'lots', field(fields, 'lots'), function (x) { return m.tender.has(x) && (!self || x !== self.id); },
+        m, 'tender', self && self.lots);
       o.notes = C.text(add, 'notes', field(fields, 'notes'));
       o.archived = C.bool(field(fields, 'archived'));
       o.phases = {};
@@ -85,11 +88,10 @@
       return o;
     });
     var rec = Object.assign({}, self || { id: repo.newId(), created_at: repo.instant(), journal: [], events: [] }, v);
-    // a pair already stored by the other tender stays there; a pair removed is taken out of the file that holds it
+    // a pair already stored by the other tender stays there; a pair removed is taken out of the file that holds it; a
+    // pair with a tender whose file can't be read for now stays as it was (STO-0023)
     var lots = v.lots;
-    rec.lots = lots.filter(function (x) { return m.tender.get(x).lots.indexOf(rec.id) < 0; });
-    // a tender whose file can't be read for now is not in the form, so its pair is kept as it was
-    if (self) rec.lots = C.keepUnread(m, 'tenders', self.lots, rec.lots);
+    rec.lots = lots.filter(function (x) { var o = m.tender.get(x); return !o || o.lots.indexOf(rec.id) < 0; });
     var changes = [tenderFile(rec)];
     if (self) {
       m.tenders.forEach(function (o) {
@@ -217,14 +219,25 @@
   }
 
   // Delete a tender no contract comes from (TND-0009). Its lots and the entries it shared lose it: an entry stored in
-  // its file moves, with the other tenders, to the first of them; the files that change are written before the
-  // tender's is removed.
+  // its file moves, with the other tenders, to the first of them whose file is there; the files that change are
+  // written before the tender's is removed. Decided on the folder as it is now (STO-0030); not while a contract or
+  // another tender file is not fully known, as it may come from it, hold it as a lot or share an entry with it
+  // (STO-0022), nor while its own file has a problem, as an entry it shares may be what was left out (TND-0024).
   // @relation(TND-0009, scope=function)
   // @relation(TND-0013, scope=function)
+  // @relation(TND-0023, scope=function)
+  // @relation(TND-0024, scope=function)
+  // @relation(STO-0022, scope=function)
+  // @relation(STO-0030, scope=function)
   async function delete_tender(repo, actor, id) {
     C.need(actor, 'admin');
-    var m = repo.model, t = fresh(m, id);
-    C.needReadable(m, ['contracts', 'tenders'], "'" + title(t) + "'");
+    await repo.refresh();
+    var m = repo.model, t = fresh(m, id), own = 'tenders/' + t.id + '.toml'; // no wait from here to the save (repo.js, 'stale')
+    if (m.blocked.has(own)) { // read, since the tender is in the model: only a part of it was left out
+      throw C.ServiceError("'" + title(t) + "' can't be deleted while its own file, " + own + ', is only partly understood: what was left ' +
+        'out of it may be shared with other tenders. Fix that file first: its problems say what is wrong.', { name: 'Unreadable', paths: [own] });
+    }
+    C.needReadable(repo, m, ['contract', 'tender'], "'" + title(t) + "'", own);
     var contracts = m.refs.contractsOfTender.list(t.id).map(function (x) { return m.contract.get(x); });
     if (contracts.length) throw tendersError("'" + title(t) + "' is used by " + plural(contracts.length, 'contract') + ", so it can't be deleted.", contracts);
     var changed = new Map();
@@ -241,12 +254,16 @@
     t.journal.forEach(function (e) {
       // a second copy of an entry stored elsewhere is ignored by the model, so it does not move either
       if ((m.refs.tendersOfEntry.get(e.id) || [])[0] !== t.id) return;
-      var others = e.also.filter(function (x) { return x !== t.id && m.tender.has(x); }).sort(U.compareIds);
-      if (!others.length) return;
-      var next = current(others[0]);
-      // already there: a retry after the removal failed, or a copy a synchronisation client left
-      if (next.journal.some(function (x) { return x.id === e.id; })) return;
-      changed.set(next.id, Object.assign({}, next, { journal: next.journal.concat([Object.assign({}, e, { also: others.slice(1) })]) }));
+      // a tender whose file is not there (it may not have arrived yet) stays in `also`, as the reader keeps it (TND-0023)
+      var others = Array.from(new Set(without(e.also))).sort(U.compareIds);
+      var to = others.filter(function (x) { return m.tender.has(x); })[0];
+      if (!to) return; // no other tender is there to hold it: it goes with this one
+      var next = current(to), moved = Object.assign({}, e, { also: others.filter(function (x) { return x !== to; }) });
+      // already there (a retry after the removal failed, or a copy a synchronisation client left): the copy the model
+      // used is the one in this file, which may have changed since, so it replaces the other (TND-0023)
+      var there = next.journal.some(function (x) { return x.id === e.id; });
+      changed.set(next.id, Object.assign({}, next, { journal: there ? next.journal.map(function (x) { return x.id === e.id ? moved : x; })
+        : next.journal.concat([moved]) }));
     });
     var changes = Array.from(changed.values()).sort(function (a, b) { return U.compareIds(a.id, b.id); }).map(tenderFile);
     changes.push({ kind: 'tender', id: t.id, remove: true });
@@ -268,17 +285,31 @@
   // Whether "Common to all the lots" starts ticked: until the contract phase (the vault's default).
   function common_default(t) { return ['contrato', 'tdc', 'base'].indexOf(t.state) < 0; }
 
+  // The tender files that may hide a lot pair: those left out whole, and those whose `lots` was not understood.
+  function hidingLots(m) {
+    var lotsLost = new Set(m.problems.filter(function (p) { return p.level === 'error' && p.where === 'lots'; }).map(function (p) { return p.file; }));
+    return C.blockedFiles(m, ['tender']).filter(function (p) { return m.unread.has(p) || lotsLost.has(p); });
+  }
+
   // A new entry of the tender's journal, and of its lots when `fields.common` (TND-0014); `opts.modal`: the "Log"
-  // modal, dated today (CTR-0021). Returns the entry.
+  // modal, dated today (CTR-0021). An entry common to all the lots waits while a tender file that may hide one is not
+  // fully known (TND-0025). Returns the entry.
   // @relation(TND-0014, scope=function)
+  // @relation(TND-0025, scope=function)
   // @relation(JTD-0002, scope=function)
   async function add_journal_entry(repo, actor, id, fields, opts) {
     C.need(actor, 'editor');
     var m = repo.model, t = fresh(m, id);
     var v = JR.entryForm(m, fields, opts && opts.modal ? C.today(repo) : undefined);
+    var common = C.bool(field(fields, 'common'));
+    if (common) {
+      C.waitFor(repo, m, hidingLots(m), "An entry common to all the lots can't be written", function (n) {
+        return n === 1 ? 'it may hold a lot of this tender' : 'they may hold lots of this tender';
+      });
+    }
     var lots = m.refs.lots.list(t.id);
     var entry = JR.newEntry(repo, actor, v, field(fields, 'body'), tendersError,
-      { also: lots.length && C.bool(field(fields, 'common')) ? lots.slice() : [] });
+      { also: lots.length && common ? lots.slice() : [] });
     await repo.save([tenderFile(Object.assign({}, t, { journal: t.journal.concat([entry]) }))]);
     return located(repo.model, id, entry.id).entry;
   }

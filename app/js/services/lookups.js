@@ -96,13 +96,19 @@
     return repo.model.supplier.get(rec.id);
   }
 
-  // A supplier, a person or a title is deleted only when nothing uses it; the error names what does (CTR-0023).
+  // A supplier, a person or a title is deleted only when nothing uses it; the error names what does (CTR-0023). Every
+  // delete reads the folder again first and decides on what it finds (STO-0030): the model is as old as the last
+  // refresh, and a file that names the record may have arrived since. From the refresh to the save nothing waits, so
+  // a change saved meanwhile makes the save 'stale' (repo.js) instead of being missed. A supplier is named by contracts.
   // @relation(CTR-0008, scope=function)
   // @relation(CTR-0023, scope=function)
+  // @relation(STO-0022, scope=function)
+  // @relation(STO-0030, scope=function)
   async function delete_supplier(repo, actor, id) {
     C.need(actor, 'admin');
+    await repo.refresh();
     var m = repo.model, s = existing(m.supplier, id, 'supplier');
-    C.needReadable(m, ['contracts'], "'" + s.name + "'");
+    C.needReadable(repo, m, ['contract'], "'" + s.name + "'");
     var contracts = m.refs.contractsOfSupplier.list(s.id).map(function (c) { return m.contract.get(c); });
     if (contracts.length) throw contractsError("'" + s.name + "' is used by " + plural(contracts.length, 'contract') + ", so it can't be deleted.", contracts);
     await repo.save([{ kind: 'suppliers', data: { suppliers: without(m.suppliers, s.id) } }]);
@@ -123,10 +129,14 @@
     return repo.model.title.get(rec.id);
   }
 
+  // A title is named by the people of people.toml, the file the delete writes: a problem in it refuses the save
+  // ('blocked'), so no other file needs waiting for.
   // @relation(CTR-0027, scope=function)
   // @relation(CTR-0023, scope=function)
+  // @relation(STO-0030, scope=function)
   async function delete_title(repo, actor, id) {
     C.need(actor, 'admin');
+    await repo.refresh();
     var m = repo.model, t = existing(m.title, id, 'title');
     var holders = m.refs.peopleOfTitle.list(t.id).map(function (p) { return m.person.get(p); });
     if (holders.length) {
@@ -181,14 +191,19 @@
   }
 
   // A person who manages contracts, is a focal point of a tender or has a role in the folder (STO-0007) is not
-  // deleted. Journal entries keep naming a deleted person, who reads as nobody (the original's SET NULL).
+  // deleted, nor while a contract, a tender or settings.toml (the roles) is not fully known (STO-0021, STO-0022).
+  // Journal entries keep naming a deleted person, who reads as nobody (the original's SET NULL), so they hold nothing
+  // back; nor does the history of moves of scopes.
   // @relation(CTR-0008, scope=function)
   // @relation(CTR-0023, scope=function)
   // @relation(STO-0021, scope=function)
+  // @relation(STO-0022, scope=function)
+  // @relation(STO-0030, scope=function)
   async function delete_person(repo, actor, id) {
     C.need(actor, 'admin');
+    await repo.refresh();
     var m = repo.model, p = existing(m.person, id, 'person'), label = personLabel(p);
-    C.needReadable(m, ['contracts', 'tenders'], "'" + label + "'");
+    C.needReadable(repo, m, ['contract', 'tender', 'settings'], "'" + label + "'");
     var contracts = m.refs.contractsOfManager.list(p.id).map(function (c) { return m.contract.get(c); });
     if (contracts.length) throw contractsError("'" + label + "' is used by " + plural(contracts.length, 'contract') + ", so it can't be deleted.", contracts);
     var tenders = m.refs.tendersOfPerson.list(p.id).map(function (t) { return m.tender.get(t); })
@@ -289,11 +304,15 @@
     return repo.model.type.get(rec.id);
   }
 
+  // A procedure type is named by tenders.
   // @relation(TND-0002, scope=function)
+  // @relation(STO-0022, scope=function)
+  // @relation(STO-0030, scope=function)
   async function delete_type(repo, actor, id) {
     C.need(actor, 'admin');
+    await repo.refresh();
     var m = repo.model, t = existing(m.type, id, 'procedure type');
-    C.needReadable(m, ['tenders'], "'" + typeLabel(t) + "'");
+    C.needReadable(repo, m, ['tender'], "'" + typeLabel(t) + "'");
     var tenders = m.refs.tendersOfType.list(t.id).map(function (x) { return m.tender.get(x); });
     if (tenders.length) throw tendersError("'" + typeLabel(t) + "' is used by " + plural(tenders.length, 'tender') + ", so it can't be deleted.", tenders);
     await repo.save([{ kind: 'types', data: { types: without(m.types, t.id) } }]);

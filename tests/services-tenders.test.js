@@ -397,3 +397,109 @@ test('save: a lot whose file can\'t be read for now is kept, not dropped', async
   const after = await S.save_tender(repo, EDITOR, a.id, { aka: 'A2' });
   assert.deepEqual(after.lots, [u.id]);
 });
+
+// ---- Gate B: deleting a tender and the entries common to the lots, while files can't be read
+
+// @relation(TND-0023, scope=function)
+test('delete: retried after its removal failed, the receiving tender gets the entry as it is now, not the older copy', async () => {
+  const repo = await world({
+    'tenders/a1.toml': 'schema = 1\nstate = "lead"\naka = "A"\n[[journal]]\nid = "e1"\ndate = 2026-01-01\ndescription = "shared"\nkind = "todo"\nalso = ["b1", "c1"]\n',
+    'tenders/b1.toml': 'schema = 1\nstate = "lead"\naka = "B"\n', 'tenders/c1.toml': 'schema = 1\nstate = "lead"\naka = "C"\n',
+  });
+  const remove = repo.storage.remove.bind(repo.storage);
+  repo.storage.remove = async () => { throw new Error('file in use'); };
+  await assert.rejects(S.delete_tender(repo, ADMIN, 'a1'), (x) => x.code === 'partial');
+  repo.storage.remove = remove;
+  // the model reads a1's copy (its file sorts first); the change and the completion are written there
+  await S.update_journal_entry(repo, EDITOR, 'b1', 'e1', { date: '2026-01-02', description: 'shared, corrected' });
+  await S.complete_journal_todo(repo, EDITOR, 'c1', 'e1', true);
+  assert.equal(get(repo, 'a1').journal[0].description, 'shared, corrected');
+  await S.delete_tender(repo, ADMIN, 'a1');
+  const entry = get(repo, 'b1').journal;
+  assert.equal(entry.length, 1);
+  assert.deepEqual([entry[0].description, entry[0].date, !!entry[0].done_at, entry[0].also], ['shared, corrected', '2026-01-02', true, ['c1']]);
+  assert.deepEqual(S.journal_rows(repo.model, 'c1', TODAY).map((r) => r.text), ['shared, corrected']);
+  assert.deepEqual(repo.model.problems, []);
+});
+
+// @relation(TND-0023, scope=function)
+test('delete: a copy the model ignores in the tender deleted still does not move over the one it uses', async () => {
+  // b1 holds the entry the model uses (its file sorts first); a1... is z1 here, with an older copy of it
+  const repo = await world({
+    'tenders/b1.toml': 'schema = 1\nstate = "lead"\naka = "B"\n[[journal]]\nid = "e1"\ndate = 2026-01-01\ndescription = "current"\nalso = ["z1"]\n',
+    'tenders/z1.toml': 'schema = 1\nstate = "lead"\naka = "Z"\n[[journal]]\nid = "e1"\ndate = 2026-01-01\ndescription = "older"\nalso = ["b1"]\n',
+  });
+  await S.delete_tender(repo, ADMIN, 'z1');
+  assert.deepEqual(get(repo, 'b1').journal.map((e) => [e.description, e.also]), [['current', []]]);
+});
+
+// @relation(TND-0024, scope=function)
+test('delete: refused while the tender\'s own file has a problem, as an entry it shares may have been left out', async () => {
+  for (const entry of ['date = "soon"', 'date = 2026-01-01\nnote = "x"']) {
+    const repo = await world({
+      'tenders/a1.toml': 'schema = 1\nstate = "lead"\naka = "A"\n[[journal]]\nid = "e1"\n' + entry + '\ndescription = "shared"\nalso = ["b1"]\n',
+      'tenders/b1.toml': 'schema = 1\nstate = "lead"\naka = "B"\n',
+    });
+    assert.ok(repo.model.blocked.has('tenders/a1.toml') && repo.model.tender.has('a1'));
+    const before = snapshot(repo);
+    await assert.rejects(S.delete_tender(repo, ADMIN, 'a1'), (e) => e.name === 'Unreadable' && e.paths[0] === 'tenders/a1.toml' &&
+      /^'A' can't be deleted while its own file, tenders\/a1\.toml, is only partly understood: what was left out of it may be shared with other tenders\. Fix that file first/.test(e.message));
+    assert.equal(snapshot(repo), before);
+  }
+});
+
+// @relation(TND-0013, scope=function)
+// @relation(TND-0023, scope=function)
+test('delete: a moved entry keeps the tenders whose file is not there yet, which the reader shows it on when it arrives', async () => {
+  const repo = await world({
+    'tenders/a1.toml': 'schema = 1\nstate = "lead"\naka = "A"\n[[journal]]\nid = "e1"\ndate = 2026-01-01\ndescription = "shared"\nalso = ["b1", "c1", "zz"]\n',
+    'tenders/c1.toml': 'schema = 1\nstate = "lead"\naka = "C"\n',
+  });
+  // b1's and zz's files have not arrived: the first tender that is there receives the entry, the others stay in `also`
+  await S.delete_tender(repo, ADMIN, 'a1');
+  assert.deepEqual(get(repo, 'c1').journal.map((e) => e.also), [['b1', 'zz']]);
+  assert.ok(repo.model.problems.some((p) => p.level === 'warning' && /names tender zz, which does not exist/.test(p.message)));
+  await repo.storage.write('tenders/zz.toml', 'schema = 1\nstate = "lead"\naka = "Z"\n');
+  await repo.refresh();
+  assert.deepEqual(S.journal_rows(repo.model, 'zz', TODAY).map((r) => [r.text, r.shared.map((t) => t.id)]), [['shared', ['c1']]]);
+  // none of the others is there: nothing can receive it, and it goes with the tender
+  const alone = await world({ 'tenders/a1.toml': 'schema = 1\nstate = "lead"\n[[journal]]\nid = "e1"\ndate = 2026-01-01\ndescription = "x"\nalso = ["zz"]\n' });
+  await S.delete_tender(alone, ADMIN, 'a1');
+  assert.deepEqual(Object.keys(alone.storage.files).filter((p) => p.startsWith('tenders/')), []);
+});
+
+// @relation(TND-0025, scope=function)
+test('journal: an entry common to all the lots waits while a tender file may hide a lot; one for this tender only does not', async () => {
+  const lots = { 'tenders/a1.toml': 'schema = 1\nstate = "lead"\naka = "A"\nlots = ["b1"]\n', 'tenders/b1.toml': 'schema = 1\nstate = "lead"\naka = "B"\n' };
+  const common = { date: '2026-06-01', description: 'for all lots', common: 'on' };
+  // not understood, a lot list not understood, in use for a moment
+  const cases = [
+    ['unread', { 'tenders/c1.toml': 'schema = 1\nstate = "lead"\nlots = ["a1"]\n<<<<<<<\n' }, /tenders\/c1\.toml is not understood: it may hold a lot of this tender\. Fix or remove that file first\./],
+    ['no state', { 'tenders/c1.toml': 'schema = 1\nlots = ["a1"]\n' }, /tenders\/c1\.toml is not understood/],
+    ['lots not understood', { 'tenders/c1.toml': 'schema = 1\nstate = "lead"\nlots = "a1"\n' }, /tenders\/c1\.toml is only partly understood: it may hold a lot of this tender/],
+    ['own lots not understood', { 'tenders/a1.toml': 'schema = 1\nstate = "lead"\naka = "A"\nlots = ["b1", 5]\n' }, /tenders\/a1\.toml is only partly understood/],
+  ];
+  for (const [label, extra, re] of cases) {
+    const repo = await world(Object.assign({}, lots, extra));
+    const before = snapshot(repo);
+    await assert.rejects(S.add_journal_entry(repo, EDITOR, 'a1', common), (e) => e.name === 'Unreadable' &&
+      /^An entry common to all the lots can't be written while /.test(e.message) && re.test(e.message), label);
+    assert.equal(snapshot(repo), before, label);
+    // for this tender only, it is written (unless the tender's own file is the one with the problem: then nothing is)
+    if (!extra['tenders/a1.toml']) assert.deepEqual((await S.add_journal_entry(repo, EDITOR, 'a1', { date: '2026-06-01', description: 'here' })).also, [], label);
+  }
+  // in use by another program for a moment: try again
+  const repo = await world(Object.assign({}, lots, { 'tenders/c1.toml': 'schema = 1\nstate = "lead"\nlots = ["a1"]\n' }));
+  const read = repo.storage.read.bind(repo.storage);
+  repo.storage.read = async (p, max) => { if (p === 'tenders/c1.toml') { const e = new Error('busy'); e.name = 'NotReadableError'; throw e; } return read(p, max); };
+  await repo.refresh();
+  await assert.rejects(S.add_journal_entry(repo, EDITOR, 'a1', common), (e) => e.name === 'Unreadable' &&
+    /tenders\/c1\.toml could not be read just now: it may hold a lot of this tender\. Try again in a moment/.test(e.message));
+  repo.storage.read = read;
+  await repo.refresh();
+  assert.deepEqual((await S.add_journal_entry(repo, EDITOR, 'a1', common)).also, ['b1', 'c1']);
+  // a tender file blocked for a reason that can't hide a lot holds nothing back; nor does a contract file
+  const other = await world(Object.assign({}, lots, { 'tenders/c1.toml': 'schema = 1\nstate = "lead"\naka = 5\n', 'contracts/x.toml': 'bad =' }));
+  assert.ok(other.model.blocked.has('tenders/c1.toml'));
+  assert.deepEqual((await S.add_journal_entry(other, EDITOR, 'a1', common)).also, ['b1']);
+});

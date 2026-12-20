@@ -27,12 +27,17 @@ Some inputs make the original raise an exception (a server error page). The port
 | A change of state corrected to a day and time outside the years 1 to 9999 once in UTC, such as 9999-12-31 23:59 in New York | `OverflowError` | refused, "That day and time is outside the years 1 to 9999 once turned into UTC." (CTR-0028, TND-0019) |
 | A budget field named with digits that are not decimal, such as `forecast-²` (only a hand-made request sends one) | `int()` fails | ignored, as any other name that is not a field |
 | Undo a move after someone moved the old parent inside the moved scope | the scopes are put back and their paths no longer agree | refused, and the move is removed from the history (SCP-0010) |
+| A contract created after another was renumbered by hand to the next generated number (`ctr-2026-002` while the counter is at 1) | the database refuses the repeat (`IntegrityError`, `uniq_generated_number`) | the next free number is given, `ctr-2026-003`, and the counter moves to it (CTR-0010) |
 
 ## Stricter than the original
 
 A link in the notes to a page address with a backslash, such as `/\example.com`, is dropped and its text kept (JRN-0003): a browser reads it as `//example.com`, another site, or from a file a network share. The original keeps it.
 
-A scope, supplier, key person or procedure type can't be deleted while a contract or tender file can't be read at all, for example a synchronisation client's conflicted copy (STO-0022): the original has no such files.
+A scope, supplier, key person, procedure type, contract or tender can't be deleted while a contract or tender file that may use it is not fully known: not understood (a synchronisation client's conflicted copy), read with a part left out (a reference written without quotes), or held by another program for a moment (STO-0022); nor a key person while `settings.toml` is (STO-0021), nor a tender whose own file was read with a part left out (TND-0024). An entry common to all the lots waits for the tender files that may hold a lot (TND-0025). The original has no such files: its foreign keys always know what uses a record. Every delete reads the folder again first (STO-0030).
+
+The scope tree is at most 32 levels deep: creating, moving or undoing a move that would make it deeper is refused (SCP-0016). The original has no limit; here a deeper chain, which a file written by hand could hold, is shown at the top level so that it can't make the page slow.
+
+A save is refused when a file it would write is larger than 5 MB (STO-0026), so that the application never writes a file it then refuses to read. The original's database has no limit on the notes of a contract or on its journal; in practice a record reaches it only with very long pasted notes.
 
 A key person who holds a role in the data folder can't be deleted until the role is changed in Settings (STO-0021). The original keeps roles on user accounts, apart from the people, so a deletion there never takes away anyone's access.
 
@@ -44,12 +49,12 @@ Pictures in the notes are files of the data folder, `images/<id>.<ext>`, instead
 
 Withdrawn (marked so in `requirements/`, with the reason): SCP-0003, SCP-0006, SCP-0007, SCP-0008, SCP-0011, UI-0004 (administration site); CTR-0009, TND-0011 (importers); JRN-0007, JTD-0010 (one-time conversions); UI-0002, SEC-0002 (server).
 
-Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), TND-0007 and TND-0009 (as above).
+Restated: SEC-0001 (the policy is in the page), UI-0015 (the application opens offline), SCP-0002 and SCP-0010 (the administrator and the history of moves are those of the person of "Who am I?"), CTR-0008 (one list per data folder), STO-0019 (the order of the scope tree), CTR-0010 (the counters in `settings.toml`), CTR-0018 and TND-0014 (the person of "Who am I?" signs), JTD-0009 (the owner is a person of the folder), JRN-0005 (pictures are files of the folder), TND-0007 and TND-0009 (as above); CTR-0010 again (a generated number skips those in use).
 
-New: the STO area (STO-0001 to STO-0021).
+New: the STO area (STO-0001 to STO-0030); TND-0023 to TND-0025 (deleting a tender and the entries common to the lots while files are not fully known); SCP-0016 (the depth of the tree).
 
 The other requirements are carried over as written. Where they speak of a tenant, read the data folder; where they speak of signing in, of the server or of another tenant, they are revised or withdrawn by the milestone that implements them, at the latest in M9.
 
 ## Acceptance tests
 
-Five ids of the original name two tests each (WEB-CTR-011, WEB-CTR-020, WEB-UI-006, WEB-UI-007, WEB-UI-015); they are kept. WEB-ACC-001 and WEB-ACC-002 are withdrawn; WEB-STO-001 to WEB-STO-006 are new.
+Five ids of the original name two tests each (WEB-CTR-011, WEB-CTR-020, WEB-UI-006, WEB-UI-007, WEB-UI-015); they are kept. WEB-ACC-001 and WEB-ACC-002 are withdrawn; WEB-STO-001 to WEB-STO-010 are new.

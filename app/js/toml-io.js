@@ -22,6 +22,7 @@
   var MAX_FILE = 5 * 1024 * 1024; // UTF-8 bytes, as the file has on disk
 
   // @relation(STO-0014, scope=function)
+  // @relation(STO-0026, scope=function)
   // The size of the text in UTF-8 without encoding it; stops counting past the limit.
   function overLimit(text) {
     if (text.length > MAX_FILE) return true;
@@ -397,8 +398,9 @@
   var IMAGE_EXTS = ['png', 'jpg', 'gif', 'webp'];
 
   // What a path of the data folder holds: {kind, id, ext} or null when the application does not use it.
-  // Hidden files (.DS_Store) and files outside contracts/, tenders/ and images/ that are not ours are ignored by the
-  // loader without a word; a file inside those folders that is not a record or a picture is reported.
+  // Hidden files (.DS_Store), files in other folders and files at the top that are not TOML are ignored by the loader
+  // without a word; a file inside those folders that is not a record or a picture, and a TOML file at the top that is
+  // not one of ours, are reported (roleOf, pathFile).
   function kindOf(path) {
     for (var kind in SCHEMAS) if (SCHEMAS[kind].path === path) return { kind: kind, id: null };
     var m = RECORD_FILE.exec(path);
@@ -418,13 +420,62 @@
     };
   }
 
-  // Should the loader read `path`, and how? 'toml', 'image', 'report' (in one of our folders but not ours) or 'ignore'.
+  // Should the loader read `path`, and how? 'toml' (read and parsed), 'image' (its size only), 'report' (its size
+  // only: what is wrong with it depends on its path alone, see pathFile) or 'ignore' (not listed, no problem).
+  // @relation(STO-0028, scope=function)
+  // @relation(STO-0029, scope=function)
   function roleOf(path) {
     var name = path.split('/').pop();
     if (!name || name.charAt(0) === '.') return 'ignore';
     var what = kindOf(path);
-    if (what) return what.kind === 'image' ? 'image' : 'toml';
-    return /^(contracts|tenders|images)\//.test(path) ? 'report' : 'ignore';
+    if (what && what.kind === 'image') return 'image';
+    if (what) return what.id === null || U.isId(what.id) ? 'toml' : 'report';
+    if (/^(contracts|tenders|images)\//.test(path)) return 'report';
+    return path.indexOf('/') < 0 && /\.toml$/i.test(name) ? 'report' : 'ignore';
+  }
+
+  // The file at the top of the folder that `name` looks like a copy of ("suppliers (1).toml" -> "suppliers.toml"):
+  // the longest of the application's names whose stem starts it, ignoring case; null when none does.
+  var TOP_FILES = Object.keys(SCHEMAS).map(function (k) { return SCHEMAS[k].path; }).filter(function (p) { return p.indexOf('/') < 0; });
+  function copyOf(name) {
+    var lower = name.toLowerCase(), best = null;
+    TOP_FILES.forEach(function (p) {
+      var stem = p.slice(0, -'.toml'.length);
+      if (lower.indexOf(stem) === 0 && (!best || p.length > best.length)) best = p;
+    });
+    return best;
+  }
+
+  // The entry of a file the loader does not read, because what is wrong with it depends on its path alone (role
+  // 'report'): a name that is not an id, a file in contracts/, tenders/ or images/ that is not one of the application,
+  // or a TOML file at the top of the folder that is not one of its files, such as a synchronisation client's copy.
+  // @relation(STO-0028, scope=function)
+  // @relation(STO-0029, scope=function)
+  function pathFile(path) {
+    var what = kindOf(path), message;
+    if (what && what.id !== null && !U.isId(what.id)) {
+      // e.g. "12 (conflicted copy).toml" left by a synchronisation client
+      message = 'has a name that is not an id: compare it with the record it copies, then remove or rename it';
+    } else if (!what && path.indexOf('/') < 0 && /\.toml$/i.test(path)) {
+      var original = copyOf(path);
+      message = original
+        ? 'looks like a copy of ' + original + ', such as a synchronisation client leaves when two people change it at once, and is not read: compare it with ' + original + ', copy into that file what is missing, then remove the copy'
+        : 'is not a file of the application and is not read: move it out of the data folder';
+    } else {
+      message = 'is not a file of the data folder';
+    }
+    return { kind: what ? what.kind : null, path: path, id: what ? what.id : null, data: null, blocked: true,
+      problems: [{ level: 'error', file: path, where: '', message: message }] };
+  }
+
+  // The entry of a file the storage could not read (a synchronisation client or an antivirus holds it, or it changed
+  // while it was read): nothing of it is known, so it is blocked and, being left out whole, unread (model.js).
+  // @relation(STO-0025, scope=function)
+  function unreadableFile(path, reason) {
+    var what = kindOf(path);
+    return { kind: what ? what.kind : null, path: path, id: what ? what.id : null, data: null, blocked: true,
+      problems: [{ level: 'error', file: path, where: '', message: 'could not be read' + (reason ? ' (' + reason + ')' : '') +
+        ': another program, such as a synchronisation client, may be using it. It is read again when the window gets the focus' }] };
   }
 
   // Read one file of the data folder. `path` is relative to the folder ("contracts/12.toml").
@@ -435,14 +486,8 @@
       problems.push({ level: level, file: path, where: where, message: message });
       if (level === 'error') blocked = true;
     }
-    var result = { kind: what ? what.kind : null, path: path, id: what ? what.id : null, data: null, problems: problems, blocked: false };
-    if (!what) { report('error', '', 'is not a file of the data folder'); result.blocked = true; return result; }
-    if (what.id !== null && !U.isId(what.id)) {
-      // e.g. "12 (conflicted copy).toml" left by a synchronisation client
-      report('error', '', 'has a name that is not an id: compare it with the record it copies, then remove or rename it');
-      result.blocked = true;
-      return result;
-    }
+    if (!what || (what.id !== null && !U.isId(what.id))) return pathFile(path);
+    var result = { kind: what.kind, path: path, id: what.id, data: null, problems: problems, blocked: false };
     if (typeof text !== 'string' || overLimit(text)) {
       report('error', '', 'is larger than ' + MAX_FILE / 1024 / 1024 + ' MB');
       result.blocked = true;
@@ -576,6 +621,6 @@
   return {
     SCHEMAS: SCHEMAS, DEFAULT_TIME_ZONE: DEFAULT_TIME_ZONE, STATES: STATES, PHASES: PHASES, ROLES: ROLES, FORECAST_DISTS: FORECAST_DISTS, MAX_FILE: MAX_FILE,
     IMAGE_EXTS: IMAGE_EXTS, impossibleDate: impossibleDate, parseFile: parseFile, imageFile: imageFile, roleOf: roleOf, serialize: serialize, pathOf: pathOf,
-    kindOf: kindOf, emptyOf: emptyOf
+    kindOf: kindOf, emptyOf: emptyOf, pathFile: pathFile, unreadableFile: unreadableFile, overLimit: overLimit
   };
 });

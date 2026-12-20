@@ -82,19 +82,37 @@
   // For each scope: its ancestors from the top, the ids path "/3/17/42/" (as the original's `path`), the names path
   // "/DGA/Apps/Adobe" (SCP-0001), depth and children. Only `parent` is stored. A parent that does not exist, a cycle of
   // parents, or a scope more than MAX_DEPTH levels deep is reported and the scope is shown at the top level.
-  // Linear: every scope is walked once (a hostile file of chained scopes must not hang the page; security review).
   // @relation(SCP-0001, scope=function)
   // @relation(STO-0014, scope=function)
   function deriveTree(m, warn) {
-    var tree = new Map(), inCycle = new Set(), tooDeep = [];
+    var r = scopeTree(m.scopes);
     m.scopes.forEach(function (s) {
+      if (s.parent && !m.scope.has(s.parent)) warn('scopes.toml', 'scopes[id ' + s.id + '].parent', 'names scope ' + s.parent + ', which does not exist');
+    });
+    if (r.inCycle.length) warn('scopes.toml', 'parent', 'scopes ' + r.inCycle.join(', ') + ' are each other\'s parents; they are shown at the top level');
+    if (r.tooDeep.length) warn('scopes.toml', 'parent', r.tooDeep.length + ' scopes are more than ' + MAX_DEPTH + ' levels deep (' +
+      r.tooDeep.slice(0, 3).join(', ') + (r.tooDeep.length > 3 ? ', ...' : '') + '); they are shown at the top level');
+    m.tree = r.tree;
+  }
+
+  // The tree of `scopes` as the reader derives it: {tree: id -> {ancestors, depth, children, isLeaf, inCycle, path,
+  // namePath}, inCycle: [ids], tooDeep: [ids]} (ids sorted). tooDeep: the scopes that would be at depth MAX_DEPTH (the
+  // first level past the deepest) and are put at the top level instead; what is under one is placed under it again.
+  // The services use it to refuse a tree the reader would cut (SCP-0016).
+  // Linear: every scope is walked once (a hostile file of chained scopes must not hang the page; security review).
+  // @relation(SCP-0001, scope=function)
+  // @relation(SCP-0016, scope=function)
+  function scopeTree(scopes) {
+    var byId = new Map(), tree = new Map(), inCycle = new Set(), tooDeep = [];
+    scopes.forEach(function (s) { byId.set(s.id, s); });
+    scopes.forEach(function (s) {
       if (tree.has(s.id)) return;
       // walk up to a scope already placed, the top, a missing parent or a cycle
       var chain = [], onChain = new Set(), cur = s, above = null;
       for (;;) {
         chain.push(cur);
         onChain.add(cur.id);
-        var parent = cur.parent ? m.scope.get(cur.parent) : null;
+        var parent = cur.parent ? byId.get(cur.parent) : null;
         if (!parent) break;
         if (tree.has(parent.id)) { above = parent.id; break; }
         if (onChain.has(parent.id)) {
@@ -114,17 +132,12 @@
         });
       }
     });
-    m.scopes.forEach(function (s) {
-      if (s.parent && !m.scope.has(s.parent)) warn('scopes.toml', 'scopes[id ' + s.id + '].parent', 'names scope ' + s.parent + ', which does not exist');
+    scopes.forEach(function (s) {
       var n = tree.get(s.id);
       if (n.ancestors.length) tree.get(n.ancestors[n.ancestors.length - 1]).children.push(s.id);
     });
     tree.forEach(function (n) { n.children.sort(U.compareIds); n.isLeaf = n.children.length === 0; });
-    if (inCycle.size) warn('scopes.toml', 'parent', 'scopes ' + Array.from(inCycle).sort(U.compareIds).join(', ') +
-      ' are each other\'s parents; they are shown at the top level');
-    if (tooDeep.length) warn('scopes.toml', 'parent', tooDeep.length + ' scopes are more than ' + MAX_DEPTH + ' levels deep (' +
-      tooDeep.sort(U.compareIds).slice(0, 3).join(', ') + (tooDeep.length > 3 ? ', ...' : '') + '); they are shown at the top level');
-    m.tree = tree;
+    return { tree: tree, inCycle: Array.from(inCycle).sort(U.compareIds), tooDeep: tooDeep.sort(U.compareIds) };
   }
 
   // The zone of "today" and of the day of a moment (the original computes them in Europe/Lisbon): the browser's own
@@ -356,7 +369,7 @@
   }
 
   return {
-    build: build, contractState: contractState, isGenerated: isGenerated, generated: generated, yearKey: yearKey, emptySettings: emptySettings,
+    build: build, scopeTree: scopeTree, contractState: contractState, isGenerated: isGenerated, generated: generated, yearKey: yearKey, emptySettings: emptySettings,
     GENERATED_NUMBER: GENERATED_NUMBER, PERIOD: PERIOD, MAX_DEPTH: MAX_DEPTH
   };
 });

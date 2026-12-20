@@ -12,10 +12,11 @@
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../util.js') : root.CM.util, node ? require('../domain/names.js') : root.CM.names,
-    node ? require('../domain/days.js') : root.CM.days, node ? require('./common.js') : root.CM.services.common);
+    node ? require('../domain/days.js') : root.CM.days, node ? require('./common.js') : root.CM.services.common,
+    node ? require('../model.js') : root.CM.model);
   if (node) module.exports = api;
   else ((root.CM = root.CM || {}).services = root.CM.services || {}).scopes = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, N, D, C) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, N, D, C, M) {
   'use strict';
 
   var MAX_NAME = 200;
@@ -59,6 +60,17 @@
     return false;
   }
 
+  // The tree holds model.MAX_DEPTH levels; a scope deeper is shown at the top level by the reader (SCP-0016). The first
+  // scope (in the order of the file) that `scopes`, the tree as it would be, puts below the deepest level and the tree
+  // as it is does not, or null: a tree written by hand already too deep does not stop other changes.
+  // @relation(SCP-0016, scope=function)
+  var TOO_DEEP = "A scope can't be more than " + M.MAX_DEPTH + ' levels deep: ';
+  function tooDeep(m, scopes) {
+    var before = new Set(M.scopeTree(m.scopes).tooDeep);
+    var after = new Set(M.scopeTree(scopes).tooDeep.filter(function (id) { return !before.has(id); }));
+    return scopes.filter(function (s) { return after.has(s.id); })[0] || null;
+  }
+
   function withScopes(m, change) {
     return m.scopes.map(function (s) { return change(s) || s; });
   }
@@ -69,13 +81,16 @@
 
   // @relation(SCP-0002, scope=function)
   // @relation(SCP-0012, scope=function)
+  // @relation(SCP-0016, scope=function)
   async function create_scope(repo, actor, fields) {
     C.need(actor, 'admin');
     var m = repo.model, name = cleanName(fields && fields.name);
     var parent = fields && fields.parent ? fresh(m, fields.parent) : null;
     ensureNameFree(m.scopes, parent ? parent.id : null, name, null);
     var scope = { id: repo.newId(), name: name, parent: parent ? parent.id : null, started: null, ended: null, created_at: repo.instant() };
-    await repo.save([scopesFile(m.scopes.concat([scope]))]);
+    var scopes = m.scopes.concat([scope]);
+    if (parent && tooDeep(m, scopes)) throw error(TOO_DEEP + quote(parent) + ' is at the deepest level.');
+    await repo.save([scopesFile(scopes)]);
     return repo.model.scope.get(scope.id);
   }
 
@@ -148,6 +163,7 @@
   // of each person keeps their latest MAX_UNDO moves. Returns the scopes that moved (maybe none).
   // @relation(SCP-0009, scope=function)
   // @relation(SCP-0010, scope=function)
+  // @relation(SCP-0016, scope=function)
   // @relation(STO-0020, scope=function)
   async function move_scopes(repo, actor, ids, parentId) {
     C.need(actor, 'admin');
@@ -172,7 +188,10 @@
     });
 
     var moving = new Set(toMove.map(function (s) { return s.id; }));
-    var changes = [scopesFile(withScopes(m, function (s) { return moving.has(s.id) ? Object.assign({}, s, { parent: destination }) : null; }))];
+    var scopes = withScopes(m, function (s) { return moving.has(s.id) ? Object.assign({}, s, { parent: destination }) : null; });
+    var deep = tooDeep(m, scopes); // the deepest scope carried along, which may be far below the one moved
+    if (deep) throw error(TOO_DEEP + quote(deep) + ' would be below the deepest level.');
+    var changes = [scopesFile(scopes)];
     if (actor.person) {
       var batch = {
         id: repo.newId(), by: actor.person, summary: moveSummary(toMove, parent), created_at: repo.instant(), undone_at: null,
@@ -200,8 +219,10 @@
   // Revert the most recent move of the person acting that is not undone yet (SCP-0010); returns its summary. All or
   // nothing. When the tree has changed since (a scope deleted or moved elsewhere, the previous parent gone) the move
   // can no longer be undone and is dropped from the history, so that the one before it can be reached. A name taken
-  // meanwhile at the previous place is a conflict the person can fix, so the move is kept.
+  // meanwhile at the previous place is a conflict the person can fix, so the move is kept; so is a place that has
+  // become so deep that the scopes put back would be below the deepest level (SCP-0016).
   // @relation(SCP-0010, scope=function)
+  // @relation(SCP-0016, scope=function)
   async function undo_last_move(repo, actor) {
     C.need(actor, 'admin');
     var m = repo.model, batch = next_undo(m, actor.person);
@@ -240,6 +261,8 @@
       throw error("Can't undo (" + batch.summary + '): ' + stale + '. It was removed from the history.', 'UndoImpossible');
     }
     plan.forEach(function (p) { ensureNameFree(scopes, p.parent, p.scope.name, p.scope.id); });
+    var deep = tooDeep(m, scopes);
+    if (deep) throw error("Can't undo (" + batch.summary + '): ' + TOO_DEEP + quote(deep) + ' would be below the deepest level.');
     var now = repo.instant();
     await repo.save([scopesFile(scopes), historyFile(m.moves.map(function (b) { return b.id === batch.id ? Object.assign({}, b, { undone_at: now }) : b; }))]);
     return batch.summary;
@@ -252,12 +275,17 @@
       .filter(function (r) { return r[1] > 0; });
   }
 
-  // Delete a scope only when it is empty: no sub-scopes, and nothing refers to it.
+  // Delete a scope only when it is empty: no sub-scopes, and nothing refers to it: contracts and tenders name it (the
+  // history of moves does not count); its sub-scopes are in scopes.toml, the file the delete writes. Decided on the
+  // folder as it is now (STO-0030), and not while a contract or tender file is not fully known (STO-0022).
   // @relation(SCP-0002, scope=function)
+  // @relation(STO-0022, scope=function)
+  // @relation(STO-0030, scope=function)
   async function delete_scope(repo, actor, id) {
     C.need(actor, 'admin');
+    await repo.refresh();
     var m = repo.model, scope = fresh(m, id);
-    C.needReadable(m, ['contracts', 'tenders'], "'" + scope.name + "'");
+    C.needReadable(repo, m, ['contract', 'tender'], "'" + scope.name + "'");
     var children = m.scopes.filter(function (s) { return s.parent === scope.id; }).length;
     if (children) throw error("'" + scope.name + "' still has " + children + ' sub-scope' + (children !== 1 ? 's' : '') + '.', 'ScopeNotEmpty');
     var refs = blocking_references(m, scope.id);

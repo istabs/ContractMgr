@@ -48,9 +48,25 @@
   // @relation(CTR-0010, scope=function)
   function number_year(contract_date, today) { return D.year(contract_date || today); }
 
+  // The first sequence of `year` past `last` that no contract has. A contract may have been given a generated number
+  // by hand, by an edit (edits move no counter) or on another computer whose settings.toml lost the synchronisation:
+  // the same number in another case, with blanks, with leading zeros or in another script's digits counts as taken
+  // (the original's uniq_generated_number refuses a repeat; here it is never made).
+  // @relation(CTR-0010, scope=function)
+  function nextFree(m, year, last) {
+    var taken = new Set();
+    m.contracts.forEach(function (c) {
+      var g = M.generated(c.number);
+      if (g && g.year === year) taken.add(g.seq);
+    });
+    var next = (last || 0) + 1;
+    while (taken.has(next)) next++;
+    return next;
+  }
+
   // The number the next contract of `year` would get, without using it up.
   // @relation(CTR-0010, scope=function)
-  function suggest_number(m, year) { return format_generated_number(year, (m.settings.counters[M.yearKey(year)] || 0) + 1); }
+  function suggest_number(m, year) { return format_generated_number(year, nextFree(m, year, m.settings.counters[M.yearKey(year)])); }
 
   // Whether another contract already has this generated number (real numbers may repeat).
   // @relation(CTR-0010, scope=function)
@@ -60,10 +76,12 @@
   }
 
   // settle_number: the number of a contract about to be created. None, or a generated one that is taken, gets the
-  // next free one of its year; a generated one that is free is kept and the counter moved past it. Changes `counters`.
+  // next free one of its year, past the counter and past every number a contract has; the counter ends at the number
+  // given. A generated one that is free is kept and the counter moved past it. Changes `counters`.
+  // @relation(CTR-0010, scope=function)
   function settleNumber(m, number, contract_date, today, counters) {
     var take = function (year) {
-      var key = M.yearKey(year), next = (counters[key] || 0) + 1;
+      var key = M.yearKey(year), next = nextFree(m, year, counters[key]);
       counters[key] = next;
       return format_generated_number(year, next);
     };
@@ -87,6 +105,7 @@
   // list of ids), notes, archived. id null creates. Returns the contract as saved.
   // @relation(CTR-0004, scope=function)
   // @relation(CTR-0010, scope=function)
+  // @relation(STO-0023, scope=function)
   async function save_contract(repo, actor, id, fields) {
     C.need(actor, 'editor');
     var m = repo.model, self = C.existing(m.contract, id, 'contract'), today = C.today(repo);
@@ -103,13 +122,15 @@
       o.aka = C.text(add, 'aka', field(fields, 'aka'), { max: 300 });
       o.description = C.text(add, 'description', field(fields, 'description'));
       o.value = C.euro(add, 'value', field(fields, 'value'));
-      o.scope = C.choice(add, 'scope', field(fields, 'scope'), function (x) { return m.tree.has(x) && m.tree.get(x).isLeaf; });
-      o.supplier = C.choice(add, 'supplier', field(fields, 'supplier'), function (x) { return m.supplier.has(x); });
-      o.manager = C.choice(add, 'manager', field(fields, 'manager'), function (x) { return m.person.has(x); });
-      o.tender = C.choice(add, 'tender', field(fields, 'tender'), function (x) { return m.tender.has(x); });
+      // a link to a record whose file can't be read for now is kept (STO-0023)
+      o.scope = C.link(add, 'scope', field(fields, 'scope'), function (x) { return m.tree.has(x) && m.tree.get(x).isLeaf; }, m, 'scope', self && self.scope);
+      o.supplier = C.link(add, 'supplier', field(fields, 'supplier'), function (x) { return m.supplier.has(x); }, m, 'supplier', self && self.supplier);
+      o.manager = C.link(add, 'manager', field(fields, 'manager'), function (x) { return m.person.has(x); }, m, 'person', self && self.manager);
+      o.tender = C.link(add, 'tender', field(fields, 'tender'), function (x) { return m.tender.has(x); }, m, 'tender', self && self.tender);
       o.tender_ref = C.text(add, 'tender_ref', field(fields, 'tender_ref'), { max: 200 });
       ['starts_on', 'ends_on', 'real_starts_on', 'real_ends_on'].forEach(function (k) { o[k] = C.date(add, k, field(fields, k)); });
-      o.inherits = C.choices(add, 'inherits', field(fields, 'inherits'), function (x) { return m.contract.has(x) && (!self || x !== self.id); });
+      o.inherits = C.links(add, 'inherits', field(fields, 'inherits'), function (x) { return m.contract.has(x) && (!self || x !== self.id); },
+        m, 'contract', self && self.inherits);
       o.notes = C.text(add, 'notes', field(fields, 'notes'));
       o.archived = C.bool(field(fields, 'archived'));
       // Contract.clean
@@ -127,8 +148,6 @@
       if (JSON.stringify(counters) !== before) changes.push(settingsFile(m, counters));
     }
     var rec = Object.assign({}, self || { id: repo.newId(), forecast_dist: 'manual', created_at: repo.instant(), charges: [], journal: [], events: [] }, v);
-    // a contract whose file can't be read for now is not in the form, so its link is kept as it was
-    if (self) rec.inherits = C.keepUnread(m, 'contracts', self.inherits, v.inherits);
     changes.push(contractFile(rec));
     await repo.save(changes);
     return repo.model.contract.get(rec.id);
@@ -170,12 +189,18 @@
     return repo.model.contract.get(id).events.filter(function (e) { return e.id === eventId; })[0];
   }
 
-  // Delete a contract; the contracts that inherit from it lose that link, and are written first (CTR-0006).
+  // Delete a contract; the contracts that inherit from it lose that link, and are written first (CTR-0006). Decided on
+  // the folder as it is now (STO-0030), and not while another contract file is not fully known, as it may inherit
+  // from it (STO-0022). Its own file may have a problem: nothing in it belongs to another record (the links to it are
+  // stored by the contracts that inherit), so what was left out of it goes with it.
   // @relation(CTR-0006, scope=function)
+  // @relation(STO-0022, scope=function)
+  // @relation(STO-0030, scope=function)
   async function delete_contract(repo, actor, id) {
     C.need(actor, 'admin');
-    var m = repo.model, c = fresh(m, id);
-    C.needReadable(m, ['contracts'], "'" + J.contract_title(c) + "'");
+    await repo.refresh();
+    var m = repo.model, c = fresh(m, id); // the model after the refresh, and no wait before the save (repo.js, 'stale')
+    C.needReadable(repo, m, ['contract'], "'" + J.contract_title(c) + "'", 'contracts/' + c.id + '.toml');
     var heirs = m.refs.inheritedBy.list(c.id).map(function (x) { return m.contract.get(x); }).filter(Boolean);
     var changes = heirs.map(function (h) {
       return contractFile(Object.assign({}, h, { inherits: h.inherits.filter(function (x) { return x !== c.id; }) }));

@@ -575,3 +575,84 @@ test('delete: refused while a contract or tender file can\'t be read, since it m
   await assert.rejects(S.delete_scope(w.repo, ADMIN, w.infra), refused('Unreadable', /tenders\/t1\.toml/));
   assert.equal(w.snapshot(), before);
 });
+
+// ---- Gate B: no scope deeper than the reader accepts (model.MAX_DEPTH levels)
+// @relation(SCP-0016, scope=file)
+
+// A chain of `n` scopes from the top, L0 > L1 > ... ; their ids in order.
+async function chain(repo, n, parent = null) {
+  const ids = [];
+  for (let i = 0; i < n; i++) ids.push(parent = (await S.create_scope(repo, ADMIN, { name: 'L' + i, parent })).id);
+  return ids;
+}
+const DEEP = /^A scope can't be more than 32 levels deep: /;
+
+test('depth: a scope is created at the deepest level the tree holds, not one deeper', async () => {
+  const repo = repoOf();
+  await repo.load();
+  const ids = await chain(repo, 32); // depths 0 to 31
+  assert.equal(repo.model.tree.get(ids[31]).depth, 31);
+  assert.deepEqual(repo.model.problems, []);
+  const before = repo.storage.files['scopes.toml'].text;
+  await assert.rejects(S.create_scope(repo, ADMIN, { name: 'L32', parent: ids[31] }), refused('ScopeError', /^A scope can't be more than 32 levels deep: 'L31' is at the deepest level\.$/));
+  assert.equal(repo.storage.files['scopes.toml'].text, before);
+  await S.create_scope(repo, ADMIN, { name: 'Side', parent: ids[30] }); // one level up is fine
+  assert.deepEqual(repo.model.problems, []);
+});
+
+test('depth: a move is refused when the deepest scope it carries would pass the deepest level; the border works', async () => {
+  const repo = repoOf();
+  await repo.load();
+  const ids = await chain(repo, 31); // depths 0 to 30
+  const x = (await S.create_scope(repo, ADMIN, { name: 'X' })).id;
+  const y = (await S.create_scope(repo, ADMIN, { name: 'Y', parent: x })).id;
+  const before = repo.storage.files['scopes.toml'].text;
+  // under L30 (depth 30): X at 31, Y at 32
+  await assert.rejects(S.move_scopes(repo, ADMIN, [x], ids[30]), refused('ScopeError', /^A scope can't be more than 32 levels deep: 'Y' would be below the deepest level\.$/));
+  // several at once: all or none
+  const z = (await S.create_scope(repo, ADMIN, { name: 'Z' })).id;
+  const before2 = repo.storage.files['scopes.toml'].text;
+  await assert.rejects(S.move_scopes(repo, ADMIN, [z, x], ids[30]), refused('ScopeError', DEEP));
+  assert.equal(repo.storage.files['scopes.toml'].text, before2);
+  assert.notEqual(before, before2);
+  // under L29 (depth 29): Y at 31, the deepest level
+  await S.move_scopes(repo, ADMIN, [x], ids[29]);
+  assert.equal(repo.model.tree.get(y).depth, 31);
+  assert.deepEqual(repo.model.problems, []);
+  // a scope of the chain moved one level down: what it carries goes one level down too, Y below the deepest
+  const w = (await S.create_scope(repo, ADMIN, { name: 'W', parent: z })).id;
+  await assert.rejects(S.move_scopes(repo, ADMIN, [ids[1]], w), refused('ScopeError', /'Y' would be below the deepest level\.$/));
+  await S.move_scopes(repo, ADMIN, [ids[1]], z); // the same depth: fine
+});
+
+test('depth: undoing a move that would put scopes below the deepest level is refused and kept for later', async () => {
+  const repo = repoOf();
+  await repo.load();
+  const ids = await chain(repo, 30); // depths 0 to 29
+  const x = (await S.create_scope(repo, ADMIN, { name: 'X', parent: ids[29] })).id; // 30
+  await S.create_scope(repo, ADMIN, { name: 'Y', parent: x }); // 31
+  await S.move_scope(repo, ADMIN, x, null); // X to the top (p1's move)
+  const top = (await S.create_scope(repo, ADMIN, { name: 'Top' })).id;
+  await S.move_scope(repo, OTHER, ids[0], top); // the chain one level down: L29 at 30
+  const before = repo.storage.files['scopes.toml'].text + repo.storage.files['scopes-history.toml'].text;
+  await assert.rejects(S.undo_last_move(repo, ADMIN), refused('ScopeError', /^Can't undo \(moved 'X' to the top level\): A scope can't be more than 32 levels deep: 'Y' would be below the deepest level\.$/));
+  assert.equal(repo.storage.files['scopes.toml'].text + repo.storage.files['scopes-history.toml'].text, before);
+  assert.ok(S.next_undo(repo.model, 'p1'));
+  // once the chain is back up, the undo works
+  await S.undo_last_move(repo, OTHER);
+  assert.equal(await S.undo_last_move(repo, ADMIN), "moved 'X' to the top level");
+  assert.deepEqual(repo.model.problems, []);
+});
+
+test('depth: a tree written by hand with scopes too deep does not stop other changes', async () => {
+  let text = 'schema = 1\n';
+  for (let i = 0; i < 34; i++) text += `[[scopes]]\nid = "s${i}"\nname = "S${i}"\n` + (i ? `parent = "s${i - 1}"\n` : '');
+  const repo = repoOf({ 'scopes.toml': text });
+  await repo.load();
+  assert.ok(repo.model.problems.some((p) => /levels deep/.test(p.message)));
+  await S.create_scope(repo, ADMIN, { name: 'Elsewhere' });
+  await S.rename_scope(repo, ADMIN, 's3', 'Renamed');
+  // the scope the reader put at the top (s32) holds a child at its depth there
+  assert.equal(repo.model.tree.get('s33').depth, 1);
+  await S.create_scope(repo, ADMIN, { name: 'Under', parent: 's33' });
+});

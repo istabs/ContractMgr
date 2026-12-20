@@ -139,7 +139,14 @@ emptied. A generated number shall not be used by two contracts of a tenant.
 before the contract, so that a contract that fails to save still uses its number
 up; the digits of the number may be those of any script, as the original's
 Python reads them; a number whose sequence passes 2147483647, the largest
-counter, is refused, where the original fails.)
+counter, is refused, where the original fails. A number the system gives is never
+one a contract already has, however the counter came to be behind: a contract
+renumbered by hand to the next number, or a settings.toml that is missing or
+older than the contracts. The next number skips every sequence a contract of
+that year has, in any case, with blanks, with leading zeros or in the digits of
+another script, and the counter ends at the number given; the suggestion skips
+them too. Changing the number of a contract moves no counter, as in the
+original, where a repeat is refused by the database.)
 <<<
 
 [REQUIREMENT]
