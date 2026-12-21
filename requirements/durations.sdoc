@@ -5,14 +5,15 @@ TITLE: Duration by procedure type
 UID: DUR-0001
 TITLE: Duration by procedure type
 STATEMENT: >>>
-The system shall show every member of a tenant, read-only, the Duration by
+The system shall show everyone who opens the data folder, read-only, the Duration by
 procedure type: for the procedure type chosen, the days each state of the workflow
 (Start, Modelação, ISMN, Preparação, Tramitação, Contrato, TdC and Entrega) is
 estimated to take against the average verified in the tenders of that type. A
 button for each type, with its number of tenders, chooses the type (by default the
 first with tenders; an unknown type in the address falls back to it). Cancelled
-and lost tenders are not counted, archived ones are. Only the data of the tenant is
-used.
+and lost tenders are not counted, archived ones are. Only the data of the folder is
+used. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -39,4 +40,15 @@ ISMN and ISMN to done, when the type has them), one for the detailed estimate an
 one for the current records, each with a segment per state in proportion to its days.
 The dashboard shall offer, after the button "Fulfilment Plan", a small button
 "Duration by procedure type" that opens the report.
+<<<
+
+[REQUIREMENT]
+UID: DUR-0004
+TITLE: Numbers written as the original writes them
+STATEMENT: >>>
+The averages, the deviations, the days of the timeframe in months and the total of
+the current records shall be written as the original's page writes a decimal
+number in its language: with a decimal comma and always with its decimal
+("141,0", "+2,0", "≈ 213,1 d"); the estimated days, the months and the counts are
+whole numbers and written without it.
 <<<

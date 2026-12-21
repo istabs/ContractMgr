@@ -428,7 +428,7 @@ test('detail: the journal: lines newest first with their links, a todo with its 
   assert.match(admin, /<img data-folder-src="images\/1\.png" alt="Q">/, 'a picture of the folder, not asked of the server');
   assert.match(admin, /<a class="jlink jlink-report" href="#\/gantt">Gantt<\/a>/);
   // the todo box: a form for editors, a disabled box for the others
-  assert.match(admin, /<form method="post" class="inline todo-check" data-form="todo-done"><input type="hidden" name="entry" value="j2"><input type="hidden" name="done" value="1"><input type="checkbox" data-todo-check id="todo-j2" aria-label="Done"><\/form>Fazer/);
+  assert.match(admin, /<form method="post" class="inline todo-check" data-form="todo-done"><input type="hidden" name="entry" value="j2"><input type="hidden" name="done" value="1"><input type="checkbox" data-todo-check id="todo-j2" aria-label="Done"><\/form>\nFazer/, 'a line break between the box and the text, as _journal_todo.html ends (M9, visual F2, JTD-0006)');
   assert.match(admin, /<input type="hidden" name="entry" value="j3"><input type="hidden" name="done" value="0"><input type="checkbox" data-todo-check id="todo-j3" checked aria-label="Done">/);
   assert.match(admin, /Todo · overdue · owner: JPM · due 2025-03-01<\/span>/);
   assert.match(admin, /Todo · done · owner: JPM · due 2026-12-31 · done 2025-07-04<\/span>/, 'the day of completion in the organisation\'s zone');
@@ -441,8 +441,8 @@ test('detail: the journal: lines newest first with their links, a todo with its 
   for (const opts of [{ who: 'v' }, { who: null }, { who: 'a', readOnly: true }]) {
     const out = detailOf(m, 'c1', opts);
     assert.doesNotMatch(out, /data-form=|data-todo-check|journal\/j1|data-journal-log/, JSON.stringify(opts));
-    assert.match(out, /<input type="checkbox" disabled aria-label="Done">Fazer/);
-    assert.match(out, /<input type="checkbox" disabled checked aria-label="Done">Feito/);
+    assert.match(out, /<input type="checkbox" disabled aria-label="Done">\nFazer/);
+    assert.match(out, /<input type="checkbox" disabled checked aria-label="Done">\nFeito/);
     assert.match(out, /<summary>Notes<\/summary>/);
   }
 });
@@ -518,7 +518,10 @@ test('form: the choices: scopes without sub-scopes by their whole location in tr
   assert.deepEqual(options('supplier'), ['|---------', 's2|ábaco', 's1|Acme']);
   assert.deepEqual(options('manager'), ['|---------', 'a|ADM', 'e|EDI', 'p1|JPM - João', 'v|VIE']);
   assert.deepEqual(options('tender'), ['|---------', 't1|168/UMC/2024 - Concurso']);
-  assert.deepEqual(options('inherits'), ['c4|8/2025', 'c3|9/2025', 'c2|5/2022 - Antes'], 'not itself; newest contract date first');
+  // not itself, newest contract date first; then what c1 stores that the choices do not hold (a contract not in the
+  // folder, itself), kept as written by a save that leaves them (STO-0040)
+  assert.deepEqual(options('inherits'), ['c4|8/2025', 'c3|9/2025', 'c2|5/2022 - Antes', 'gone|gone (not found)', 'c1|10/2024 - Adobe CC'], 'not itself; newest contract date first');
+  assert.match(out, /<option value="gone" selected>gone \(not found\)<\/option>\n  <option value="c1" selected>/);
   assert.match(out, /<option value="t1" selected>/);
   assert.match(out, /<option value="c2" selected>5\/2022 - Antes<\/option>/);
 });
@@ -754,4 +757,24 @@ test('backlinks: the links of suppliers, people and scopes land on pages that ex
   }
   // a person's contracts, any state
   assert.deepEqual(numbers(listOf(m, '#/contracts?state=all&person=p1')), ['c1']);
+});
+
+// M9: a link the contract holds to a record that is not in the folder (or a scope with sub-scopes) is offered, chosen
+// @relation(STO-0040, scope=function)
+test('form: a supplier, manager, scope, tender and inherited contract that are not in the folder are offered, chosen, as not found', () => {
+  const m = fold(base({
+    c1: contract({ number: '10/2024', scope: '999', supplier: 'gone', manager: 'p9', tender: 't9', inherits: ['c2', 'c404'] }),
+    c2: contract({ number: '2/2020' }),
+    c3: contract({ number: '3/2020', scope: '2' }) // Apps has sub-scopes
+  }));
+  const out = formOf(m, 'c1', { who: 'e' });
+  for (const [k, id] of [['scope', '999'], ['supplier', 'gone'], ['manager', 'p9'], ['tender', 't9']]) {
+    assert.match(out, new RegExp('<select name="' + k + '" id="id_' + k + '">[\\s\\S]*?<option value="' + id + '" selected>' + id + ' \\(not found\\)</option>\\n</select>'), k);
+  }
+  assert.match(out, /<option value="c2" selected>2\/2020<\/option>[\s\S]*<option value="c404" selected>c404 \(not found\)<\/option>\n<\/select>/);
+  const parent = formOf(m, 'c3', { who: 'e' });
+  assert.match(parent, /<option value="2" selected>\/DGA\/Apps \(has sub-scopes\)<\/option>/);
+  // nothing added to a contract whose links are all there, nor to a new one
+  assert.doesNotMatch(formOf(m, 'c2', { who: 'e' }), /not found|has sub-scopes/);
+  assert.doesNotMatch(formOf(m, null, { who: 'e' }), /not found|has sub-scopes/);
 });

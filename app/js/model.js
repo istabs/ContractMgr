@@ -89,7 +89,12 @@
     m.scopes.forEach(function (s) {
       if (s.parent && !m.scope.has(s.parent)) warn('scopes.toml', 'scopes[id ' + s.id + '].parent', 'names scope ' + s.parent + ', which does not exist');
     });
-    if (r.inCycle.length) warn('scopes.toml', 'parent', 'scopes ' + r.inCycle.join(', ') + ' are each other\'s parents; they are shown at the top level');
+    // a scope that names itself is said apart from a cycle of several
+    var self = r.inCycle.filter(function (id) { return m.scope.get(id).parent === id; });
+    var others = r.inCycle.filter(function (id) { return m.scope.get(id).parent !== id; });
+    if (others.length) warn('scopes.toml', 'parent', 'scopes ' + others.join(', ') + ' are each other\'s parents; they are shown at the top level');
+    if (self.length === 1) warn('scopes.toml', 'parent', 'scope ' + self[0] + ' is its own parent; it is shown at the top level');
+    if (self.length > 1) warn('scopes.toml', 'parent', 'scopes ' + self.join(', ') + ' are each their own parent; they are shown at the top level');
     if (r.tooDeep.length) warn('scopes.toml', 'parent', r.tooDeep.length + ' scopes are more than ' + MAX_DEPTH + ' levels deep (' +
       r.tooDeep.slice(0, 3).join(', ') + (r.tooDeep.length > 3 ? ', ...' : '') + '); they are shown at the top level');
     m.tree = r.tree;

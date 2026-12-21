@@ -161,6 +161,9 @@ test('list: the search matches every word in identifier, reference, name, descri
   assert.deepEqual(q('adobe outsystems'), []);
   assert.deepEqual(q('   '), ['t1', 't2', 't3', 't4']);
   assert.match(listOf(m, '#/tenders?q=%3Cb%3E'), /value="&lt;b&gt;"/);
+  // M9 audit (F12): each field alone — the short name "Velho" is in no other field of any tender
+  assert.deepEqual(q('velho'), ['t4'], 'the short name alone');
+  assert.deepEqual(q('cc'), ['t1'], 'a word of the short name only');
 });
 
 test('list: the default order is the completion due first, those without last, the newest id first among equals; each header sorts', () => {
@@ -608,4 +611,17 @@ test('the detail page merges the journal\'s forms and actions', () => {
   for (const k of ['state', 'replan', 'archive', 'delete', 'todo-done', 'journal-delete', 'journal-modal']) assert.equal(typeof TP.detail.forms[k], 'function', k);
   assert.equal(typeof TP.detail.actions['journal-log'], 'function');
   assert.equal(typeof R.parse('#/tenders/t1').name, 'string');
+});
+
+// M9: a link the tender holds to a record that is not in the folder is offered, chosen (STO-0040); its id is escaped
+// @relation(STO-0040, scope=function)
+test('form: a scope, procedure type, focal point and lot that are not in the folder are offered, chosen, as not found', () => {
+  const m = fold(base({ t1: tender({ aka: 'A', scope: '999', tender_type: 'y9', focal_np: 'p9', focal_umc: 'p1', lots: ['t2', 't404'], state: 'lead' }), t2: tender({ aka: 'B', state: 'lead' }) }));
+  const out = formOf(m, 't1', { who: 'e' });
+  for (const [k, id] of [['scope', '999'], ['tender_type', 'y9'], ['focal_np', 'p9']]) {
+    assert.match(out, new RegExp('<option value="' + id + '" selected>' + id + ' \\(not found\\)</option>\\n</select>'), k);
+  }
+  assert.match(out, /<select name="focal_nac" id="id_focal_nac">\n  <option value="" selected>---------<\/option>\n(  <option value="[a-z0-9]+">[^<]*<\/option>\n)*<\/select>/, 'nothing added where nothing is stored');
+  assert.match(out, /<option value="t404" selected>t404 \(not found\)<\/option>\n<\/select>/);
+  assert.doesNotMatch(formOf(m, 't2', { who: 'e' }), /not found/);
 });

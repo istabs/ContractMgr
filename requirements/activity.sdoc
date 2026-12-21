@@ -5,10 +5,10 @@ TITLE: Activity report
 UID: ACT-0001
 TITLE: Activity report of a person
 STATEMENT: >>>
-The system shall show every member of a tenant, read-only, the Activity report: what
-one person did in the journal of the tenders of the tenant in a period, as a deck of
+The system shall show everyone who opens the data folder, read-only, the Activity report: what
+one person did in the journal of the tenders of the folder in a period, as a deck of
 16:9 slides. The person is chosen from those who wrote journal entries or are the
-focal point NP of a tender (the one who is signed in by default, when their name is
+focal point NP of a tender (the person chosen in "Who am I?" by default, when their name is
 among them, else the first by name); the names are compared ignoring case. The deck
 has a cover, a summary (tenders, contracts, changes of state), a section "Procurement"
 with the changes of state (at most nine to a slide) in the tenders of which the person is
@@ -16,8 +16,10 @@ the focal point NP, then the activity by workflow state, then one slide for each
 with entries in the period (state, base price, completion due, and at most nine entries
 per slide with their date and description; an entry shared by lots counts in each), and the open tenders
 not archived of which they are the focal point that had no entry of theirs, each with its completion due. When the
-person has no entry in the period, the deck says so. Only the data of the tenant is
-shown. The journal of the contracts has its own section (ACT-0006).
+person has no entry in the period, the deck says so. Only the data of the folder is
+shown. The journal of the contracts has its own section (ACT-0006). (Restated in
+ContractMgr2, M9: the original's member of a tenant is whoever opens the data folder,
+and the person signed in is the person chosen in "Who am I?", ACT-0010.)
 <<<
 
 [REQUIREMENT]
@@ -82,7 +84,8 @@ persons offered include the authors of contract entries and the managers of
 contracts. The summary shall show the contracts (it has no Entries tile), and the bars of entries over time (ACT-0003) count
 both. Contracts have no changes of state, so there is no slide for them. The
 section is left out when the person has neither contract entries nor managed
-contracts without entries, and only the data of the tenant is shown.
+contracts without entries, and only the data of the folder is shown. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -109,11 +112,13 @@ independent of any tender or contract, is typed on the page of highlights (opene
 from the report, listing those of the user in the period) with a date, the user
 (spaces tidied, not empty, at most 150 characters) and a text (spaces tidied, not
 empty, at most 500 characters), and is found for a user ignoring letter case. Notes
-of other users, outside the period or of another tenant are never shown. Everyone
+of other users or outside the period are never shown. Everyone
 can read them; editors and administrators add and edit them; only administrators
-delete them; others get 403, and a wrong method or a missing note is refused or not
-found. With only highlights and no journal entries the report does not say it has
-no activity.
+delete them; others get the page "403 Forbidden" (UI-0023) and no form, and a missing
+note is not found. With only highlights and no journal entries the report does not say it has
+no activity. (Restated in ContractMgr2, M9: one folder holds one organisation, so
+there is no other tenant; the role is that of the person chosen in "Who am I?", and
+there is no request whose method could be wrong.)
 <<<
 
 [REQUIREMENT]
@@ -124,8 +129,9 @@ The summary slide of the activity report shall draw at most 120 bars. A period
 that would need more (a custom period of years: a bar per month, up to 120 000 for
 0001 to 9999) shall be drawn by year and, if still more than 120, by runs of years
 labelled "first–last", each bar the sum of the entries it covers and its width in
-proportion to the largest. A period that needs 120 bars or fewer is drawn as the
-original draws it.
+proportion to the largest. The heading of the chart shall say what a bar covers:
+"Entries per year", or "Entries per <n> years" for runs of n years. A period that
+needs 120 bars or fewer is drawn as the original draws it.
 <<<
 
 [REQUIREMENT]

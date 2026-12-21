@@ -86,3 +86,18 @@ test('values(): what a form holds, as the services take it', () => {
   assert.deepEqual(F.values(form), { name: ' Acme ', on: 'on', r: 'b', many: ['1', '3'] });
   assert.deepEqual(F.values({ elements: [] }), {});
 });
+
+// M9 (STO-0040)
+// @relation(STO-0040, scope=function)
+test('keepStored: the stored ids that are not among the choices are added once, labelled; nothing for none', () => {
+  const options = [{ value: 'a', label: 'A' }];
+  assert.deepEqual(F.keepStored(options, null), options);
+  assert.deepEqual(F.keepStored(options, ''), options);
+  assert.deepEqual(F.keepStored(options, 'a'), options);
+  assert.deepEqual(F.keepStored(options, []), options);
+  assert.deepEqual(F.keepStored(options, 'b'), [options[0], { value: 'b', label: 'b (not found)' }]);
+  assert.deepEqual(F.keepStored(options, ['a', 'c', 'b', 'c']), [options[0], { value: 'c', label: 'c (not found)' }, { value: 'b', label: 'b (not found)' }]);
+  assert.deepEqual(F.keepStored(options, 'z', (id) => 'Z ' + id), [options[0], { value: 'z', label: 'Z z' }]);
+  assert.deepEqual(F.keepStored(options, 'z', () => null), [options[0], { value: 'z', label: 'z (not found)' }]);
+  assert.equal(options.length, 1, 'the choices given are not changed');
+});

@@ -62,6 +62,8 @@
   var id = f('id', 'id', { required: true });
   var created = f('created_at', 'datetime');
 
+  // A journal entry: a note (the default) or a todo, with its owner, due date and completion.
+  // @relation(JTD-0001, scope=line)
   var JOURNAL = [
     id, f('date', 'date', { required: true }), f('author', 'id'), str('author_name', { max: 150 }),
     f('kind', 'enum', { values: KINDS, def: 'note' }), f('owner', 'id'), f('due', 'date'), f('done_at', 'datetime'), created,
@@ -114,6 +116,7 @@
       arrays: [{ name: 'highlights', sort: by('date'), fields: [id, str('user', { required: true, max: 150, nonblank: true }),
         f('date', 'date', { required: true }), created, str('text', { required: true, max: 500, nonblank: true })] }]
     },
+    // @relation(CTR-0001, scope=line)
     contract: {
       path: 'contracts/<id>.toml',
       top: [str('number', { max: 60 }), f('contract_date', 'date'), str('aka', { max: 300 }), str('description'),
@@ -496,6 +499,13 @@
     var raw;
     try { raw = T.parse(text); } catch (e) {
       report('error', e.line ? 'line ' + e.line : '', 'is not valid TOML: ' + String(e.message).split('\n')[0].replace(/^Invalid TOML document: /, ''));
+      result.blocked = true;
+      return result;
+    }
+    // nothing at all, not even its schema: a save interrupted half-way leaves such a file; it is no record (STO-0038)
+    // @relation(STO-0038, scope=line)
+    if (!Object.keys(raw).length) {
+      report('error', '', 'is empty: a save interrupted half-way can leave such a file. Remove it, or put back its content from a copy');
       result.blocked = true;
       return result;
     }

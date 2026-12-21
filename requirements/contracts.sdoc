@@ -5,7 +5,7 @@ TITLE: Contracts
 UID: CTR-0001
 TITLE: Contract record
 STATEMENT: >>>
-The system shall keep, for each contract of a tenant: a number (free text, never
+The system shall keep, for each contract of a data folder: a number (free text, never
 empty, which need not be unique except for the numbers the system generates, see
 CTR-0010), the contract date, a short name (aka), a
 description, the contractual value in euros (not negative, two decimals,
@@ -13,7 +13,8 @@ optional), the scope it belongs to, its supplier, its manager, the reference of
 the tender it came from (free text), the contractual start and end dates, the
 real start and end dates, notes, whether it is archived, and the other contracts
 it inherits from. Every date and the value are optional, because contracts are
-planned before they are signed.
+planned before they are signed. (Restated in ContractMgr2, M9: the tenant is
+the data folder; each contract is a file of it, Data Format.)
 <<<
 
 [REQUIREMENT]
@@ -31,7 +32,7 @@ archived), archived contracts and all of them.
 UID: CTR-0003
 TITLE: List, search and filter contracts
 STATEMENT: >>>
-The system shall list the contracts of the tenant, newest contract date first
+The system shall list the contracts of the data folder, newest contract date first
 (those without a date last), with their number, short name, supplier, scope,
 value, dates and state. The person shall be able to search by number, short name,
 description, supplier or scope name, and to filter by state, by scope (a scope
@@ -43,21 +44,23 @@ to narrow the filters) and to go back to the pages, the filters being kept. The 
 contract, in the list and on the contract's page, shall lead to the list of the
 contracts of that supplier, or of that scope, only, in every state; on the
 contract's page every scope of its path shall do so, a group of scopes with its
-sub-scopes.
+sub-scopes. (Restated in ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]
 UID: CTR-0004
 TITLE: Create and edit contracts
 STATEMENT: >>>
-Administrators and editors of a tenant shall be able to create and edit its
-contracts; viewers shall only see them. The system shall refuse a contract whose
+Administrators and editors shall be able to create and edit the contracts of the
+data folder; viewers shall only see them. The system shall refuse a contract whose
 end date is before its start date (contractual or real), whose value is negative
 or has more than two decimals, that is its own inheritance, or whose scope,
-supplier, manager or inherited contracts belong to another tenant. The scope of a
+supplier, manager or inherited contracts do not exist in the folder. The scope of a
 contract shall be a scope without sub-scopes. The value shall be accepted as
 people write it (10000, 10000,5, 10.000,50, 10.000,00 € or 10000.50) and shown as
-1.250.000,00 €.
+1.250.000,00 €. (Restated in ContractMgr2, M9: the tenant is the data folder, and
+a link to another tenant is a link to a record the folder does not have, refused
+under its field unless the save keeps it unchanged, STO-0039, STO-0040.)
 <<<
 
 [REQUIREMENT]
@@ -95,10 +98,10 @@ The system shall keep, for each data folder, a list of suppliers (name, and the 
 they are filed under) and a list of key people (a short reference such as CSA,
 name, title, organisation and role) whom contracts refer to as supplier and as
 manager. Administrators and editors shall be able to add and change them. Names
-of suppliers and references of people shall be unique in the tenant, ignoring
+of suppliers and references of people shall be unique in the data folder, ignoring
 letter case, surrounding spaces and the way accents are written (SCP-0012).
 Only administrators shall be able to delete one, and only when no contract refers
-to it.
+to it. (Restated in ContractMgr2, M9: "the tenant" is the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -127,14 +130,14 @@ TITLE: Generated contract numbers
 STATEMENT: >>>
 A contract starts with a fictitious number, ctr-YYYY-xxx, where YYYY is the year
 of its contract date (the current year when it has none) and xxx is the sequence
-number within that year, in the tenant, written with at least three digits. The
+number within that year, in the data folder, written with at least three digits. The
 creation form shall suggest it; it shall be given automatically when a contract
 is created without a number, or with a generated number that is already taken.
-A sequence number shall never be given twice in the same year of a tenant, even
+A sequence number shall never be given twice in the same year of a data folder, even
 when the contract that had it has been renumbered or deleted, and concurrent
 creations shall get different ones. A person can change the number afterwards,
 like any other, to what the contract is really called; the number can then not be
-emptied. A generated number shall not be used by two contracts of a tenant.
+emptied. A generated number shall not be used by two contracts of a data folder.
 (Restated in ContractMgr2: the counters are [counters] of settings.toml, written
 before the contract, so that a contract that fails to save still uses its number
 up; the digits of the number may be those of any script, as the original's
@@ -146,7 +149,14 @@ older than the contracts. The next number skips every sequence a contract of
 that year has, in any case, with blanks, with leading zeros or in the digits of
 another script, and the counter ends at the number given; the suggestion skips
 them too. Changing the number of a contract moves no counter, as in the
-original, where a repeat is refused by the database.)
+original, where a repeat is refused by the database. In M9: the tenant is the
+data folder, and "concurrent creations" are saves in two windows or by two people
+of a synchronised folder: a creation reads the folder again before it gives the
+number (STO-0039), and a settings.toml changed since it was read is a conflict
+(STO-0006), so a creation that knows of the other's files gives another number.
+Two creations made where neither can see the other's files (two computers
+offline) can give the same number; the loader then reports the repeat as a
+problem of the folder, STO-0014.)
 <<<
 
 [REQUIREMENT]
@@ -181,7 +191,11 @@ of the vault shall take the periods of `execution` that have an amount over,
 leaving out, with a warning, a key that is not a period, an amount that is not a
 number or is out of range, and a period given twice; it shall also give the
 charges to a contract imported before this requirement, but never change those
-of a contract that already has some.
+of a contract that already has some. (Restated in ContractMgr2, M9: the
+sentences on the importer are withdrawn, as CTR-0009: the importers of the vault
+are not ported, decision D6. The charges are the [[charges]] of the contract's
+file; a charge whose period is not one, or given twice, is a problem of the file,
+Data Format.)
 <<<
 
 [REQUIREMENT]
@@ -240,6 +254,8 @@ value and the term and refuses otherwise, changing nothing. The distribution
 chosen (or manual, the default, which writes nothing) shall be saved with the
 contract, shall be shown highlighted, and shall not change when amounts are typed
 by hand. The importer shall take over the vault's choice (`forecast-dist`).
+(Restated in ContractMgr2, M9: the sentence on the importer is withdrawn, as
+CTR-0009, decision D6; the choice is the forecast_dist of the contract's file.)
 <<<
 
 [REQUIREMENT]
@@ -268,7 +284,7 @@ STATEMENT: >>>
 The page of a contract (and its side panel) shall show its journal under the main
 properties and before the budgeting area, titled Journal, collapsible and
 collapsed by default, showing how many lines it has, and, when opened, newest
-first: for each line the date, the author and the description, and, when there is
+first (of two lines of the same second, the one made later first): for each line the date, the author and the description, and, when there is
 one, the longer text on request. Everyone who can see the contract sees its
 journal. The entries of a contract are deleted with it.
 <<<
@@ -278,15 +294,16 @@ UID: CTR-0018
 TITLE: Write, change and delete contract journal entries
 STATEMENT: >>>
 Administrators and editors shall see, on the title line of the collapsed journal,
-a button Log, and be able to add an entry (date, today by default; author, one of
+a button "+" (titled "Log an entry", CTR-0021), and be able to add an entry (date, today by default; author, one of
 the key people, by default the key person whose reference is the user's name,
 else the user's name, optional; description, required, at most 300 characters;
 details, optional) and to change one. Only administrators shall delete an entry.
 The author's name is kept if the key person is deleted. An entry of another
-tenant, or of another contract, shall not be reachable. (Restated in
+contract shall not be reachable. (Restated in
 ContractMgr2: the user is the person chosen in "Who am I?": by default the author,
 and with no author chosen, their reference signs the entry; with nobody chosen
-it is unsigned.)
+it is unsigned. In M9: the button is "+", as in the original's page; there is no
+other tenant.)
 <<<
 
 [REQUIREMENT]
@@ -295,16 +312,19 @@ TITLE: The + button opens a modal for a new entry
 STATEMENT: >>>
 The button + (titled "Log an entry") of the journal of a contract and of a tender shall open a modal for
 a new entry of that contract or tender, always dated today: the date is shown, not
-asked, and the server dates the entry today whatever is sent. The author shall be
+asked, and the service dates the entry today whatever the form holds. The author shall be
 chosen by default as in CTR-0018 (the user), the description shall be a single line
-with the cursor in it when the modal opens, the details a box of several lines, and
+with the cursor in it when the modal opens, and
 the picker of links (CTR-0019) is offered. Enter in the description, and the button
 Save, shall save the entry and close the modal, and the page (or the side panel the
 button was in) shows it; the button Cancel, and Escape, shall close it saving
 nothing. An invalid entry (a blank or too long description) keeps the modal open
-with the reason and nothing saved. Without JavaScript the button leads to the page
-with the form. Only administrators and editors, only for the tenant's own contracts
-and tenders.
+with the reason and nothing saved. Only administrators and editors, only for the
+contracts and tenders of the data folder.
+(Restated in ContractMgr2, M9: the page is its scripts, so the clause on a browser
+without JavaScript is withdrawn; the entry is dated by the service, there being no
+server; the window has no box for the details, as the original's has none: they are
+written on the notes page (JRN-0001). The tenant is the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -314,12 +334,15 @@ STATEMENT: >>>
 The description and the details of a journal entry, of a contract or of a tender,
 shall show a reference written as [[kind:key]] or [[kind:key|label]] as a link to
 what it names, where kind is contract (key: the number), tender, supplier or scope
-(key: the id), person (key: the reference) or report (key: activity, budget,
+(key: the id: any id of the Data Format, as written, and a number of at most nine
+digits names the migrated record of that number, 01 being 1), person (key: the
+reference) or report (key: activity, budget,
 durations, fulfilment, gantt, priority or workflow). Without a label the link
 shows the name of the target; an archived contract or tender is marked archived.
-A reference to something that does not exist in the tenant, or that is written
-wrongly, is shown as muted text, never as a link, and never reaches another
-tenant. All other text is shown as text, never as HTML.
+A reference to something that does not exist in the data folder, or that is written
+wrongly, is shown as muted text, never as a link. All other text is shown as text,
+never as HTML. (Restated in ContractMgr2, M9: the tenant is the data folder, and there
+is no other tenant to reach.)
 <<<
 
 [REQUIREMENT]
@@ -385,7 +408,7 @@ rows. The selected values can be copied. All the cells of one paste are saved
 together or not at all, under the rules of the Edit page (no field exceeds its length; the reference,
 which opens the person's Edit page, is changed there); a
 refusal says why and changes nothing. Viewers see the table without these
-controls and cannot change anything; a person of another tenant or one that no
+controls and cannot change anything; a person that no
 longer exists is refused. (Restated in ContractMgr2: a person who no longer
 exists is refused; there is no other tenant; the cells are saved through the
 service, not by a request to a server.)
@@ -401,31 +424,34 @@ contract they manage, in any state, plus every tender of which they are a focal
 point (a tender counted once, however many of its focal roles they hold). A
 number above zero shall open, on click, a list of links to those records
 (contracts first, then tenders), each a link to the record's page; zero is shown
-as plain 0. Only records of the active tenant are counted or linked. The column
+as plain 0. Only records of the data folder are counted or linked. The column
 shall sort as a number (CTR-0024). The number agrees with the rule that a
 person may be deleted only when nothing refers to them (CTR-0008, CTR-0022).
+(Restated in ContractMgr2, M9: the active tenant is the data folder.)
 <<<
 
 [REQUIREMENT]
 UID: CTR-0027
 TITLE: The title of a person is chosen from a table of titles
 STATEMENT: >>>
-Each tenant shall have a table of titles (Director, Eng., Dr., ...) and the title
+Each data folder shall have a table of titles (Director, Eng., Dr., ...) and the title
 of a person shall refer to one of them (or to none), instead of being free text.
 A page "Titles" shall list the titles with the number of people who hold each,
 sortable by its headers as in CTR-0024. Administrators and editors shall be able to
-add and rename a title; a title is unique in the tenant ignoring letter case and
+add and rename a title; a title is unique in the folder ignoring letter case and
 surrounding spaces, is not empty and has at most 50 characters. Renaming a title
 changes it for everyone who holds it. Only administrators shall be able to delete
 a title, and only when no person holds it; the refusal links to those people as in
-CTR-0023. A person's Edit page offers the titles of the tenant only, and the
+CTR-0023. A person's Edit page offers the titles of the folder only, and the
 inline grid of CTR-0025 takes a title as text that must name an existing title
 ignoring case and spaces (an empty text clears it; an unknown name is refused and
 changes nothing, saying to add it on the Titles page). People sort by the name of
-the title, empty last. Viewers see the page and change nothing; a title of another
-tenant is never listed, offered, accepted or reachable. The titles already typed on
-people become titles, one per name ignoring case and spaces in each tenant, and the
-import from the vault (CTR-0009) creates the titles it meets.
+the title, empty last. Viewers see the page and change nothing; a title the folder
+does not have is never listed, offered or accepted. (Restated in ContractMgr2, M9: the
+tenant is the data folder. The sentences on the one-time conversion of the titles
+typed on people and on the import from the vault are withdrawn: the conversion was
+done in the original's database, which the migration reads, and the importers are
+not ported, CTR-0009, decision D6.)
 <<<
 
 [REQUIREMENT]
@@ -438,8 +464,8 @@ because the contract is already in that state adds nothing. Only administrators
 shall be able to edit such a line (the journal list shows its date, not its time): its date, time, author and description (not
 empty, at most 300 characters; the author at most 150), the time kept when left
 empty. The states cannot be changed. Editors and viewers see no Edit link and
-get 403; a line of another contract or tenant is not found; a refused edit
-changes nothing.
+get the page "403 Forbidden" (UI-0023); a line of another contract is not found; a
+refused edit changes nothing. (Restated in ContractMgr2, M9: there is no other tenant.)
 <<<
 
 [REQUIREMENT]
@@ -456,8 +482,10 @@ contractual period; inside a year the rows follow their start, then their number
 Each year has the total of its values and the table the grand total and the number
 of contracts; a contract without a value adds nothing. Planned contracts (not yet
 numbered, so not won) are left out. A supplier without contracts says so; a
-supplier of another tenant or one that does not exist is not found; the page only
-answers GET. Editors and administrators also see an Edit link.
+supplier that does not exist is not found. Editors and administrators also see an
+Edit link. (Restated in ContractMgr2, M9: there is no other tenant, and the page is
+an address of the page, not a request to a server, so the clause on GET is
+withdrawn.)
 <<<
 
 [REQUIREMENT]
@@ -484,6 +512,8 @@ counts once), the total value and the mean price per month. A contract without a
 value or without a whole term is not drawn; with none to draw, or when every
 contract drawn is worth 0, there is no chart.
 The chart is drawn by the server, without script, in the colours of the theme.
+(Restated in ContractMgr2, M9: the chart is drawn by the page, as SVG markup with
+no script of its own, in the colours of the theme; there is no server.)
 <<<
 
 [REQUIREMENT]

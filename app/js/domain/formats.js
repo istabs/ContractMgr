@@ -56,6 +56,28 @@
   // original's templates move an SVG coordinate ({{ p.y|add:-8|svg }}).
   function add(value, arg) { return Math.trunc(Number(value)) + Math.trunc(Number(arg)); }
 
+  // A Python float as a Django template writes it in the original's language (pt-pt, `{{ x }}`, no thousands
+  // separator): str(x), its shortest digits, with a decimal comma, so a whole number keeps ",0" (141,0) and -0.0 its
+  // sign; a float whose str has an exponent (from 1e16, below 1e-4) is written in full through Decimal, without ",0".
+  // An int is written as it is: the page decides which values are floats in the original (Reports.md, Durations).
+  // @relation(DUR-0004, scope=function)
+  function floatText(x) {
+    x = Number(x);
+    if (x !== x) return 'nan';
+    if (!isFinite(x)) return x > 0 ? 'inf' : '-inf';
+    var sign = x < 0 || Object.is(x, -0) ? '-' : '';
+    var p = Math.abs(x).toExponential().split('e'), digits = p[0].replace('.', ''), exp = +p[1], whole, frac;
+    if (exp >= 0) {
+      whole = (digits + '0'.repeat(Math.max(0, exp + 1 - digits.length))).slice(0, exp + 1);
+      frac = digits.slice(exp + 1);
+      if (!frac && exp < 16) frac = '0'; // str(141.0) is "141.0"; str(1e16) is "1e+16", which Decimal writes in full
+    } else {
+      whole = '0';
+      frac = '0'.repeat(-exp - 1) + digits;
+    }
+    return sign + whole + (frac ? ',' + frac : '');
+  }
+
   return { date: date, datetime: datetime, time: time, week: week, weekdayDayMonth: weekdayDayMonth, truncatechars: truncatechars,
-    svg: svg, add: add };
+    svg: svg, add: add, floatText: floatText };
 });

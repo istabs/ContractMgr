@@ -3,13 +3,15 @@ TITLE: Dashboard
 
 [REQUIREMENT]
 UID: DSH-0001
-TITLE: The dashboard is the first page of a tenant
+TITLE: The dashboard is the first page of a data folder
 STATEMENT: >>>
-The system shall show each member of a tenant, whatever their role, a read-only
-dashboard of that tenant as the page they land on when they open the tenant (and
-when they sign in with a single tenant), and as the first link of the navigation.
-It shall show only the data of that tenant. The header shall show the date of the day
-and, after it, its ISO week: "as of 2026-11-03 (w45)".
+The system shall show everyone who opens a data folder, whatever their role, a read-only
+dashboard of that folder as the page they land on when they open the folder,
+and as the first link of the navigation.
+It shall show only the data of that folder. The header shall show the date of the day
+and, after it, its ISO week: "as of 2026-11-03 (w45)". (Restated in ContractMgr2,
+M9: the tenant is the data folder, and there is no sign-in; the folder opens on
+the dashboard, UI-0020.)
 <<<
 
 [REQUIREMENT]
@@ -17,10 +19,12 @@ UID: DSH-0002
 TITLE: Tenders in progress by workflow state
 STATEMENT: >>>
 The dashboard shall show how many tenders there are in each state of the
-workflow that has not closed the tender (from Lead to BASE), as a funnel whose
-steps lead to the list of tenders, and the number of active tenders: those not
+workflow that has not closed the tender (from Lead to BASE), as a funnel that
+opens the procurement workflow (DSH-0006), and the number of active tenders: those not
 archived that have moved past Lead. Closed and archived tenders are not
 counted. It shall also show how many are in Lead and how many in Tramitação.
+(Restated in ContractMgr2, M9: the funnel is one link to the procurement workflow,
+as in the original's page; its steps are not links.)
 <<<
 
 [REQUIREMENT]

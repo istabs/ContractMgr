@@ -14,6 +14,7 @@
  *                                  form of its own with data-confirm; opts: {form, canDelete, deleteMessage}
  *   values(form)                   {name: value} of a form of the page (browser): text as typed, a checkbox
  *                                  present only when ticked, a multiple select as a list
+ *   keepStored(options, stored, labelOf)  the choices with the stored links that are not among them (STO-0040)
  */
 // @relation(UI-0010, scope=file)
 // @relation(SEC-0003, scope=file)
@@ -77,6 +78,16 @@ ${(spec.options || []).map(function (o) { return html`  <option value="${o.value
 </form>`;
   }
 
+  // The choices of a select with the links the record holds that are not among them (a record that does not exist, a
+  // scope with sub-scopes): offered, so that the form sends them back and a save keeps them as written (STO-0040).
+  // `stored`: an id, a list of ids or nothing; `labelOf(id)`: the label of one, or nothing for "<id> (not found)".
+  // @relation(STO-0040, scope=function)
+  function keepStored(options, stored, labelOf) {
+    var have = new Set(options.map(function (o) { return str(o.value); }));
+    var extra = list(stored).filter(function (id) { return id && !have.has(id) && (have.add(id), true); });
+    return options.concat(extra.map(function (id) { return { value: id, label: (labelOf && labelOf(id)) || id + ' (not found)' }; }));
+  }
+
   // The names of the fields a form shows, for the errors of a FormError that none of them shows (errors.leftOver).
   function names(fields) { return fields.map(function (f) { return f.name; }); }
 
@@ -110,5 +121,5 @@ ${opts.canDelete ? html`<form id="record-delete-form" method="post" data-form="d
     return out;
   }
 
-  return { BLANK: BLANK, field: field, form: form, names: names, actions: actions, values: values };
+  return { BLANK: BLANK, field: field, form: form, names: names, actions: actions, values: values, keepStored: keepStored };
 });

@@ -21,6 +21,8 @@ The course is written in M10, when the application is complete. Its modules foll
 1. In **Who am I?** at the top right choose yourself; your role shows beside your name. In a new folder everyone is an administrator until roles are given.
 2. In **Settings → Roles** an administrator gives each person a role; at least one must stay an administrator.
 3. If the menubar shows **⚠ problems**, open it: each line names the file and what is wrong; fix the file and come back to the window.
+4. If the menubar says **roles unknown**, `settings.toml` has a problem: the problems list names it. Everyone reads; a person whose role it does not give changes nothing until it is fixed.
+5. If a red message says the data folder is **no longer there**, reconnect the drive or put the folder back, or press **Choose the folder again…**. Nothing is lost: the page keeps what it read and saves nothing meanwhile.
 
 ## Module 2: suppliers, the model of every list (editor, administrator)
 
@@ -87,8 +89,8 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 Practise in the demonstration (`index.html?demo`).
 
 1. Open **Dashboard**. Result to expect: *as of 2026-12-10 (w50)*, five cards (*2 in force · 2 active tenders*, *4.500,00 € in 2027*, *1 open · 0 overdue*), the funnel with 2 in *Tramitação*, one contract ending without continuity.
-2. Click **Contracts Gantt**. Click the scope *Adobe*, then press *Expand*. Choose *Side panel* and click the bar of *12/DGA/2025*. Result to expect: the contract opens beside the chart, which marks it; *Page* again replaces the chart.
-3. Open **Budget**, choose *View: Month*, untick a scope, type *adobe* in the search. Result to expect: the chart and totals follow; *Include all* brings the scope back. Choose another *Year*: the address changes and *‹ Back* returns.
-4. Open **Procurement Priority**, click the bubble, then *Planned dates*. Open **Duration by procedure type** and click another type.
-5. Open **Activity report**, choose *Custom* and the dates 0001-01-01 to 9999-12-31. Result to expect: the page answers at once and the summary has at most 120 bars. Press *Present*, move with the arrows, press Esc.
+2. Click **Contracts Gantt**. Click the scope *Adobe*, then press *Expand*. Choose *Side panel* and click the bar of *12/DGA/2025*. Result to expect: the contract opens beside the chart, which marks it. Press **Archive** in the panel, then **Restore**: the chart stays where it was scrolled and the panel open; switch to another window and back: the same. *Page* again replaces the chart.
+3. Open **Budget**, choose *View: Month*, untick a scope, type *adobe* in the search. Result to expect: the chart and totals follow; *Include all* brings the scope back. Switch to another window and back: the search and the scopes stay. Choose another *Year*: the address changes and *‹ Back* returns.
+4. Open **Procurement Priority**, click the bubble, then *Planned dates*. Open **Duration by procedure type** and click another type: the averages are written as the original's, `141,0`.
+5. Open **Activity report**, choose *Custom* and the dates 0001-01-01 to 9999-12-31. Result to expect: the page answers at once and the summary has at most 120 bars, under *Entries per 84 years*. Press *Present*, move with the arrows, press Esc.
 6. As an editor press **Highlights**, add a note, change it with *Edit*. Choose a viewer: no form. As an administrator delete it.

@@ -7,10 +7,12 @@ TITLE: Notes are written on a page of their own
 STATEMENT: >>>
 An entry of the journal of a contract or of a tender shall have formatted notes (what the entry form called "Details"),
 written and changed on a separate page opened from the entry's row in the journal ("Notes"), by editors and
-administrators only; viewers read the notes but get no link and are refused (403). The page opens with the
-entry's notes, saves with a POST that goes back to the view it was opened from, and is reachable only through the
-entry's own contract or tender and tenant (otherwise not found). It answers GET and POST only. The entry form and the
-Log window no longer hold the notes, and editing an entry keeps its notes as they are.
+administrators only; viewers read the notes but get no link and are refused (the page "403 Forbidden", UI-0023). The
+page opens with the entry's notes, saves and goes back to the view it was opened from, and is reachable only through
+the entry's own contract or tender (otherwise not found). The entry form and the
+Log window no longer hold the notes, and editing an entry keeps its notes as they are. (Restated in ContractMgr2, M9:
+there is no server, so the save is no POST and the clause on the methods the page answers is withdrawn; the tenant is
+the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -41,7 +43,8 @@ a new tab without passing the opener.
 UID: JRN-0004
 TITLE: Notes as shown
 STATEMENT: >>>
-The journal shall show the notes of an entry, formatted, in its "Notes" fold-out, to every member of the tenant. They
+The journal shall show the notes of an entry, formatted, in its "Notes" fold-out, to everyone who opens the data
+folder (restated in ContractMgr2, M9: the tenant is the data folder). They
 are cleaned again when shown, and the journal link tokens (CTR-0019) in the text become links, except inside a link or
 in code. The picker of journal links is on the editor page and inserts the token where the cursor is.
 <<<
@@ -60,7 +63,10 @@ cleaned. In ContractMgr2 the pictures are files of the data folder, `images/<id>
 keeps (a migrated note's addresses are rewritten to it); any other picture, an external one or a `data:` address
 included, is dropped. An empty, too big or unrecognised file, or a request without a file, is refused with a message and keeps
 nothing; the upload answers POST only and the picture GET only. In ContractMgr2 there is no upload to a server: the
-picture is written to images/ of the data folder by an editor or administrator, before the entry whose notes show it.
+picture is written to images/ of the data folder by an editor or administrator, before the entry whose notes show it;
+an empty, too big or unrecognised file is refused with a message and writes nothing, and it is shown as JRN-0009 says.
+(Restated in ContractMgr2, M9: the clauses on the server, the database, the tenant, the request without a file and
+the methods answered are withdrawn, there being no server; the page reads the picture from the folder, JRN-0009.)
 <<<
 
 [REQUIREMENT]

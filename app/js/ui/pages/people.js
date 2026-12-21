@@ -107,6 +107,8 @@
   // @relation(CTR-0025, scope=function)
   // @relation(CTR-0026, scope=function)
   // @relation(UI-0009, scope=function)
+  // The rows have no Edit link, no Delete button and no column for them, for any role (UI-0011).
+  // @relation(UI-0011, scope=function)
   function renderPeople(ctx) {
     var keys = T.state(ctx.route, LS.PERSON_COLUMNS).keys, edit = ctx.can.edit;
     var ordered = T.order('people', personRows(ctx.model), keys);
@@ -164,7 +166,9 @@ ${T.table({ columns: h[0], rows: ordered, after: html`<th></th>`, empty: 'Nothin
     var refused = ctx.form && ctx.form.name === 'person' ? ctx.form : null;
     var values = refused ? refused.values : p ? { ref: p.ref, name: p.name || '', title: p.title || '', organisation: p.organisation || '', role: p.role || '' } : {};
     var fields = PERSON_FIELDS.map(function (f) {
-      return f.name === 'title' ? Object.assign({}, f, { options: sortedTitles(ctx.model).map(function (t) { return { value: t.id, label: t.name }; }) }) : f;
+      // a title the person has that is not in the folder is offered too, chosen (STO-0040)
+      // @relation(STO-0040, scope=line)
+      return f.name === 'title' ? Object.assign({}, f, { options: F.keepStored(sortedTitles(ctx.model).map(function (t) { return { value: t.id, label: t.name }; }), p && p.title) }) : f;
     });
     return html`<p><a data-back href="${R.href(PEOPLE)}">‹ Back</a></p>
 <h1>${p ? 'Edit ' + personLabel(p) : 'New person'}</h1>

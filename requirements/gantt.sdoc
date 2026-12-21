@@ -5,13 +5,14 @@ TITLE: Contracts Gantt
 UID: GNT-0001
 TITLE: Gantt of contracts and tenders by scope
 STATEMENT: >>>
-The system shall show, for every member of a tenant, a read-only page with a
-Gantt chart of the tenant's contracts and tenders grouped by scope, reached from
+The system shall show, for everyone who opens the data folder, a read-only page with a
+Gantt chart of the folder's contracts and tenders grouped by scope, reached from
 the dashboard. Scopes appear inside the groups (their ancestors in the scope
 tree) they belong to, by name, with the contracts and tenders that have no scope
 last; each scope has a row per lane of contracts, and below them a row per
 tender. Contracts and tenders open their own page when clicked. A tender that was
-cancelled or lost is not shown. Only the data of the tenant is shown.
+cancelled or lost is not shown. Only the data of the folder is shown. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -77,9 +78,9 @@ summary of the terms of its contracts on its own row. The buttons Collapse,
 Scopes and Expand shall fold or unfold everything, only the scopes, or nothing.
 The buttons Scope (hide what has no scope), Archive (show archived tenders and
 contracts, hidden by default) and No dates (list the contracts and tenders with no
-dates, which are otherwise only listed below the chart) shall filter what is
-shown. The width of the column of names shall be adjustable by dragging, and the
-choices shall be remembered by the browser.
+dates, which are otherwise only listed below the chart, under "No dates (not in
+the chart): <n>") shall filter what is shown. The width of the column of names shall be adjustable by dragging, and the
+choices shall be remembered by the browser, for each data folder (STO-0043).
 <<<
 
 [REQUIREMENT]
@@ -100,7 +101,8 @@ STATEMENT: >>>
 While a contract or a tender is open in the side panel of the Contracts Gantt, its row and bars shall be marked (a
 tinted row, an outlined bar, the reference in bold) and brought into view, scrolling the chart both ways so that it is clear of the column of descriptions, which stays above the bars (a bar wider than the room left starts at its left edge), after
 unfolding the groups and the scope that hide it. The mark follows the panel when another item is opened and goes when
-the panel is closed; it survives the chart being drawn again. An item that is not in the chart (archived, or without
+the panel is closed; it survives the chart being drawn again. When the view is put back as it was (a change made in
+the panel, a refresh, Back to the Gantt: UI-0026), the item is marked where it is and nothing is unfolded or scrolled. An item that is not in the chart (archived, or without
 dates, with those not shown) is not marked and nothing moves. Searching, which unfolds everything, is not disturbed.
 <<<
 

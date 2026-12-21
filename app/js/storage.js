@@ -1,11 +1,14 @@
 /*
  * Storage adapters. Common interface (all asynchronous):
  *   name, readOnly
- *   list(dir)         -> [{name, kind: 'file'|'dir'}]  ([] when the folder does not exist)
+ *   list(dir)         -> [{name, kind: 'file'|'dir'}]  ([] when a folder inside the data folder does not exist; the
+ *                        data folder itself gone, moved, renamed or deleted, rejects with code 'gone': it is never
+ *                        an empty folder, STO-0037)
  *   read(path, max)   -> {text, size, lastModified} | null  (null when it does not exist; text null when the file has
  *                        more than `max` bytes, so that a huge file is never loaded into memory)
  *   write(path, data) -> lastModified                  (text, or the bytes of a picture as a Uint8Array; creates the
- *                                                       folders needed)
+ *                                                       folders needed; a file it created and could not write is
+ *                                                       removed again, so a failed first write leaves nothing, STO-0038)
  *   remove(path)      -> removes one file (ignored when it does not exist)
  *   readBytes(path, max) -> {bytes, size, lastModified} | null  (the bytes of a picture as a Uint8Array; bytes null
  *                        when the file has more than `max` bytes, so that it is never loaded; M6c, JRN-0009)
@@ -33,6 +36,16 @@
   }
   function byName(a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; }
   function isNotFound(e) { return !!e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError'); }
+  // The data folder itself is not there any more (moved, renamed, deleted, or its drive or share not connected):
+  // never shown as an empty folder (STO-0037).
+  // @relation(STO-0037, scope=function)
+  function goneError(name, cause) {
+    var e = new Error('The data folder "' + name + '" is no longer there: it was moved, renamed or deleted, or the drive or share ' +
+      'that holds it is not connected. Put it back, or choose it again where it is now.');
+    e.code = 'gone';
+    e.cause = cause;
+    return e;
+  }
 
   /* ---------- a real folder: any FileSystemDirectoryHandle ---------- */
 
@@ -46,13 +59,18 @@
     for (var i = 0; i < parts.length; i++) d = await d.getDirectoryHandle(parts[i], { create: !!create });
     return d;
   };
+  // @relation(STO-0037, scope=function)
   FolderStorage.prototype.list = async function (path) {
     var parts = splitPath(path);
     try {
       var d = await this._dir(parts), out = [];
       for await (var entry of d.entries()) out.push({ name: entry[0], kind: entry[1].kind === 'directory' ? 'dir' : 'file' });
       return out.sort(byName);
-    } catch (e) { if (isNotFound(e)) return []; throw e; }
+    } catch (e) {
+      if (!isNotFound(e)) throw e;
+      if (!parts.length) throw goneError(this.name, e); // the data folder itself
+      return []; // a folder inside it that is not there (no contracts/ yet)
+    }
   };
   FolderStorage.prototype.read = async function (path, max) {
     var parts = filePath(path), name = parts.pop();
@@ -72,13 +90,32 @@
       return { bytes: new Uint8Array(await file.arrayBuffer()), size: file.size, lastModified: file.lastModified };
     } catch (e) { if (isNotFound(e)) return null; throw e; }
   };
+  // A file this write creates and then can't write (refused, the disk full) is removed again, if it is still empty, so
+  // that a failed save of a new record leaves no empty file behind (STO-0038).
+  // @relation(STO-0038, scope=function)
   FolderStorage.prototype.write = async function (path, data) {
     var parts = filePath(path), name = parts.pop();
-    var d = await this._dir(parts, true);
-    var handle = await d.getFileHandle(name, { create: true });
-    var writable = await handle.createWritable();
-    await writable.write(data);
-    await writable.close();
+    var d = await this._dir(parts, true), handle, created = false;
+    try { handle = await d.getFileHandle(name); } catch (e) {
+      if (!isNotFound(e)) throw e;
+      handle = await d.getFileHandle(name, { create: true });
+      created = true;
+    }
+    try {
+      var writable = await handle.createWritable();
+      try {
+        await writable.write(data);
+        await writable.close();
+      } catch (e) {
+        try { await writable.abort(); } catch (x) { /* already closed */ }
+        throw e;
+      }
+    } catch (e) {
+      if (created) {
+        try { if ((await handle.getFile()).size === 0) await d.removeEntry(name); } catch (x) { /* it stays; the reader reports it */ }
+      }
+      throw e;
+    }
     return (await handle.getFile()).lastModified;
   };
   FolderStorage.prototype.remove = async function (path) {
@@ -99,7 +136,9 @@
     var self = this;
     Object.keys(files || {}).forEach(function (p) { self.files[p] = { text: files[p], lastModified: ++self.clock }; });
   }
+  // `gone`: the folder is no longer there (tests of STO-0037)
   MemoryStorage.prototype.list = async function (dir) {
+    if (this.gone && !splitPath(dir).length) throw goneError(this.name);
     var prefix = splitPath(dir).join('/');
     prefix = prefix ? prefix + '/' : '';
     var seen = Object.create(null), out = [];

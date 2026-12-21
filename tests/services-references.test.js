@@ -214,8 +214,32 @@ test('H: when the folder can\'t be read again, every delete fails and writes not
     const repo = await world({ 'contracts/c1.toml': 'schema = 1\nnumber = "C1"\n', 'tenders/t9.toml': 'schema = 1\nstate = "lead"\n' });
     const before = snapshot(repo);
     repo.storage.list = async () => { throw new Error('The folder is gone'); };
-    await assert.rejects(del(repo), /The folder is gone/);
+    await assert.rejects(del(repo), /^ReadFailed: The data folder could not be read again, so nothing was saved: The folder is gone\.$/);
     assert.equal(snapshot(repo), before);
+  }
+});
+
+// A save or a delete that reads the folder first, and can't (the browser took the permission back), says so as a
+// refusal of the page, not as an error of the program (M9: a console error and the browser's bare words before);
+// a folder that is gone keeps its own error (STO-0037).
+// @relation(STO-0039, scope=function)
+// @relation(STO-0030, scope=function)
+test('H: a folder that can\'t be read again before a save or a delete is a refusal that says so; one that is gone stays gone', async () => {
+  const acts = [
+    (r) => SC.save_contract(r, EDITOR, 'c1', { number: 'C1', aka: 'x' }), (r) => ST.save_tender(r, EDITOR, 't9', { aka: 'x' }),
+    (r) => SC.add_journal_entry(r, EDITOR, 'c1', { date: '2026-01-01', description: 'd' }), (r) => SL.delete_supplier(r, ADMIN, '6'),
+    (r) => SS.delete_scope(r, ADMIN, '4'), (r) => SC.delete_contract(r, ADMIN, 'c1'), (r) => ST.delete_tender(r, ADMIN, 't9'),
+  ];
+  for (const act of acts) {
+    const repo = await world({ 'contracts/c1.toml': 'schema = 1\nnumber = "C1"\n', 'tenders/t9.toml': 'schema = 1\nstate = "lead"\n' });
+    const before = snapshot(repo);
+    repo.storage.list = async () => { const e = new Error('The request is not allowed by the user agent or the platform in the current context.'); e.name = 'NotAllowedError'; throw e; };
+    await assert.rejects(act(repo), (e) => e.name === 'ReadFailed' && Array.isArray(e.blockers) &&
+      e.message === 'The data folder could not be read again, so nothing was saved: The request is not allowed by the user agent or the platform in the current context.');
+    assert.equal(snapshot(repo), before);
+    const gone = await world({ 'contracts/c1.toml': 'schema = 1\nnumber = "C1"\n', 'tenders/t9.toml': 'schema = 1\nstate = "lead"\n' });
+    gone.storage.gone = true;
+    await assert.rejects(act(gone), (e) => e.name === 'RepoError' && e.code === 'gone');
   }
 });
 
@@ -371,4 +395,226 @@ test('J: the check itself: only an id the model does not show, held by a file th
   assert.equal(C.unknown(m, 'tender', '8'), false);
   assert.equal(C.unknown(m, 'person', 'p1'), false);
   for (const bad of [undefined, null, '', 5, ['9'], { id: '9' }, '../9', 'constructor', '__proto__']) assert.equal(C.unknown(m, 'tender', bad), false, String(bad));
+});
+
+// ---- K (M9): a link to a record that does not exist is kept as written by every save that does not change it
+// (STO-0014: a warning, the value kept; STO-0040). The forms offer it, chosen, so sending it back keeps it and choosing
+// another or none changes it; a save that has no field for it (archive, the journal, the budget) copies it.
+
+const DANGLING = 'schema = 1\nnumber = "1/2026"\nsupplier = "999"\nmanager = "p999"\nscope = "999"\ntender = "999"\nstarts_on = 2026-01-01\nends_on = 2026-12-31\ninherits = ["3", "999"]\n' +
+  '[[journal]]\nid = "e1"\ndate = 2026-01-01\nauthor = "p999"\nauthor_name = "OLD"\nkind = "todo"\nowner = "p998"\ndescription = "x"\n';
+const DANGLING_TENDER = 'schema = 1\nstate = "lead"\naka = "T9"\nscope = "999"\ntender_type = "y999"\nfocal_np = "p999"\nfocal_nac = "p998"\n' +
+  'focal_umc = "p997"\nlots = ["999"]\n[[journal]]\nid = "e2"\ndate = 2026-01-01\nauthor = "p999"\nauthor_name = "OLD"\nkind = "todo"\nowner = "p998"\ndescription = "y"\n';
+const SENT_BACK = { number: '1/2026', aka: 'renamed', supplier: '999', manager: 'p999', scope: '999', tender: '999', inherits: ['3', '999'] };
+
+// @relation(STO-0040, scope=function)
+test('K: a contract keeps a supplier, manager, scope, tender and inherited contract that do not exist when the form sends them back', async () => {
+  const repo = await world({ 'contracts/1.toml': DANGLING, 'contracts/3.toml': 'schema = 1\nnumber = "3/2020"\n', 'tenders/9.toml': TENDER });
+  const warnings = repo.model.problems.filter((p) => p.file === 'contracts/1.toml').map((p) => p.where);
+  assert.ok(['supplier', 'manager', 'scope', 'tender'].every((k) => warnings.includes(k)), warnings.join());
+  const c = await SC.save_contract(repo, EDITOR, '1', SENT_BACK);
+  assert.deepEqual([c.aka, c.supplier, c.manager, c.scope, c.tender, c.inherits], ['renamed', '999', 'p999', '999', '999', ['3', '999']]);
+  assert.match(repo.storage.files['contracts/1.toml'].text, /supplier = "999"\nmanager = "p999"\ntender = "999"/);
+  // the person chooses another, or none: changed, as for any link
+  const d = await SC.save_contract(repo, EDITOR, '1', Object.assign({}, SENT_BACK, { supplier: '5', manager: '', scope: '2', tender: '', inherits: ['3'] }));
+  assert.deepEqual([d.supplier, d.manager, d.scope, d.tender, d.inherits], ['5', null, '2', null, ['3']]);
+  // once changed, the missing id is no longer stored: sending it is refused as any id that does not exist
+  await assert.rejects(SC.save_contract(repo, EDITOR, '1', Object.assign({}, SENT_BACK, { supplier: '999' })), invalid('supplier'));
+  await assert.rejects(SC.save_contract(repo, EDITOR, '1', Object.assign({}, SENT_BACK, { inherits: ['999'] })), invalid('inherits'));
+  // another id that does not exist is refused; a new contract has nothing stored
+  const again = await world({ 'contracts/1.toml': DANGLING });
+  await assert.rejects(SC.save_contract(again, EDITOR, '1', Object.assign({}, SENT_BACK, { supplier: '998' })), invalid('supplier'));
+  await assert.rejects(SC.save_contract(again, EDITOR, null, Object.assign({}, SENT_BACK, { number: 'N' })), invalid('supplier'));
+  // a scope that exists but has sub-scopes (a warning) is kept the same way
+  const parent = await world({ 'contracts/1.toml': 'schema = 1\nnumber = "1/2026"\nscope = "1"\n' });
+  assert.equal((await SC.save_contract(parent, EDITOR, '1', { number: '1/2026', scope: '1', aka: 'x' })).scope, '1');
+  await assert.rejects(SC.save_contract(parent, EDITOR, null, { number: 'N', scope: '1' }), invalid('scope'));
+});
+
+// @relation(STO-0040, scope=function)
+test('K: the saves without the field keep a missing link: archive, restore, a journal entry, a todo done, the notes, the budget', async () => {
+  const repo = await world({ 'contracts/1.toml': DANGLING, 'contracts/3.toml': 'schema = 1\nnumber = "3/2020"\n' });
+  const links = () => { const c = repo.model.contract.get('1'); return [c.supplier, c.manager, c.scope, c.tender, c.inherits.join()]; };
+  const want = ['999', 'p999', '999', '999', '3,999'];
+  await SC.set_archived(repo, EDITOR, '1', true);
+  assert.deepEqual(links(), want);
+  await SC.set_archived(repo, EDITOR, '1', false);
+  await SC.add_journal_entry(repo, EDITOR, '1', { date: '2026-02-01', description: 'n' });
+  await SC.complete_journal_todo(repo, EDITOR, '1', 'e1', true);
+  await SC.update_journal_notes(repo, EDITOR, '1', 'e1', '<p>x</p>');
+  await SC.set_budget(repo, EDITOR, '1', { 'plan-2026': '10,00' });
+  assert.deepEqual(links(), want);
+});
+
+// @relation(STO-0040, scope=function)
+test('K: a tender keeps a missing scope, procedure type, focal points and lot when the form sends them back', async () => {
+  const repo = await world({ 'tenders/9.toml': DANGLING_TENDER });
+  const form = { aka: 'renamed', scope: '999', tender_type: 'y999', focal_np: 'p999', focal_nac: 'p998', focal_umc: 'p997', lots: ['999'] };
+  const t = await ST.save_tender(repo, EDITOR, '9', form);
+  assert.deepEqual([t.aka, t.scope, t.tender_type, t.focal_np, t.focal_nac, t.focal_umc, t.lots], ['renamed', '999', 'y999', 'p999', 'p998', 'p997', ['999']]);
+  const u = await ST.save_tender(repo, EDITOR, '9', Object.assign({}, form, { scope: '', tender_type: 'y1', focal_np: 'p1', lots: [] }));
+  assert.deepEqual([u.scope, u.tender_type, u.focal_np, u.lots], [null, 'y1', 'p1', []]);
+  await assert.rejects(ST.save_tender(repo, EDITOR, '9', Object.assign({}, form, { tender_type: 'y998' })), invalid('tender_type'));
+  await ST.set_archived(repo, EDITOR, '9', true);
+  assert.equal(repo.model.tender.get('9').focal_nac, 'p998');
+});
+
+// @relation(STO-0040, scope=function)
+test('K: a journal entry keeps an author and owner who are not in the folder (they read as nobody) when the form sends none', async () => {
+  const journals = [
+    ['contract', { 'contracts/1.toml': DANGLING }, (r, f) => SC.update_journal_entry(r, EDITOR, '1', 'e1', f), (r) => r.model.contract.get('1').journal[0]],
+    ['tender', { 'tenders/9.toml': DANGLING_TENDER }, (r, f) => ST.update_journal_entry(r, EDITOR, '9', 'e2', f), (r) => r.model.tender.get('9').journal[0]],
+  ];
+  for (const [label, files, update, entry] of journals) {
+    const repo = await world(files);
+    await update(repo, { date: '2026-01-01', description: 'changed', todo: 'on', author: '', owner: '' });
+    assert.deepEqual([entry(repo).author, entry(repo).author_name, entry(repo).owner, entry(repo).description], ['p999', 'OLD', 'p998', 'changed'], label);
+    // another person chosen: changed; made a note: no owner
+    await update(repo, { date: '2026-01-01', description: 'changed', todo: 'on', author: 'p1', owner: 'p2' });
+    assert.deepEqual([entry(repo).author, entry(repo).owner], ['p1', 'p2'], label);
+    const back = await world(files);
+    await update(back, { date: '2026-01-01', description: 'a note', todo: '' });
+    assert.deepEqual([entry(back).kind, entry(back).owner, entry(back).author], ['note', null, 'p999'], label);
+    await assert.rejects(update(back, { date: '2026-01-01', description: 'x', author: 'p998' }), invalid('author'), label);
+  }
+});
+
+// @relation(STO-0040, scope=function)
+test('K: a person keeps a title that is not in the folder when the form sends it back; the grid keeps it too', async () => {
+  const people = BASE['people.toml'].replace('id = "p3"\nref = "RMS"\n', 'id = "p3"\nref = "RMS"\ntitle = "t9"\n');
+  const repo = await world({ 'people.toml': people });
+  assert.equal((await SL.save_person(repo, EDITOR, 'p3', { ref: 'RMS', name: 'Renamed', title: 't9' })).title, 't9');
+  await SL.set_person_field(repo, EDITOR, 'name', { p3: 'Again' });
+  assert.equal(repo.model.person.get('p3').title, 't9');
+  await assert.rejects(SL.save_person(repo, EDITOR, 'p3', { ref: 'RMS', title: 't8' }), (e) => e.name === 'FormError' && !!e.errors.title);
+  await assert.rejects(SL.save_person(repo, EDITOR, null, { ref: 'NEW', title: 't9' }), (e) => e.name === 'FormError' && !!e.errors.title);
+  assert.equal((await SL.save_person(repo, EDITOR, 'p3', { ref: 'RMS', title: '' })).title, null);
+});
+
+// ---- L (M9): a save decides its links and its generated number on the folder as it is now (STO-0039)
+
+// Another tab (or a synchronisation client) writes the folder; `repo` has not read it since.
+// A text the form can't hold as written (a NUL, written \u0000 in the file, which the browser shows as U+FFFD, and a CR,
+// which it shows as a new line) comes back changed though the person did not touch it: it is kept as written. A text
+// the person does change is cleaned and refused as before (a NUL typed: "Null characters are not allowed.").
+// @relation(STO-0040, scope=function)
+test('K: a text the browser can\'t show as written is kept by a save that did not change it', async () => {
+  const contract = 'schema = 1\nnumber = "1/2026"\naka = "Adobe\\u0000CC"\ndescription = "a\\r\\nb\\rc"\ntender_ref = "R\\u0000"\n';
+  const tender = 'schema = 1\nstate = "lead"\ninternal_id = "I\\u0000"\nreference = "R\\u0000"\naka = "T\\u0000"\ndescription = "d\\r\\n"\n';
+  const repo = await world({ 'contracts/1.toml': contract, 'tenders/9.toml': tender });
+  const c0 = repo.model.contract.get('1');
+  assert.deepEqual([c0.aka, c0.description, c0.tender_ref], ['Adobe\u0000CC', 'a\r\nb\rc', 'R\u0000']);
+  const shown = (t) => t.replace(/\u0000/g, '\uFFFD').replace(/\r\n?/g, '\n');
+  const c = await SC.save_contract(repo, EDITOR, '1', { number: '1/2026', aka: shown(c0.aka), description: shown(c0.description), tender_ref: shown(c0.tender_ref), notes: 'n' });
+  assert.deepEqual([c.aka, c.description, c.tender_ref, c.notes], ['Adobe\u0000CC', 'a\r\nb\rc', 'R\u0000', 'n']);
+  assert.match(repo.storage.files['contracts/1.toml'].text, /aka = "Adobe\\u0000CC"/);
+  // changed: cleaned as any text; a NUL typed is refused; a U+FFFD typed where there was none is the person's
+  const d = await SC.save_contract(repo, EDITOR, '1', { number: '1/2026', aka: ' Adobe\uFFFDCC 2 ', description: 'a\nb' });
+  assert.deepEqual([d.aka, d.description, d.tender_ref], ['Adobe\uFFFDCC 2', 'a\nb', '']);
+  await assert.rejects(SC.save_contract(repo, EDITOR, '1', { number: '1/2026', aka: 'x\u0000' }), (e) => e.name === 'FormError' && !!e.errors.aka);
+  // a text without such characters is cleaned as before, even when sent back as stored
+  const e = await SC.save_contract(repo, EDITOR, '1', { number: '1/2026', aka: 'Adobe\uFFFDCC 2' });
+  assert.equal(e.aka, 'Adobe\uFFFDCC 2');
+  const t0 = repo.model.tender.get('9');
+  const t = await ST.save_tender(repo, EDITOR, '9', { internal_id: shown(t0.internal_id), reference: shown(t0.reference), aka: shown(t0.aka), description: shown(t0.description) });
+  assert.deepEqual([t.internal_id, t.reference, t.aka, t.description], ['I\u0000', 'R\u0000', 'T\u0000', 'd\r\n']);
+  // a one-line field drops every line break: a stored one comes back without it, and is kept
+  await repo.storage.write('contracts/1.toml', 'schema = 1\nnumber = "1/2026"\naka = "two\\nlines\\r\\nhere"\n');
+  await repo.refresh();
+  assert.equal((await SC.save_contract(repo, EDITOR, '1', { number: '1/2026', aka: 'twolineshere' })).aka, 'two\nlines\r\nhere');
+  // a journal description too (the entry form)
+  await SC.add_journal_entry(repo, EDITOR, '1', { date: '2026-02-01', description: 'd' });
+  const id = repo.model.contract.get('1').journal[0].id;
+  const text = repo.storage.files['contracts/1.toml'].text.replace('description = "d"', 'description = "d\\u0000e"');
+  await repo.storage.write('contracts/1.toml', text);
+  await repo.refresh();
+  await SC.update_journal_entry(repo, EDITOR, '1', id, { date: '2026-02-01', description: 'd\uFFFDe' });
+  assert.equal(repo.model.contract.get('1').journal[0].description, 'd\u0000e');
+  // a new record has nothing stored: a NUL is refused, U+FFFD kept
+  await assert.rejects(SC.save_contract(repo, EDITOR, null, { number: 'N', aka: 'x\u0000' }), (e) => e.name === 'FormError' && !!e.errors.aka);
+});
+
+const outside = async (repo, path, text) => { if (text === null) await repo.storage.remove(path); else await repo.storage.write(path, text); };
+
+// @relation(STO-0039, scope=function)
+test('L: a supplier, person, scope, tender or contract deleted meanwhile elsewhere is refused by the save that picks it', async () => {
+  const cases = [
+    ['supplier', '6', 'suppliers.toml', BASE['suppliers.toml'].replace('[[suppliers]]\nid = "6"\nname = "Other"\n', '')],
+    ['manager', 'p3', 'people.toml', BASE['people.toml'].replace('[[people]]\nid = "p3"\nref = "RMS"\n', '')],
+    ['scope', '4', 'scopes.toml', BASE['scopes.toml'].replace('[[scopes]]\nid = "4"\nname = "Infra"\n', '')],
+    ['tender', '8', 'tenders/8.toml', null],
+    ['inherits', '7', 'contracts/7.toml', null],
+  ];
+  for (const [k, id, path, text] of cases) {
+    const repo = await world(RECORDS);
+    await outside(repo, path, text);
+    const before = snapshot(repo);
+    await assert.rejects(SC.save_contract(repo, EDITOR, '1', Object.assign({}, CONTRACT_FORM, { [k]: k === 'inherits' ? ['3', id] : id })), invalid(k), k);
+    assert.equal(snapshot(repo), before, k + ': nothing written');
+    assert.ok(!repo.model.problems.some((p) => p.file === 'contracts/1.toml' && p.level === 'warning'), k);
+  }
+  // a tender's type, focal point and lot; a journal entry's owner; a person given a role
+  const t = await world(RECORDS);
+  await outside(t, 'tender-types.toml', BASE['tender-types.toml'].replace('[[types]]\nid = "y2"\ncode = "AD"\n', ''));
+  await assert.rejects(ST.save_tender(t, EDITOR, '9', Object.assign({}, TENDER_FORM, { tender_type: 'y2' })), invalid('tender_type'));
+  await outside(t, 'tenders/6.toml', null);
+  await assert.rejects(ST.save_tender(t, EDITOR, '9', Object.assign({}, TENDER_FORM, { tender_type: 'y1', lots: ['8', '6'] })), invalid('lots'));
+  const j = await world(RECORDS);
+  await outside(j, 'people.toml', BASE['people.toml'].replace('[[people]]\nid = "p1"\nref = "CSA"\n', ''));
+  await assert.rejects(SC.update_journal_entry(j, EDITOR, '1', 'e1', { date: '2026-01-01', description: 'x', todo: 'on', owner: 'p1' }), invalid('owner'));
+  await assert.rejects(SC.add_journal_entry(j, EDITOR, '1', { date: '2026-01-01', description: 'x', author: 'p1' }), invalid('author'));
+  await assert.rejects(ST.add_journal_entry(j, EDITOR, '9', { date: '2026-01-01', description: 'x', author: 'p1' }), invalid('author'));
+  const SE = require('../app/js/services/settings.js');
+  const r = await world(Object.assign({}, RECORDS, { 'settings.toml': 'schema = 1\n[roles]\np1 = "admin"\n' }));
+  await outside(r, 'people.toml', BASE['people.toml'].replace('[[people]]\nid = "p3"\nref = "RMS"\n', ''));
+  await assert.rejects(SE.set_roles(r, ADMIN, { p3: 'editor' }), (e) => e.name === 'FormError' && /no longer exists/.test(e.errors.role_p3[0]));
+});
+
+// @relation(STO-0039, scope=function)
+test('L: the file a save writes is still compared with the text its form was drawn from: changed elsewhere, it asks', async () => {
+  const repo = await world(RECORDS);
+  await outside(repo, 'contracts/1.toml', CONTRACT.replace('number = "1/2026"', 'number = "Colleague"'));
+  await outside(repo, 'suppliers.toml', BASE['suppliers.toml'].replace('Other', 'Renamed'));
+  await assert.rejects(SC.save_contract(repo, EDITOR, '1', CONTRACT_FORM), (e) => e.code === 'conflict' && e.paths.join() === 'contracts/1.toml');
+  assert.match(repo.storage.files['contracts/1.toml'].text, /Colleague/);
+  assert.equal(repo.model.supplier.get('6').name, 'Renamed', 'the rest of the folder was read again');
+  await assert.rejects(SC.update_journal_entry(repo, EDITOR, '1', 'e1', { date: '2026-01-01', description: 'x' }), (e) => e.code === 'conflict');
+  const t = await world(RECORDS);
+  await outside(t, 'tenders/9.toml', TENDER.replace('aka = "T9"', 'aka = "Colleague"'));
+  await assert.rejects(ST.save_tender(t, EDITOR, '9', TENDER_FORM), (e) => e.code === 'conflict');
+  await assert.rejects(ST.update_journal_entry(t, EDITOR, '9', 'e2', { date: '2026-01-01', description: 'x' }), (e) => e.code === 'conflict');
+  // the folder can't be read again: the save fails, nothing written
+  const g = await world(RECORDS);
+  g.storage.gone = true;
+  const before = snapshot(g);
+  await assert.rejects(SC.save_contract(g, EDITOR, '1', CONTRACT_FORM), (e) => e.code === 'gone');
+  assert.equal(snapshot(g), before);
+  // the role is checked before the folder is read
+  let listed = 0;
+  const list = g.storage.list.bind(g.storage);
+  g.storage.list = async (p) => { listed++; return list(p); };
+  await assert.rejects(SC.save_contract(g, { person: 'p3', role: 'viewer' }, '1', CONTRACT_FORM), refused('Forbidden'));
+  assert.equal(listed, 0);
+});
+
+// CTR-0010 (reqs F3): a contract that arrived with the next generated number, settings.toml unchanged
+// @relation(STO-0039, scope=function)
+// @relation(CTR-0010, scope=function)
+test('L: a generated number is not given twice when a contract arrived meanwhile with it and settings.toml did not change', async () => {
+  let t = Date.UTC(2026, 5, 15, 10);
+  const storage = new MemoryStorage(Object.assign({}, BASE, { 'settings.toml': 'schema = 1\n[counters]\n2026 = 1\n', 'contracts/a.toml': 'schema = 1\nnumber = "ctr-2026-001"\n' }));
+  const repo = new Repo(storage, { now: () => (t += 1000) });
+  await repo.load();
+  await storage.write('contracts/b.toml', 'schema = 1\nnumber = "ctr-2026-002"\n'); // a synchronisation that brought the contract first
+  const c = await SC.save_contract(repo, EDITOR, null, { number: '', aka: 'new' });
+  assert.equal(c.number, 'ctr-2026-003');
+  const offered = await SC.save_contract(repo, EDITOR, null, { number: 'ctr-2026-004', aka: 'typed' });
+  assert.equal(offered.number, 'ctr-2026-004');
+  await storage.write('contracts/x.toml', 'schema = 1\nnumber = "ctr-2026-005"\n');
+  // the form offered ctr-2026-005 before it arrived: the next free one is given, as for any number taken
+  assert.equal((await SC.save_contract(repo, EDITOR, null, { number: 'ctr-2026-005', aka: 'late' })).number, 'ctr-2026-006');
+  const numbers = repo.model.contracts.map((x) => x.number).sort();
+  assert.deepEqual(numbers, ['ctr-2026-001', 'ctr-2026-002', 'ctr-2026-003', 'ctr-2026-004', 'ctr-2026-005', 'ctr-2026-006']);
+  assert.ok(!repo.model.problems.some((p) => /also the number/.test(p.message)));
+  assert.match(storage.files['settings.toml'].text, /2026 = 6/);
 });

@@ -2,21 +2,24 @@
 // @relation(GNT-0005, scope=file)
 // @relation(GNT-0006, scope=file)
 // @relation(GNT-0007, scope=file)
+// @relation(UI-0026, scope=file)
+// @relation(STO-0043, scope=file)
 // The Gantt by scope, drawn in the browser from the data of CM.reports.gantt.build (the original's dashboard/gantt.py).
 // The original's static/js/gantt-scopes.js, changed only where it touched the server or had to run again after a
 // navigation (the page is drawn by the shell, not loaded): CM.draw.gantt(holder, data, host) instead of reading the
 // page's JSON, returning what undoes it (the listener of the document); the chart reloaded from ?data=1 after a change
 // in the side panel is the shell's redrawing of the page (UI-0016), which keeps the folds and filters in
-// localStorage and the scroll in `kept`. The decisions (lanes, window, axis, tree, arrow shapes) are in gantt-core.js
+// localStorage (per data folder, `host.store`) and the scroll and the search in `kept`; the item open in a panel
+// that is put back as it was (`restore`) is marked without scrolling to it, as the original's redraw does. The decisions (lanes, window, axis, tree, arrow shapes) are in gantt-core.js
 // and tested under Node; this file is the wiring: it needs a manual check against the UAT suite (WEB-GNT-*).
 (function () {
   "use strict";
 
   var core = window.GanttCore;
-  var kept = null; // {url, left, top}: where the chart was scrolled when the page was left or drawn again
+  var kept = null; // {url, left, top, search, index}: the chart's scroll and search when the page was left or drawn again
   var ROW = 22, BAR = 14, CONTRACT_H = BAR + 4, INDENT = 14, ARROW_INSET = 6, INHERIT_INSET = 8;
   var ZOOM_STEP = 1.5, ZOOM_MAX = 12, CHART_MIN_H = 140;
-  var KEY = "gantt-scopes";
+  var BASE_KEY = "gantt-scopes";
 
   function el(parent, tag, cls, text, attrs) {
     var node = document.createElement(tag);
@@ -27,14 +30,37 @@
     return node;
   }
 
+  // The choices kept in localStorage, read back: only the known keys, each with the type it must have, are taken;
+  // broken JSON, what is not an object, a key of another type, `__proto__` and unknown keys leave the defaults. The
+  // original copied whatever was stored (`Object.assign`); what is stored can be changed by any page of the same
+  // address (M9 security review). The search is never taken from it: the page sets it.
+  // @relation(GNT-0006, scope=function)
+  // @relation(STO-0043, scope=function)
+  function settingsFrom(text) {
+    var state = { scopedOnly: false, showAttic: false, showUndated: false, zoom: 1, collapsed: [], from: "", to: "", label: null, search: "" };
+    var saved;
+    try { saved = JSON.parse(text || "{}"); } catch (e) { return state; }
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return state;
+    var own = function (k) { return Object.prototype.hasOwnProperty.call(saved, k); };
+    ["scopedOnly", "showAttic", "showUndated"].forEach(function (k) { if (own(k) && typeof saved[k] === "boolean") state[k] = saved[k]; });
+    if (own("zoom") && typeof saved.zoom === "number" && saved.zoom >= 1 && saved.zoom <= ZOOM_MAX) state.zoom = saved.zoom;
+    if (own("collapsed") && Array.isArray(saved.collapsed)) state.collapsed = saved.collapsed.filter(function (k) { return typeof k === "string"; });
+    ["from", "to"].forEach(function (k) { if (own(k) && typeof saved[k] === "string") state[k] = saved[k]; });
+    if (own("label") && typeof saved.label === "number" && isFinite(saved.label) && saved.label > 0) state.label = saved.label;
+    return state;
+  }
+
   function mount(holder, data, host) {
     var model = core.prepare(data);
+    var KEY = BASE_KEY + (host.store ? ":" + host.store : ""); // the folds name scopes of this folder: kept per folder
+    var again = !!(host.redraw && kept && kept.url === host.url); // drawn again where it stands: the search stays
 
     // What the person chose survives a reload (a convenience: the chart works without it)
-    var state = { scopedOnly: false, showAttic: false, showUndated: false, zoom: 1, collapsed: [], from: "", to: "", label: null, search: "" };
-    try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* private window */ }
+    var stored = null;
+    try { stored = localStorage.getItem(KEY); } catch (e) { /* private window */ }
+    var state = settingsFrom(stored);
     var collapsed = new Set(state.collapsed);
-    state.search = "";
+    state.search = again && kept.search ? kept.search : "";
     function save() {
       state.collapsed = Array.from(collapsed);
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private window */ }
@@ -44,7 +70,7 @@
     root.style.setProperty("--gs-label-w", "440px");
     var toolbar = el(root, "div", "gs-toolbar");
     var out = el(root, "div");
-    var view = null, resizeObserver = null, shownGroups = [], searchResults = [], searchIndex = 0;
+    var view = null, resizeObserver = null, shownGroups = [], searchResults = [], searchIndex = again && kept.search ? kept.index : 0;
     var undatedOpen = false;
 
     // Links to a contract or tender carry data-detail, so detail-panel.js opens them as a page or in the side
@@ -88,6 +114,7 @@
     var searchPrev = el(searchBox, "button", "", "↑", { title: "Previous result", type: "button" });
     var searchNext = el(searchBox, "button", "", "↓", { title: "Next result", type: "button" });
     var searchStatus = el(searchBox, "span", "gs-search-status", "", { "aria-live": "polite" });
+    searchInput.value = state.search;
 
     el(toolbar, "div", "gs-spacer");
     [["−", "Zoom out", function () { setZoom(state.zoom / ZOOM_STEP); }],
@@ -266,7 +293,8 @@
 
     var onPanel = function (ev) {
       activeUrl = ev.detail && ev.detail.href || null;
-      if (activeUrl && model) {
+      var restore = !!(ev.detail && ev.detail.restore); // the view put back as it was: mark, neither unfold nor scroll
+      if (activeUrl && model && !restore) {
         // unfold what hides it, then draw again with the item marked and in view
         var shown = core.shownScopes(model, state).filter(function (s) { return s.tenders.length || s.contracts.length; });
         var keys = core.keysHolding(core.buildTree(shown), activeUrl);
@@ -278,7 +306,7 @@
           if (view) view.chart.scrollLeft = left;
         }
       }
-      markActive(true);
+      markActive(!restore);
     };
     document.addEventListener("detail-panel:change", onPanel);
 
@@ -554,7 +582,8 @@
         var details = el(out, "details", "gs-undated");
         details.open = undatedOpen;
         details.addEventListener("toggle", function () { undatedOpen = details.open; });
-        el(el(details, "summary"), "strong", "No dates (not in the chart): " + undated.length);
+        // the original passes the text as the class (an empty summary): a defect of the original, mended (GNT-0006)
+        el(el(details, "summary"), "strong", null, "No dates (not in the chart): " + undated.length);
         var p = el(details, "p");
         undated.forEach(function (item, i) {
           if (i) p.appendChild(document.createTextNode(", "));
@@ -569,9 +598,9 @@
     return function unmount() {
       document.removeEventListener("detail-panel:change", onPanel);
       if (resizeObserver) resizeObserver.disconnect();
-      kept = view ? { url: host.url, left: view.chart.scrollLeft, top: view.chart.scrollTop } : null;
+      kept = view ? { url: host.url, left: view.chart.scrollLeft, top: view.chart.scrollTop, search: state.search, index: searchIndex } : null;
     };
   }
 
-  (window.CM = window.CM || {}).draw = Object.assign(window.CM.draw || {}, { gantt: mount });
+  (window.CM = window.CM || {}).draw = Object.assign(window.CM.draw || {}, { gantt: mount, ganttSettings: settingsFrom });
 })();

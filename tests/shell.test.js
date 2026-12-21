@@ -39,6 +39,48 @@ test('the policy allows no inline script and no eval', () => {
   assert.doesNotMatch(html, /<[^>]+\son\w+=/);
 });
 
+// M9 (OWASP ZAP baseline): styles come from the application's files only; the page writes style attributes (bar
+// widths, positions) but never a <style> element, so only attributes may be inline (style-src-attr)
+// @relation(SEC-0001, scope=function)
+test('the policy allows no inline style element, only style attributes', () => {
+  const dir = (name) => { const m = new RegExp('(?:^|;\\s*)' + name + ' ([^;]+)').exec(csp); return m ? m[1].trim() : null; };
+  assert.equal(dir('style-src'), "'self' file:");
+  assert.equal(dir('style-src-attr'), "'unsafe-inline'");
+  assert.equal(dir('style-src-elem'), null, 'elements fall back to style-src');
+  assert.doesNotMatch(html, /<style[\s>]/i);
+});
+
+// M9 audit (F10): each directive of the page's policy, so that opening one (a form sent elsewhere, pictures of data:
+// or another site, plugins, scripts by double click lost) fails a test
+// @relation(SEC-0001, scope=function)
+test('the policy: every directive as it must be, nothing else', () => {
+  const dirs = Object.fromEntries(csp.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+    const [name, ...values] = d.split(/\s+/);
+    return [name, values.join(' ')];
+  }));
+  assert.deepEqual(dirs, {
+    'default-src': "'none'", 'script-src': "'self' file:", 'style-src': "'self' file:", 'style-src-attr': "'unsafe-inline'",
+    'img-src': "'self' blob: file:", 'connect-src': "'self'", 'manifest-src': "'self' file:", 'worker-src': "'self'",
+    'object-src': "'none'", 'base-uri': "'none'", 'form-action': "'none'",
+  });
+  assert.doesNotMatch(dirs['img-src'], /data:|https?:|\*/);
+  assert.doesNotMatch(dirs['script-src'] + dirs['style-src'], /unsafe/);
+  assert.equal((html.match(/http-equiv="Content-Security-Policy"/g) || []).length, 1);
+});
+
+// @relation(STO-0002, scope=function)
+test('vendored libraries are pinned: each says its version in its first line', () => {
+  for (const lib of fs.readdirSync(path.join(ROOT, 'vendor'))) {
+    const files = fs.readdirSync(path.join(ROOT, 'vendor', lib)).filter((f) => f.endsWith('.js'));
+    assert.ok(files.length > 0, lib);
+    for (const f of files) {
+      const first = read('vendor/' + lib + '/' + f).split('\n')[0];
+      assert.match(first, new RegExp('^/\\*! ' + lib + ' \\d+\\.\\d+\\.\\d+ \\| '), lib + '/' + f);
+    }
+  }
+  assert.match(read('vendor/smol-toml/smol-toml.js').split('\n')[0], /smol-toml 1\.9\.1 \| BSD-3-Clause/);
+});
+
 test('only classic scripts, all local and present', () => {
   assert.doesNotMatch(html, /type="module"/);
   for (const ref of refs) {
@@ -79,10 +121,41 @@ test('every module of the pages, the services and the domain is loaded by the pa
   assert.ok(!loaded.some((f) => /proof/.test(f)), 'the M0 proof page is gone');
 });
 
+// @relation(TND-0012, scope=function)
+// @relation(UI-0020, scope=function)
 test('the page has the menubar of the original and the places the shell fills', () => {
   const nav = /<nav class="main-nav" id="main-nav" hidden>([\s\S]*?)<\/nav>/.exec(html)[1];
   assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]),
     [['#/', 'Dashboard'], ['#/contracts', 'Contracts'], ['#/tenders', 'Tenders'], ['#/todos', 'Todos'], ['#/settings', 'Settings']]);
   for (const id of ['tenant', 'who', 'problems-link', 'banner', 'messages', 'view', 'nav-todos']) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.match(html, /data-theme-select/);
+});
+
+// Chrome reads a manifest named on a file:// page and prints two errors in the console (it may not fetch it there):
+// the page names it only when it is served over http or https, where it can be installed.
+// @relation(UI-0015, scope=function)
+test('the manifest is named only on http and https, not on file://', () => {
+  const vm = require('node:vm');
+  assert.doesNotMatch(html, /rel="manifest"/);
+  assert.ok(cached.includes('manifest.webmanifest'));
+  const run = (protocol, sw) => {
+    const added = [], registered = [];
+    const document = {
+      createElement: (tag) => ({ tag }),
+      head: { appendChild: (el) => added.push(el) }
+    };
+    const navigator = sw ? { serviceWorker: { register: (u) => { registered.push(u); return Promise.resolve(); } } } : {};
+    vm.runInNewContext(read('app/js/sw-register.js'), { document, navigator, location: { protocol } });
+    return { links: added.map((el) => el.tag + ' ' + el.rel + ' ' + el.href), registered };
+  };
+  assert.deepEqual(run('file:', true), { links: [], registered: [] });
+  assert.deepEqual(run('http:', true), { links: ['link manifest manifest.webmanifest'], registered: ['sw.js'] });
+  assert.deepEqual(run('https:', false), { links: ['link manifest manifest.webmanifest'], registered: [] }, 'installable without a worker too');
+});
+
+// A browser that can't write a folder reads the files once, when they are chosen (M9 audit, F10.5): the banner says so.
+// @relation(STO-0004, scope=function)
+test('the read-only banner says the folder is shown as it was when chosen, and that a reload asks for it again', () => {
+  const main = read('app/js/main.js').replace(/\s+/g, ' ');
+  assert.match(main, /The pages show the folder as it was when it was chosen: a change made to it since shows once it is chosen again, and reloading the page asks for it again\./);
 });

@@ -16,12 +16,12 @@ UID: JTD-0002
 TITLE: Write a todo in a journal
 STATEMENT: >>>
 The form that creates a journal entry, and the Log window, shall offer "This is a
-todo", an optional Owner (a person of the tenant) and an optional Due date. When
+todo", an optional Owner (a key person of the data folder) and an optional Due date. When
 "This is a todo" is ticked the entry is a todo with that owner and due date; the
 owner and the due date may both be left empty. When it is not ticked the entry is
 a note, and an owner or a due date given without the tick is refused with a
 message and nothing is saved. The description rules of the entry apply to a
-todo.
+todo. (Restated in ContractMgr2, M9: the tenant is the data folder, JTD-0009.)
 <<<
 
 [REQUIREMENT]
@@ -40,11 +40,13 @@ UID: JTD-0004
 TITLE: Completion box
 STATEMENT: >>>
 In the journal view, the row of a todo shall have a completion check box.
-Ticking it marks the todo done and unticking it opens it again, by a POST that
-returns to the view it was sent from; doing either twice changes nothing and the
-time it was first marked done is kept. A note can't be completed (the request is
-refused with a message), and a request for an entry that does not exist or
-belongs to another tenant or to another contract or tender is not found.
+Ticking it marks the todo done and unticking it opens it again, and the view it
+was ticked in is shown again; doing either twice changes nothing and the
+time it was first marked done is kept. A note can't be completed (the action is
+refused with a message), and an entry that does not exist or
+belongs to another contract or tender is not found. (Restated in ContractMgr2, M9:
+there is no server, so the box calls the service instead of sending a POST, and
+the view stays as it is, the side panel included, UI-0016; there is no other tenant.)
 <<<
 
 [REQUIREMENT]
@@ -62,7 +64,7 @@ TITLE: A todo in the journal view
 STATEMENT: >>>
 A todo shall be presented in the journal with its date (the creation date of the
 entry), its owner and its description, the completion box before the
-description, and under it its status, due date and the date it was completed.
+description and a space between them, and under it its status, due date and the date it was completed.
 Viewers see the box disabled and can't use it.
 <<<
 

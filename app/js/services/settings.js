@@ -52,9 +52,10 @@
   // of the folder; each value a role, or empty. Errors are per person, under the field "role_<id>".
   // @relation(STO-0007, scope=function)
   // @relation(STO-0032, scope=function)
+  // @relation(STO-0039, scope=function)
   async function set_roles(repo, actor, roles) {
     C.need(actor, 'admin');
-    var m = repo.model;
+    var m = await C.current(repo, ['settings.toml']); // the people as they are now; settings.toml as the page saw it
     var ids = roles !== null && typeof roles === 'object' && !Array.isArray(roles) ? Object.keys(roles) : [];
     if (!ids.length) throw C.ServiceError('Nothing to change.', { name: 'SettingsError' });
     var next = C.form(function (add) {

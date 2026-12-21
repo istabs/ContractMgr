@@ -36,6 +36,9 @@ pointer is over it or it has the keyboard focus, and that can be dismissed with 
 click. A message that reports a refusal or an error shall not disappear by
 itself, because it has to be read and understood; it shall stay in the page until
 the next action. Where scripts do not run, every message shall remain in the page.
+(Restated in ContractMgr2, M9: the clause on a browser where scripts do not run is
+withdrawn: the page is its scripts, and without them it shows nothing but its
+menubar. The messages are given by the shell to toast.js, the original's script.)
 <<<
 
 [REQUIREMENT]
@@ -64,11 +67,12 @@ chooses how the detail of an item opens: replacing the list with the item's page
 (the default), or in a panel at the right of the list, which stays in view while
 the item is read and has a way to close it and a link to open the item as a page.
 The choice shall be remembered by the browser. Opening with a modifier key or the
-middle button shall keep the browser's behaviour, and where scripts do not run, or
-the window is narrow, the item shall open as a page. The panel shall show exactly
+middle button shall keep the browser's behaviour, and where
+the window is narrow (under 900 px) the item shall open as a page. The panel shall show exactly
 what the page shows, with the same permissions. In both lists the link that opens
 the detail is the identifier of the item (the number of a contract, the reference of
-a tender), never its name.
+a tender), never its name. (Restated in ContractMgr2, M9: the clause on a browser
+where scripts do not run is withdrawn, the page being its scripts.)
 <<<
 
 [REQUIREMENT]
@@ -123,11 +127,13 @@ TITLE: Delete from the edit form
 STATEMENT: >>>
 The edit form of an existing record (contract, tender, supplier, key person,
 procedure type, journal entry) shall show, beside Save, a Delete button for
-tenant administrators, which asks for confirmation before anything is sent and
+administrators, which asks for confirmation before anything is sent and
 then deletes the record under the same rules as the Delete in the list or page
 (a record that is in use is refused with the reason). Editors do not see the
 button; the form for a new record does not have it. Delete is a form of its own,
-tied to the button, not nested in the edit form.
+tied to the button, not nested in the edit form. (Restated in ContractMgr2, M9:
+the tenant administrator is the person chosen in "Who am I?" whose role in the
+data folder is admin.)
 <<<
 
 [REQUIREMENT]
@@ -196,7 +202,11 @@ path with its query; the view is remembered per tab with its query and scroll
 position, and after a save the page itself goes to the view remembered. Where the
 original redirects a save or a delete to a list (the Suppliers form and its Delete),
 the page goes to that list as it was last left, with its sort, filters and page,
-else to the list itself; a delete from the list draws the list again as it is.)
+else to the list itself; a delete from the list draws the list again as it is.
+In M9: there is no server, so the clause on the address sent with the form and
+followed by the server is withdrawn; the pages that edit a journal line or a change of
+state go to the remembered view themselves, and only when it is a route of this
+application, else to the contract or the tender.)
 <<<
 
 [REQUIREMENT]
@@ -221,8 +231,11 @@ The Archive/Restore button of a contract or tender and the Replan due dates butt
 panel that shows the item stays where it is and its detail is replaced by the updated one
 (button, state, journal and a confirmation toast). When the item is shown in the side panel
 of the Contracts Gantt, the chart shall be redrawn with the change (archived items appear or
-disappear according to its Archive toggle), keeping its folds, filters and scroll. Without
-JavaScript the button works as before and returns to the item.
+disappear according to its Archive toggle), keeping its folds, filters, search and scroll; the
+item stays marked and the chart is not scrolled to it (UI-0026). Without
+JavaScript the button works as before and returns to the item. (Restated in
+ContractMgr2, M9: the clause without JavaScript is withdrawn, the page being its
+scripts.)
 <<<
 
 [REQUIREMENT]
@@ -265,11 +278,11 @@ original's: the name ContractMgr (leading to the Dashboard), the name of the
 organisation (or of the folder when it has none), and the entries Dashboard,
 Contracts, Tenders, Todos (with the number of open todos when there are any) and
 Settings, in that order; then the choice of theme (UI-0013) and "Who am I?" with
-the role (STO-0033). An entry whose page is not built yet shall lead to a page
-that says it arrives in a later version. Before a folder is open, the page shall
+the role (STO-0033). Before a folder is open, the page shall
 offer to choose one, to reopen the last one (STO-0003), to open one for reading
 only in a browser that cannot write it (STO-0004) and the demonstration
-(STO-0005), and show the version.
+(STO-0005), and show the version. (Restated in M9: the clause on entries whose page
+was not built yet is withdrawn, every page of the menu being built.)
 <<<
 
 [REQUIREMENT]
@@ -293,7 +306,9 @@ A question the application asks before it acts (a deletion, reload or overwrite)
 shall be a dialog over the page that keeps the keyboard inside it, answers Cancel
 to Escape, and gives the focus back to where it was when it closes. The wording of
 a deletion's question shall be the original's ("Delete this record?", "Delete
-<name>?"); nothing is done unless the person agrees.
+<name>?"); nothing is done unless the person agrees. The answer shall be taken
+when the button is pressed or Escape is, without waiting for the browser to draw
+the page again (a window in the background is not drawn).
 <<<
 
 [REQUIREMENT]
@@ -333,4 +348,19 @@ Durations and the selectors of the Activity report are in the address, so that
 reloading and "‹ Back" keep them; a parameter that is no valid choice is the
 original's default. Nothing a page draws can run code: every value is escaped, and
 the only style written is a number or a colour.
+<<<
+
+[REQUIREMENT]
+UID: UI-0026
+TITLE: A view drawn again where it stands keeps what the person was looking at
+STATEMENT: >>>
+When the page draws the same view again without the person leaving it (the folder
+read again when the window gets the focus, a change made in the side panel or in
+place, another person chosen in "Who am I?", Reload after a conflict), the side
+panel shall stay open on the same item, scrolled as it was, with its row still
+selected and the view still beside it; the Contracts Gantt shall keep its search,
+the Budget and the Fulfilment Plan their search and the scopes folded by a click,
+and the Procurement Priority its scenario, scale, priorities shown, filter, sort
+and the tender pinned. A view reached by navigation starts as the original's page
+does.
 <<<

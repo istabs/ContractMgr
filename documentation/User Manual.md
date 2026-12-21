@@ -18,7 +18,7 @@ ContractMgr2 has no sign-in and no server: your organisation's records are text 
 
 - **Choose a folder…** (Chrome and Edge): pick the data folder and allow the browser to *view and edit* it. An empty folder starts a new organisation.
 - **Reopen folder "name"**: the next time, the last folder you used is offered with one click. If the browser still has your permission it opens by itself; otherwise the click asks for the permission again. **Choose another folder…** picks a different one; the browser remembers each folder you chose, and what you chose in *Who am I?* for each of them.
-- **Open a folder (read only)…** (Safari, Firefox, phones and tablets): these browsers can't write a folder, so the folder opens for **reading only**. A banner says so on every page and no button that changes a record is shown. To edit, open the folder in Chrome or Edge.
+- **Open a folder (read only)…** (Safari, Firefox, phones and tablets): these browsers can't write a folder, so the folder opens for **reading only**. A banner says so on every page and no button that changes a record is shown. These browsers read the files once, when you choose the folder: a change made to the folder afterwards shows only once you choose it again, and reloading the page asks for the folder again. To edit, open the folder in Chrome or Edge.
 - **Try it with the example data**: a **demonstration** with made-up contracts, tenders and people. You can change anything; nothing is saved anywhere, and reloading the page starts again from the example. A banner says so, with a link to leave it. The address of the demonstration ends in `?demo`.
 
 To use another folder, open **Settings** and press **Close the folder** (or **Leave the demonstration**).
@@ -47,7 +47,7 @@ Your **role** is shown beside your name and decides which controls you see:
 | Editor | Add and change contracts, tenders, journal entries, todos, suppliers, people and titles |
 | Viewer | Read everything |
 
-With nobody chosen, or a person without a role, you read like a viewer. A new folder, where nobody has a role yet, makes **everyone an administrator** until roles are given in Settings, so that the first person can set them up.
+With nobody chosen, or a person without a role, you read like a viewer. While `settings.toml` has a problem (see [Problems of the folder](#problems-of-the-folder)), the roles can't be fully known: the roles it could read still apply, a person it gives none reads only (the menubar says *roles unknown* instead of *no role*), and the pages that change a record tell them that `settings.toml` must be fixed first. A new folder, where nobody has a role yet, makes **everyone an administrator** until roles are given in Settings, so that the first person can set them up.
 
 ## Settings
 
@@ -201,25 +201,26 @@ After saving a line you come back to where you were: the record's page or panel,
 
 ## The Dashboard and the reports
 
-The first page of the menubar is the **Dashboard**: cards that open the maps (*Contracts Gantt*, *Procurement Workflow*, *Procurement Priority*, *Budget*, *Todos*) with a live summary, small buttons to the *Activity report*, *Fulfilment Plan* and *Duration by procedure type*, the number of active tenders and of contracts in force, the funnel of tenders by state (click it for the workflow), the contracts ending within six months with no continuity and the contracts at risk from a late tender. Every report reads the folder as it is now and is drawn again when the folder changes.
+The first page of the menubar is the **Dashboard**: cards that open the maps (*Contracts Gantt*, *Procurement Workflow*, *Procurement Priority*, *Budget*, *Todos*) with a live summary, small buttons to the *Activity report*, *Fulfilment Plan* and *Duration by procedure type*, the number of active tenders and of contracts in force, the funnel of tenders by state (click it for the workflow), the contracts ending within six months with no continuity and the contracts at risk from a late tender. Every report reads the folder as it is now and is drawn again when the folder changes: drawn again where you are (coming back to the window, an action in the side panel), it keeps its search, what you folded or left out and the panel open on its item; opened anew from the menubar, it starts afresh.
 
-- **Contracts Gantt**: contracts in a row per scope, tenders below, an arrow from each tender to its contract. Click a scope or group to fold it; the buttons *Scope*, *Archive* and *No dates* filter, *From* and *To* choose the window, *−*, *Fit* and *+* zoom, *Collapse*, *Scopes* and *Expand* fold everything; the search finds text and moves between results with Enter. *Open as: Side panel* opens a contract or tender beside the chart, which marks it and unfolds what hides it.
+- **Contracts Gantt**: contracts in a row per scope, tenders below, an arrow from each tender to its contract. Click a scope or group to fold it; the buttons *Scope*, *Archive* and *No dates* filter, *From* and *To* choose the window, *−*, *Fit* and *+* zoom, *Collapse*, *Scopes* and *Expand* fold everything; the search finds text and moves between results with Enter. *Open as: Side panel* opens a contract or tender beside the chart, which marks it and unfolds what hides it. What you fold and filter is remembered by the browser for each data folder.
 - **Procurement Workflow**: the states of a tender with the number of tenders in each; click a box to list them.
 - **Procurement Priority**: the tenders to treat first by their impact on next year's execution; choose the scenario, the scale and the tiers, filter, click a bubble or a row for its detail, *i* explains each figure. `?year=` in the address chooses another year.
-- **Budget** and **Fulfilment Plan**: the charges of a year by scope and period. Choose the *Year*, the *View* (year, half, quarter, month), the *Detail* level; tick or untick a scope to leave it out; search by words. Contracts open as a page or in the side panel.
+- **Budget** and **Fulfilment Plan**: the charges of a year by scope and period. Choose the *Year*, the *View* (year, half, quarter, month), the *Detail* level; tick or untick a scope to leave it out (remembered for each data folder); search by words. Contracts open as a page or in the side panel.
 - **Duration by procedure type**: one button per type; bars and table of the estimated and the verified days of each state.
 - **Activity report**: choose the *User* and the *Period* (last 7 days, this week, last week, month, quarter, year, custom dates); the slides list the changes of state, the journal entries of tenders and contracts, the todos and the highlights. *Present* shows them full screen (arrows or space, a number and Enter, **b**/**w** for a black or white screen, Esc). A period of more than 120 bars is summed by year. *Highlights* lists the user's notes of the period; editors add and change them, administrators delete them.
 
 ## Opening a contract or a tender: page or side panel
 
-The Contracts and Tenders lists have a switch, *Open as: Page / Side panel*, at the top right. With **Page** (the default) a click on the number of a contract or the reference of a tender replaces the list with its page. With **Side panel** it opens at the right of the list, so you can read one after another; **Open as page** in its bar opens it on its own, **✕** closes it. The choice is remembered by the browser. On a narrow window (under 900 px) items always open as pages. **Archive / Restore**, **Replan due dates**, the *done* box of a todo, **Delete** of a journal line and the **+** window act in place and leave the panel open; changing the state of a tender takes you to its page.
+The Contracts and Tenders lists have a switch, *Open as: Page / Side panel*, at the top right. With **Page** (the default) a click on the number of a contract or the reference of a tender replaces the list with its page. With **Side panel** it opens at the right of the list, so you can read one after another; **Open as page** in its bar opens it on its own, **✕** closes it. The choice is remembered by the browser. On a narrow window (under 900 px) items always open as pages. **Archive / Restore**, **Replan due dates**, the *done* box of a todo, **Delete** of a journal line and the **+** window act in place and leave the panel open, where it was scrolled; so does coming back to the window when the folder changed, and *Who am I?*; changing the state of a tender takes you to its page.
 
 ## Problems of the folder
 
 The files of the folder may be changed by other programs or by hand, so the application checks everything it reads. What it can't use is reported, not hidden: when there are problems, the menubar shows **⚠ N problems** (red when one is an error). Click it for the list: each problem with its level, its file, the place in the file and what is wrong.
 
 - An **error** means something was left out (a file that is not valid, a line the application does not understand, a copy left by a synchronisation client such as `suppliers (conflicted copy).toml`). The application does not write that file until it is fixed, and it does not delete a record that such a file might use.
-- A **warning** is a rule the file breaks (a name used twice, a reference to a record that does not exist): the value is kept as written.
+- An **empty** record file (no text at all, as a save interrupted half-way can leave) is an error too: it is not counted as a record. Remove it, or put back its content from a copy.
+- A **warning** is a rule the file breaks (a name used twice, a reference to a record that does not exist): the value is kept as written. In the record's form, such a reference is offered chosen and marked *(not found)*: saving without changing it keeps it, so that it works again when the missing record comes back; choose another (or none) to change it. A text the form can't show exactly as written (a control character written `\u0000` in the file) is kept as written too, unless you change it.
 
 Fix the file in a text editor and come back to the page: it reads the folder again by itself.
 
@@ -227,7 +228,18 @@ Fix the file in a text editor and come back to the page: it reads the folder aga
 
 Several people can use the same folder through a synchronisation service. Each time you come back to the window, the page reads again what changed in the folder and, if anything did, shows it with a short message. If you were typing in a form, the folder is not read again until you save or leave the form: your form keeps what it was drawn from, so that saving it notices a change someone else made to the same record meanwhile and asks you what to do.
 
-When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; make it again), **Overwrite** saves yours over it, **Cancel** does neither.
+When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; make it again), **Overwrite** saves yours over it, **Cancel** does neither. If the record was **deleted** elsewhere, the question says so: **Overwrite** writes it again.
+
+Every save first reads again what changed in the folder: a supplier, person, scope, tender or contract you pick that someone deleted meanwhile is refused under its field, and a generated contract number is never one that a contract made elsewhere already took.
+
+If a save wrote some files and failed on another (the drive filled up, a file was locked), the message says what was written and what was not, and the form keeps what you typed: press **Reload** to see the folder as it is, then save again.
+
+If the data folder itself is **no longer there** (moved, renamed or deleted, or the drive or network share that holds it is not connected), the page never shows it as empty: a red message says so, nothing is saved, and the page keeps showing what it read before. Put the folder back, or press **Choose the folder again…** in the message to pick it where it is now.
+
+What a folder without a server can't do, and you should know when you share one:
+
+- **The check and the write are two steps.** A change that a colleague's save or a synchronisation client writes in the instant between the check and the write (a few milliseconds) is overwritten without a question, and a record deleted in that instant is written again. It is rare, but keep separate people on separate records where you can, and look at the journal of a record if something seems to have gone back.
+- **A file cut exactly between two blocks** (a synchronisation client caught half-way through a file, at a line that starts a `[[journal]]` or `[[charges]]` block) is still a valid file: nothing tells it from a complete one, and the record simply shows fewer lines. A cut anywhere else is reported as a problem. If lines of a journal seem to be missing, compare the file with the copy of the synchronisation service before saving that record again.
 
 ## Forms and questions
 

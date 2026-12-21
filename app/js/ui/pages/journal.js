@@ -238,6 +238,8 @@
   // _journal_todo.html: the completion box of a todo; for those who can't edit, a box that does nothing
   // @relation(JTD-0004, scope=function)
   // @relation(JTD-0006, scope=function)
+  // the box is followed by a line break, as _journal_todo.html ends with one: a space before the text (JTD-0006)
+  // @relation(JTD-0006, scope=function)
   function todoBox(ctx, r) {
     if (!ctx.can.edit) return html`<input type="checkbox"${attr('disabled', true)}${attr('checked', r.done)} aria-label="Done">`;
     return html`<form method="post" class="inline todo-check" data-form="todo-done"><input type="hidden" name="entry" value="${r.entry.id}"><input type="hidden" name="done" value="${r.done ? '0' : '1'}"><input type="checkbox" data-todo-check id="todo-${r.entry.id}"${attr('checked', r.done)} aria-label="Done"></form>`;
@@ -256,7 +258,7 @@
       return html`<tr>
     <td class="nowrap">${r.date}</td>
     <td>${r.author || '—'}</td>
-    <td>${r.todo ? todoBox(ctx, r) : ''}${linkedText(r.text, lookup)}${r.shared && r.shared.length ? html` <span class="muted" title="Also in the journal of these tenders">(also ${H.join(r.shared.map(function (t) { return J.tender_title(t); }), ', ')})</span>` : ''}
+    <td>${r.todo ? html`${todoBox(ctx, r)}${'\n'}` : ''}${linkedText(r.text, lookup)}${r.shared && r.shared.length ? html` <span class="muted" title="Also in the journal of these tenders">(also ${H.join(r.shared.map(function (t) { return J.tender_title(t); }), ', ')})</span>` : ''}
       ${r.todo ? html`<br><span class="todo-meta muted todo-${r.status}">Todo · ${r.status} · owner: ${r.owner || '—'}${r.due ? ' · due ' + r.due : ''}${done ? ' · done ' + done : ''}</span>` : ''}
       ${r.body ? html`<details><summary>Notes</summary><div class="journal-body rt-content">${richNotes(r.body, lookup)}</div></details>` : ''}
       ${r.event && ctx.can.admin ? html`<span class="actions-row"><a href="${routeOf(kind, 'event-edit', { id: id, event: r.event.id })}">Edit</a></span>` : ''}
@@ -267,6 +269,8 @@
       </span>` : ''}</td>
   </tr>`;
     };
+    // the fold's marker comes right after the title, before the count and the "+" (UI-0006; its look is app.css's)
+    // @relation(UI-0006, scope=line)
     return html`<details class="collapsible" id="journal"${attr('open', takeOpen(kind, id))}>
 <summary><h2>Journal</h2> <span class="muted">(${rows.length})</span>
   ${ctx.can.edit ? html`<a class="button" href="${routeOf(kind, 'journal-add', { id: id })}" data-journal-log data-action="journal-log" title="Log an entry" aria-label="Log an entry">+</a>` : ''}</summary>
@@ -422,15 +426,13 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
 
   /* ---------------- the actions of the detail ---------------- */
 
-  // An action of the detail that leaves the view where it is: drawn again, the side panel open again when it was one
-  // (UI-0016: the original replaces the detail where it stands), and the Journal open when it was.
+  // An action of the detail that leaves the view where it is: drawn again (the shell keeps the side panel open on the
+  // item when it was one: UI-0016, the original replaces the detail where it stands), and the Journal open when it was.
   // @relation(UI-0016, scope=function)
   function stay(ctx, message) {
     var doc = root.document, journal = doc && doc.getElementById ? doc.getElementById('journal') : null, open = !!(journal && journal.open);
     if (open) markOpen(kindOf(ctx.route), ctx.route.params.id);
     ctx.done(message, null);
-    var shell = root.CM && root.CM.shell;
-    if (ctx.panel && shell && shell.panel) shell.panel.reopen(ctx.route.url);
     var now = open && doc.getElementById('journal');
     if (now) now.open = true;
   }

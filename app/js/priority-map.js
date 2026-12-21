@@ -1,10 +1,13 @@
+// @relation(UI-0026, scope=file)
 // @relation(PRI-0001, scope=file)
 // @relation(PRI-0003, scope=file)
 // @relation(PRI-0004, scope=file)
 // The procurement priority map, drawn in the browser from the data of CM.reports.priority.build (the original's
 // dashboard/priority.py). The original's static/js/priority-map.js, changed only where it touched the server or had to
-// run again after a navigation: CM.draw.priority(holder, data) instead of reading the page's JSON, returning what
-// disconnects its observer. The decisions are in priority-core.js (tested under Node); this file is the wiring and
+// run again after a navigation: CM.draw.priority(holder, data, host) instead of reading the page's JSON, returning what
+// disconnects its observer; an item's id is text (a folder's ids, STO-0012), so the highlight compares the text of
+// `data-pm` (the original's Number() never equals a text id); drawn again where it stands (`host.redraw`: a refresh),
+// the choices (scenario, scale, tiers, filter, sort, the tender pinned) stay. The decisions are in priority-core.js (tested under Node); this file is the wiring and
 // needs a manual check against the UAT suite (WEB-PRI-*).
 (function () {
   "use strict";
@@ -37,10 +40,17 @@
     return n;
   }
 
-  function mount(holder, data) {
+  var kept = null; // {url, ui}: the choices when the page was left or drawn again
+
+  function mount(holder, data, host) {
+    host = host || {};
     var items = data.items, YEAR = data.year;
     var fmt = function (iso) { return iso || "—"; };
     var ui = { scn: "est", scale: "sqrt", tiers: core.TIERS.slice(), query: "", sort: { key: "impact", dir: -1 }, hover: null, pinned: null, help: null };
+    if (host.redraw && kept && kept.url === host.url) {
+      ui = Object.assign({}, kept.ui, { tiers: kept.ui.tiers.slice(), sort: Object.assign({}, kept.ui.sort), hover: null, help: null });
+      if (!items.some(function (i) { return i.id === ui.pinned; })) ui.pinned = null;
+    }
 
     var root = el(holder, "div", "pm");
     var tiles = el(root, "div", "pm-tiles"), controls = el(root, "div", "pm-controls"), figure = el(root, "div", "pm-figure");
@@ -72,7 +82,7 @@
     el(chips, "span", "pm-group-label", "Show");
     var chipBar = el(chips, "div", "pm-chips");
     core.TIERS.forEach(function (key) {
-      var b = el(chipBar, "button", "pm-chip pm-tier-" + key, TIERS[key].label, { type: "button", "aria-pressed": "true" });
+      var b = el(chipBar, "button", "pm-chip pm-tier-" + key, TIERS[key].label, { type: "button", "aria-pressed": String(ui.tiers.indexOf(key) >= 0) });
       b.addEventListener("click", function () {
         var at = ui.tiers.indexOf(key);
         if (at >= 0) ui.tiers.splice(at, 1); else ui.tiers.push(key);
@@ -81,6 +91,7 @@
       });
     });
     var search = el(controls, "input", "pm-search", null, { type: "search", placeholder: "Filter tender, type, state…", "aria-label": "Filter" });
+    search.value = ui.query;
     search.addEventListener("input", function () { ui.query = search.value.trim(); draw(); });
     root.addEventListener("keydown", function (e) { if (e.key === "Escape" && ui.pinned) { ui.pinned = null; highlight(); renderDetail(); } });
 
@@ -261,8 +272,9 @@
       var focus = ui.hover !== null ? ui.hover : ui.pinned;
       root.classList.toggle("pm-has-focus", focus !== null);
       Array.prototype.forEach.call(root.querySelectorAll("[data-pm]"), function (n) {
-        n.classList.toggle("pm-on", focus !== null && Number(n.getAttribute("data-pm")) === focus);
-        n.classList.toggle("pm-pinned", ui.pinned !== null && Number(n.getAttribute("data-pm")) === ui.pinned);
+        // @relation(PRI-0004, scope=line)
+        n.classList.toggle("pm-on", focus !== null && n.getAttribute("data-pm") === String(focus));
+        n.classList.toggle("pm-pinned", ui.pinned !== null && n.getAttribute("data-pm") === String(ui.pinned));
       });
     }
 
@@ -368,7 +380,10 @@
       });
       observer.observe(figure);
     }
-    return function unmount() { if (observer) observer.disconnect(); };
+    return function unmount() {
+      if (observer) observer.disconnect();
+      kept = { url: host.url, ui: ui };
+    };
   }
 
   (window.CM = window.CM || {}).draw = Object.assign(window.CM.draw || {}, { priority: mount });

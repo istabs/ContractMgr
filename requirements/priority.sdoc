@@ -5,14 +5,15 @@ TITLE: Procurement Priority
 UID: PRI-0001
 TITLE: Map of the tenders to treat first
 STATEMENT: >>>
-The system shall show every member of a tenant, read-only, a map of the tenders
+The system shall show everyone who opens the data folder, read-only, a map of the tenders
 to treat first so as to lose the least of the execution of the year after the
 current one (or of the year asked for, between 2000 and 2100): the tenders that
 are not archived, not lost or cancelled, not already awarded (Contrato, TdC or
 Sucesso: listed apart) and without a real handover date. Each shall be shown by
 its expected delay against the start of its contract, in a chart (delay across,
 impact up, the size of the bubble the value), in a table and in summary tiles.
-Only the data of the tenant is used.
+Only the data of the folder is used. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]

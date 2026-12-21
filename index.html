@@ -3,23 +3,29 @@
 <head>
 <meta charset="utf-8">
 <!-- @relation(SEC-0001, scope=file): no inline script, no eval. `file:` lets the page open by double click. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' blob: file:; connect-src 'self'; manifest-src 'self' file:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; style-src-attr 'unsafe-inline'; img-src 'self' blob: file:; connect-src 'self'; manifest-src 'self' file:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ContractMgr</title>
 <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5fd0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ContractMgr">
+<!-- the rules of UI-0006 (the chevron of a fold), UI-0007 (the row under the cursor) and UI-0018 (no scrolling
+     ancestor of the Gantt) are those of the original's app.css, copied unchanged, so the relations are here:
+     @relation(UI-0006, scope=line)
+     @relation(UI-0007, scope=line)
+     @relation(UI-0018, scope=line) -->
 <link rel="stylesheet" href="app/css/app.css">
 <link rel="stylesheet" href="app/css/toast.css">
 <link rel="stylesheet" href="app/css/scope-collapse.css">
 <link rel="stylesheet" href="app/css/scope-dnd.css">
 <link rel="stylesheet" href="app/css/shell.css">
 <link rel="stylesheet" href="app/css/dashboard.css">
+<!-- GNT-0009 (opaque descriptions, no animated bars) is the original's gantt-scopes.css, copied unchanged:
+     @relation(GNT-0009, scope=line) -->
 <link rel="stylesheet" href="app/css/gantt-scopes.css">
 <link rel="stylesheet" href="app/css/budget.css">
 <link rel="stylesheet" href="app/css/priority-map.css">
@@ -33,11 +39,12 @@
 <header class="top">
   <a class="brand" href="#/">ContractMgr</a>
   <span class="tenant" id="tenant" hidden></span>
+  <!-- the menu, in the original's order: @relation(TND-0012, scope=line) @relation(UI-0020, scope=line) -->
   <nav class="main-nav" id="main-nav" hidden>
     <a href="#/">Dashboard</a>
     <a href="#/contracts">Contracts</a>
     <a href="#/tenders">Tenders</a>
-    <a href="#/todos" id="nav-todos">Todos</a>
+    <a href="#/todos" id="nav-todos">Todos</a><!-- @relation(TOD-0011, scope=line) -->
     <a href="#/settings">Settings</a>
   </nav>
   <span class="spacer"></span>

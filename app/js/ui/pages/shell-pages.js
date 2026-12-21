@@ -8,9 +8,10 @@
 // @relation(UI-0019, scope=file)
 // @relation(UI-0020, scope=file)
 // @relation(UI-0023, scope=file)
+// @relation(STO-0041, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
-  var api = factory(node ? require('../html.js') : root.CM.html, node ? require('../router.js') : root.CM.router);
+  var api = factory(node ? require('../html.js') : root.CM.html, node ? require('../router.js') : root.CM.router, node ? require('../who.js') : root.CM.who);
   if (node) module.exports = api;
   else {
     var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
@@ -19,7 +20,7 @@
     pages.problems = api.problems;
     pages.forbidden = api.forbidden;
   }
-})(typeof self !== 'undefined' ? self : globalThis, function (H, R) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R, W) {
   'use strict';
 
   var html = H.html;
@@ -61,13 +62,19 @@
   };
 
   // Django's answer to a page the role may not open (PermissionDenied: the original's tenant_view with edit or admin):
-  // its 403 page, and what to do, since here the role comes from "Who am I?" (STO-0007).
+  // its 403 page, and what to do, since here the role comes from "Who am I?" (STO-0007). When the role is not the
+  // reason, the page says what is: a folder open for reading only, or settings.toml, whose roles can't be known
+  // while it has a problem (STO-0041).
   // @relation(UI-0023, scope=function)
+  // @relation(STO-0041, scope=function)
   var forbidden = {
     title: function () { return '403 Forbidden'; },
-    render: function () {
+    render: function (ctx) {
+      var why = ctx && ctx.model ? W.why(ctx.model, ctx.actor, ctx.readOnly) : 'role';
       return html`<h1>403 Forbidden</h1>
-<p class="muted">Your role can't open this page. Choose yourself in "Who am I?"; if your role is not enough, an administrator gives roles in Settings.</p>`;
+${why === 'read-only' ? html`<p class="muted">This browser can't write a folder, so the data folder is open for reading only and no page that changes a record opens. To edit, open the folder in Chrome or Edge.</p>`
+    : why === 'settings' ? html`<p class="muted">The roles of this folder can't be known while settings.toml has a problem: ${W.settingsProblem(ctx.model)}. Until it is fixed, a person whose role it does not give reads only. Fix that file in a text editor (<a href="#/problems">the problems of the folder</a> list it); the page reads it again when its window gets the focus.</p>`
+    : html`<p class="muted">Your role can't open this page. Choose yourself in "Who am I?"; if your role is not enough, an administrator gives roles in Settings.</p>`}`;
     }
   };
 

@@ -8,6 +8,7 @@
 // @relation(UI-0012, scope=file)
 // @relation(STO-0007, scope=file)
 // @relation(STO-0016, scope=file)
+// @relation(STO-0041, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../html.js') : root.CM.html, node ? require('../forms.js') : root.CM.forms,
@@ -62,6 +63,7 @@ ${admin ? html`${F.form({ name: 'organisation', id: 'organisation-form', fields:
 "Who am I?": an <strong>administrator</strong> does everything, an <strong>editor</strong> adds and changes records,
 a <strong>viewer</strong> reads. ${W.hasRoles(m) ? 'A person without a role reads, like a viewer.' : html`<strong>No one has a role yet, so everyone is an administrator</strong> until roles are given.`}
 This is not access control: whoever can write the data folder can change anything in it.</p>
+${W.settingsProblem(m) ? html`<p class="msg error">settings.toml has a problem: ${W.settingsProblem(m)}. The roles it gives can't all be known, so a person without a role reads only, and nobody can change the roles here until the file is fixed in a text editor (<a href="#/problems">the problems of the folder</a> list it).</p>` : ''}
 ${people.length ? html`${admin ? H.raw('<form method="post" class="stack" id="roles-form" data-form="roles">') : ''}
 <table class="data roles">
   <thead><tr><th scope="col">Person</th><th scope="col">Role</th></tr></thead>

@@ -32,6 +32,8 @@
 // @relation(SEC-0001, scope=file)
 // @relation(SEC-0003, scope=file)
 // @relation(SEC-0004, scope=file)
+// @relation(STO-0042, scope=file)
+// @relation(UI-0025, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var CM = root.CM || {};
@@ -128,6 +130,9 @@
   // @relation(DSH-0004, scope=function)
   // @relation(DSH-0005, scope=function)
   // @relation(DSH-0006, scope=function)
+  // @relation(ACT-0004, scope=function)
+  // @relation(FUL-0003, scope=function)
+  // @relation(DUR-0003, scope=function)
   function renderHome(ctx) {
     var d = dashboardData(ctx.model, today(ctx));
     var budget = euro(D.round(d.budget_total * 100, 0)) || DEFAULT_EURO; // the budget is in euros, format_euro takes cents
@@ -218,13 +223,40 @@
 
   var drawn = null; // what render computed for mount: {name, data}
 
+  // The data as the copied cores take them (STO-0042). gantt-core.js and budget-core.js are the original's, where ids
+  // are numbers: they file scopes in plain objects by id or by path of ids, and the key "none" is "No scope". A folder's
+  // ids are text, and "constructor" is one (a property every object has), and "none" another; so the scope ids of the
+  // Gantt and the keys of the Budget's levels are handed over as "#<id>", which no object has and which never equals
+  // "none". Only keys change: what is shown and every address are the builder's. Other pages' data are given as they are.
+  // @relation(STO-0042, scope=function)
+  function forCore(name, data, m) {
+    var key = function (id) { return id === null || id === undefined ? id : '#' + id; };
+    if (name === 'gantt') {
+      return Object.assign({}, data, {
+        scopes: data.scopes.map(function (s) { return Object.assign({}, s, { id: key(s.id) }); }),
+        contracts: data.contracts.map(function (c) { return Object.assign({}, c, { scope: key(c.scope) }); }),
+        tenders: data.tenders.map(function (t) { return Object.assign({}, t, { scope: key(t.scope) }); })
+      });
+    }
+    if (name === 'budget') {
+      return Object.assign({}, data, { contracts: data.contracts.map(function (c) {
+        var rec = m && m.contract ? m.contract.get(c.id) : null, scoped = !!(rec && C.scopeOf(m, rec));
+        // a contract without a scope keeps "none", the core's "No scope"; every scope's key is "#<path of ids>"
+        return Object.assign({}, c, { levels: c.levels.map(function (l) { return scoped ? Object.assign({}, l, { key: key(l.key) }) : l; }) });
+      }) });
+    }
+    return data;
+  }
+  function ganttData(m, day) { return GANTT.build(m, day); }
+  function budgetData(m, day, year, source) { return BUDGET.build(m, day, year, source); }
+
   var NOSCRIPT = function (what) { return html`<noscript><p class="msg error">The ${what} needs JavaScript.</p></noscript>`; };
 
   // gantt.html
   // @relation(GNT-0001, scope=function)
   // @relation(UI-0005, scope=function)
   function renderGantt(ctx) {
-    drawn = { name: 'gantt', data: GANTT.build(ctx.model, today(ctx)) };
+    drawn = { name: 'gantt', data: forCore('gantt', ganttData(ctx.model, today(ctx)), ctx.model) };
     return html`<div class="page-head">
   <h1>Contracts Gantt</h1>
   <span class="actions-row">
@@ -240,8 +272,8 @@ ${DP.layout(html`<div id="gantt-root">${NOSCRIPT('Gantt')}</div>`)}`;
   // @relation(FUL-0001, scope=function)
   // @relation(UI-0005, scope=function)
   function renderBudget(ctx, source, title) {
-    var data = BUDGET.build(ctx.model, today(ctx), BUDGET.year_param(R.get(ctx.route.query, 'year')), source);
-    drawn = { name: 'budget', data: data };
+    var data = budgetData(ctx.model, today(ctx), BUDGET.year_param(R.get(ctx.route.query, 'year')), source);
+    drawn = { name: 'budget', data: forCore('budget', data, ctx.model) };
     return html`<div class="page-head">
   <h1>${title} · ${data.year}</h1>
   <span class="actions-row">
@@ -266,10 +298,13 @@ ${DP.layout(html`<div id="budget-root">${NOSCRIPT('budget')}</div>`)}`;
 
   // The bars of the summary, at most MAX_BARS: a period of many months (a custom one of centuries gives a bar per month)
   // is drawn by year, and one of more than MAX_BARS years by runs of years, each bar the sum of the entries it covers.
-  // A recorded deviation from the original, which draws every bar (Differences from ContractMgr.md).
+  // A recorded deviation from the original, which draws every bar (Differences from ContractMgr.md). `coarsened` also
+  // gives what one bar is, for the heading "Entries per …": the grain, "year", or "<n> years" (ACT-0009).
   // @relation(ACT-0003, scope=function)
-  function coarsen(bars, grain) {
-    if (bars.length <= MAX_BARS) return bars;
+  // @relation(ACT-0009, scope=function)
+  function coarsen(bars, grain) { return coarsened(bars, grain).bars; }
+  function coarsened(bars, grain) {
+    if (bars.length <= MAX_BARS) return { bars: bars, grain: grain };
     var groups = [], run;
     if (grain === 'month') {
       bars.forEach(function (b) {
@@ -279,18 +314,20 @@ ${DP.layout(html`<div id="budget-root">${NOSCRIPT('budget')}</div>`)}`;
       });
     } else groups = bars.map(function (b) { return { from: b.label, to: b.label, value: b.value }; });
     var size = Math.ceil(groups.length / MAX_BARS), out = [];
+    var unit = grain === 'month' ? 'year' : grain;
     for (var i = 0; i < groups.length; i += size) {
       var part = groups.slice(i, i + size), last = part[part.length - 1];
       out.push({ label: part[0].from === last.to ? part[0].from : part[0].from + '–' + last.to, value: part.reduce(function (s, g) { return s + g.value; }, 0), weekend: false });
     }
     var top = Math.max.apply(null, [1].concat(out.map(function (b) { return b.value; })));
     out.forEach(function (b) { b.width = D.fixed(b.value / top * 100, 2); });
-    return out;
+    return { bars: out, grain: size === 1 ? unit : size + ' ' + unit + 's' };
   }
 
   // The user of the report: the one named in the address if the folder knows it, else the person who is using the page
   // if named there, else the first (the original's view).
   // @relation(ACT-0001, scope=function)
+  // @relation(ACT-0010, scope=function)
   function activityData(ctx) {
     var m = ctx.model, q = ctx.route.query, names = ACTIVITY.users(m), user = R.get(q, 'user');
     if (names.indexOf(user) < 0) user = ACTIVITY.default_user(names, login(ctx));
@@ -317,7 +354,7 @@ ${DP.layout(html`<div id="budget-root">${NOSCRIPT('budget')}</div>`)}`;
   // @relation(ACT-0007, scope=function)
   // @relation(ACT-0008, scope=function)
   function slides(ctx, data) {
-    var m = ctx.model, foot = data.user + ' · ' + data.start + ' to ' + data.end, s = data.summary;
+    var m = ctx.model, foot = data.user + ' · ' + data.start + ' to ' + data.end, s = data.summary, summary = coarsened(data.bars, data.grain);
     var footer = function (what) { return html`<div class="ar-footer"><span>${foot}${what ? ' · ' + what : ''}</span></div>`; };
     var barRow = function (b) {
       return html`<div class="ar-bar-row${b.weekend ? ' ar-weekend' : ''}"><span class="ar-bar-label">${b.label}</span>
@@ -348,9 +385,9 @@ ${DP.layout(html`<div id="budget-root">${NOSCRIPT('budget')}</div>`)}`;
       <div class="ar-tile"><div class="ar-tile-value">${s.changes}</div><div class="ar-tile-label">Changes of state</div><div class="ar-tile-detail">in the tenders</div></div>
     </div>
     <div class="ar-chart">
-      <div class="ar-chart-title">Entries per ${data.grain}</div>
+      <div class="ar-chart-title">Entries per ${summary.grain}</div>
       <div class="ar-bars">
-        ${coarsen(data.bars, data.grain).map(barRow)}
+        ${summary.bars.map(barRow)}
       </div>
     </div>
   </div>
@@ -525,9 +562,15 @@ ${DP.layout(html`<div id="budget-root">${NOSCRIPT('budget')}</div>`)}`;
   // @relation(DUR-0001, scope=function)
   // @relation(DUR-0002, scope=function)
   // @relation(DUR-0003, scope=function)
+  // @relation(DUR-0004, scope=function)
   function renderDurations(ctx) {
     var data = DURATIONS.build(ctx.model, R.get(ctx.route.query, 'type') || null), t = data.type;
     var dash = function (v) { return v === null || v === undefined ? '—' : v; };
+    // the values that are Python floats in the original (dashboard/durations.py) are written as Django writes a float
+    // (141,0; FMT.floatText, DUR-0004); the offsets, counts and months are ints and written as they are. The total of the bar of
+    // the records is a float when some state has an average (a sum of floats), else the int 0.
+    var float = function (v) { return v === null || v === undefined ? v : FMT.floatText(v); };
+    var recorded = data.rows ? data.rows.some(function (r) { return !!r.avg; }) : false;
     var head = html`<div class="page-head"><h1>Duration by procedure type</h1></div>
 <p class="muted">The days each state of the workflow is estimated to take (the offsets of the type) against the average of its tenders (the real dates of their phases). Cancelled and lost tenders are not counted.</p>`;
     if (!data.buttons.length) return html`${head}<p class="muted">No procedure type.</p>`;
@@ -538,8 +581,9 @@ ${DP.layout(html`<div id="budget-root">${NOSCRIPT('budget')}</div>`)}`;
   })}
 </div>
 <div class="cd-title">${t.code}${t.description ? ' — ' + t.description : ''} · ${t.count} procedure${pluralize(t.count)}</div>
-<div class="cd-total">${data.summary.map(function (s) { return s.label + ': ' + dash(s.estimated) + ' d' + (s.verified !== null && s.verified !== undefined ? ' (verified ' + s.verified + ' d)' : '') + ' · '; }).join('')}${t.months !== null && t.months !== undefined ? t.months + ' months ≈ ' + t.months_in_days + ' d' : H.raw('&nbsp;')}</div>
-${data.bars.map(function (bar) {
+<div class="cd-total">${data.summary.map(function (s) { return s.label + ': ' + dash(s.estimated) + ' d' + (s.verified !== null && s.verified !== undefined ? ' (verified ' + float(s.verified) + ' d)' : '') + ' · '; }).join('')}${t.months !== null && t.months !== undefined ? t.months + ' months ≈ ' + float(t.months_in_days) + ' d' : H.raw('&nbsp;')}</div>
+${data.bars.map(function (bar, i) {
+    var total = i === data.bars.length - 1 && recorded ? float(bar.total) : bar.total;
     return html`
 <div class="cd-bar-row">
   <span>${bar.label}</span>
@@ -547,7 +591,7 @@ ${data.bars.map(function (bar) {
     <div class="cd-bar"${styled({ width: bar.width })}>
       ${bar.segments.map(function (s) { return html`<div class="cd-seg"${styled({ flex: s.grow, background: s.color })}${attr('title', s.title)}>${s.text}</div>`; })}
     </div>
-    <span class="cd-total">${bar.total} d${bar.months !== null && bar.months !== undefined ? ' · ' + bar.months + ' m' : ''}</span>
+    <span class="cd-total">${total} d${bar.months !== null && bar.months !== undefined ? ' · ' + bar.months + ' m' : ''}</span>
   </div>
 </div>`;
   })}
@@ -559,8 +603,8 @@ ${data.bars.map(function (bar) {
   <tr>
     <td><span class="cd-dot"${styled({ background: r.color })}></span>${r.label}</td>
     <td>${dash(r.est)}</td>
-    <td>${dash(r.avg)}</td>
-    ${r.diff === null || r.diff === undefined ? html`<td>—</td>` : html`<td class="${r.diff > 0 ? 'cd-over' : 'cd-under'}">${r.diff > 0 ? '+' : ''}${r.diff}</td>`}
+    <td>${dash(float(r.avg))}</td>
+    ${r.diff === null || r.diff === undefined ? html`<td>—</td>` : html`<td class="${r.diff > 0 ? 'cd-over' : 'cd-under'}">${r.diff > 0 ? '+' : ''}${float(r.diff)}</td>`}
     <td>${r.n}</td>
   </tr>`;
   })}
@@ -663,12 +707,18 @@ ${F.actions({ canDelete: ctx.can.admin, deleteMessage: 'Delete this highlight?' 
   /* ---------------- the pages ---------------- */
 
   // `mount` (the shell calls it once the view is in the document): the original's script over the markup, with the
-  // builders' data; it returns what undoes it.
+  // builders' data; it returns what undoes it. `host`: the view's address, the Year box, `redraw` (the view drawn again
+  // where it stands: the script keeps its search, folds and choices, UI-0026) and `store`, the key of the data folder
+  // under which what names its records (folds, scopes left out) is kept in localStorage (STO-0043).
+  // @relation(UI-0025, scope=function)
+  // @relation(UI-0026, scope=function)
+  // @relation(STO-0043, scope=function)
   function drawer(name) {
     return function (view, ctx) {
       if (!drawn || drawn.name !== name || !G.CM || !G.CM.draw || !G.CM.draw[name]) return null;
       var holder = view.querySelector('#' + name + '-root'), data = drawn.data;
-      var host = { url: ctx.route.url, year: function (y) { ctx.go(R.href(ctx.route.name, {}, { year: y })); } };
+      var host = { url: ctx.route.url, redraw: !!ctx.redraw, store: ctx.folderKey ? String(ctx.folderKey) : '',
+        year: function (y) { ctx.go(R.href(ctx.route.name, {}, { year: y })); } };
       return holder ? G.CM.draw[name](holder, data, host) : null;
     };
   }
@@ -686,6 +736,8 @@ ${F.actions({ canDelete: ctx.can.admin, deleteMessage: 'Delete this highlight?' 
     mount: function (view, ctx) {
       var el = view.querySelector('#ar');
       if (!el || !G.CM || !G.CM.draw || !G.CM.draw.activity) return null;
+      // the selectors go to the address (ACT-0010)
+      // @relation(ACT-0010, scope=line)
       return G.CM.draw.activity(el, { go: function (values) {
         var query = {};
         Object.keys(values).forEach(function (k) { query[k] = values[k]; });
@@ -710,7 +762,8 @@ ${F.actions({ canDelete: ctx.can.admin, deleteMessage: 'Delete this highlight?' 
     }
   };
 
-  return { MAX_BARS: MAX_BARS, styled: styled, coarsen: coarsen, dashboardData: dashboardData, activityData: activityData,
+  return { MAX_BARS: MAX_BARS, styled: styled, coarsen: coarsen, coarsened: coarsened, dashboardData: dashboardData, activityData: activityData,
     highlightsData: highlightsData, slides: slides, home: home, gantt: gantt, workflow: workflow, priority: priority, budget: budget,
-    fulfilment: fulfilment, durations: durations, activity: activity, highlights: highlights, highlightEdit: highlightEdit };
+    fulfilment: fulfilment, durations: durations, activity: activity, highlights: highlights, highlightEdit: highlightEdit,
+    forCore: forCore, ganttData: ganttData, budgetData: budgetData };
 });

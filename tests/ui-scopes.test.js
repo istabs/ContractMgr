@@ -14,6 +14,7 @@
 // @relation(STO-0007, scope=file)
 // @relation(STO-0022, scope=file)
 // @relation(SEC-0004, scope=file)
+// @relation(STO-0043, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('./m6a-helpers.js');
@@ -130,6 +131,13 @@ test('fold: the ids collapsed hide every row below them, are kept per folder, an
   assert.doesNotMatch(out, /data-id="2"[^>]* hidden>/);
   // another folder keeps its own
   assert.doesNotMatch(tree(m, { folder: 'other' }), /aria-expanded="false"/);
+  // two folders of the same name are two folders: the key is the shell's key of the folder, as "Who am I?" (M9, uat-a F1)
+  store.set('scopeTree:folder:A1', ['4']);
+  assert.match(tree(m, { folder: 'data', folderKey: 'folder:A1' }), /aria-expanded="false"/);
+  assert.doesNotMatch(tree(m, { folder: 'data', folderKey: 'folder:B2' }), /aria-expanded="false"/, 'another folder called data');
+  assert.doesNotMatch(tree(m, { folder: 'data', folderKey: 'files:data' }), /aria-expanded="false"/, 'the same name opened read-only');
+  assert.doesNotMatch(tree(m, { folder: 'data', folderKey: 'demo' }), /aria-expanded="false"/);
+  assert.equal(store.get('scopeTree:data').length, 0, 'never under the name');
   // a store with junk (not a list, numbers) is as empty
   for (const junk of ['x', 7, [1, null, {}], null]) { store.set('scopeTree:test', junk); assert.doesNotMatch(tree(m), /class="node scope-node"[^>]* hidden>/); }
   // collapsing is the view of anyone: a viewer's tree hides rows too
@@ -226,6 +234,23 @@ test('detail: the end of the chart is the scope\'s own end date, else that of th
   assert.equal(P.endOf(m, m.scope.get('5')), null);
   const c = H.model(H.folder({ scopes: [sc('1', 'G', undefined, { ended: '2026-12-31' })], contracts: { c1: contract({ number: '1/2024', scope: '1', value: '120.00', starts_on: '2026-01-01', ends_on: '2027-12-31' }) } }));
   assert.match(s(P.detail.render(H.ctx(c, { hash: '#/scopes/1' }))), /<line class="sp-ended"/);
+});
+
+// M9 (reqs F2): the tooltip of a step names the supplier, as on a supplier's page and in the original
+// (price_chart.build: c.supplier.name if c.supplier_id else ""); none, or one that is no record: no line
+// @relation(SCP-0015, scope=function)
+// @relation(CTR-0030, scope=function)
+test('detail: the price chart names the supplier of each contract in its tooltip', () => {
+  const m = H.model(H.folder({ scopes: [sc('1', 'Apps')], suppliers: [{ id: 's1', name: 'Acme <b>Lda</b>' }],
+    contracts: { c1: contract({ number: '1/2024', scope: '1', supplier: 's1', value: '1200.00', starts_on: '2024-01-01', ends_on: '2024-12-31' }),
+      c2: contract({ number: '2/2025', scope: '1', value: '1200.00', starts_on: '2025-01-01', ends_on: '2025-12-31' }),
+      c3: contract({ number: '3/2026', scope: '1', supplier: 'gone', value: '1200.00', starts_on: '2026-01-01', ends_on: '2026-12-31' }) } }));
+  const titles = (out) => [...s(out).matchAll(/<a class="sp-step"[^>]*>\s*<title>([^<]*)<\/title>/g)].map((x) => x[1]);
+  const t = titles(P.detail.render(H.ctx(m, { hash: '#/scopes/1', today: '2024-06-01' })));
+  assert.equal(t.length, 3);
+  assert.match(t[0], /^Contract 1\/2024\nAcme &lt;b&gt;Lda&lt;\/b&gt;\n2024-01-01 → 2024-12-31/);
+  assert.match(t[1], /^Contract 2\/2025\n2025-01-01/, 'no supplier: no line');
+  assert.match(t[2], /^Contract 3\/2026\n2026-01-01/, 'a supplier that is no record: no line');
 });
 
 test('detail: an id that is no scope is Not Found, for every role', () => {
@@ -337,11 +362,16 @@ test('move: "Moved \'name\'." (the destination opened); into itself, a sub-scope
   assert.equal(e.repo.model.scope.get('1').parent, null);
 });
 
+// @relation(SCP-0009, scope=function)
 test('drop: one or several scopes under a scope or the top level, all or none, with the original\'s messages', async () => {
+  const store = mem();
+  P.setStore(store);
   const w = await ready([sc('1', 'DGA'), sc('2', 'Apps', '1'), sc('3', 'Formação'), sc('4', 'DSCI'), sc('5', 'Apps', '4'), sc('6', 'Sub', '2')]);
   const button = (ids, parent) => ({ getAttribute: (n) => (n === 'data-ids' ? ids : parent) });
+  store.set('scopeTree:test', ['1', '4']);
   await P.tree.actions['move-dropped'](w.make('#/scopes'), button('3', '1'));
   assert.deepEqual(w.log.done[0], ["Moved 'Formação' into 'DGA'.", null]);
+  assert.deepEqual(store.data['scopeTree:test'], ['4'], 'the destination is opened after the drop; the other folds stay');
   await P.tree.actions['move-dropped'](w.make('#/scopes'), button('3,4', '')); // DSCI is there already
   assert.deepEqual(w.log.done[1], ["Moved 'Formação' to the top level.", null]);
 
@@ -439,4 +469,38 @@ test('the example folder: the tree and the page of every scope draw for every ro
     assert.equal(names(tree(m, { who })).length, m.scopes.length);
     for (const x of m.scopes) assert.match(s(P.detail.render(H.ctx(m, { who, hash: '#/scopes/' + x.id }))), /<h2>Contracts/);
   }
+});
+
+// The forms of a row are inert until their fold opens (SCP-0017): Chrome lays the page out again for each form with a
+// field that sits in a closed <details>, 4 per scope, which made 2,424 scopes take 5 s to show (M9 audit, F11).
+// @relation(SCP-0017, scope=function)
+test('tree: the forms of each row wait in a <template> inside their fold; opening it puts the form in place, once', () => {
+  const m = H.model(H.folder({ scopes: [sc('1', 'G', undefined, { started: '2020-01-01' }), sc('2', H.HOSTILE, '1')] }));
+  const out = tree(m);
+  // every <details> of a row holds its summary, then a template with its form, and nothing else
+  const folds = [...out.matchAll(/<details[^>]*>([\s\S]*?)<\/details>/g)].map((x) => x[1]);
+  assert.equal(folds.length, 8);
+  for (const f of folds) assert.match(f, /^\s*<summary[^>]*>[^<]*<\/summary>\s*<template data-lazy>\s*<form [\s\S]*<\/form>\s*<\/template>\s*$/, f);
+  // outside a template, the only form of a row is Delete (it has no field), with the page's Create and Undo
+  const live = out.replace(/<template data-lazy>[\s\S]*?<\/template>/g, '');
+  assert.deepEqual([...live.matchAll(/data-form="([a-z]+)"/g)].map((x) => x[1]), ['create', 'undo', 'delete', 'delete']);
+  assert.doesNotMatch(live.slice(live.indexOf('<div id="tree"')), /<input name=|<select/);
+  // the values are escaped inside the template as anywhere
+  assert.match(out, rx('<input name="name" required maxlength="200" value="' + H.ESCAPED + '" aria-label="New name">'));
+  // in a browser: opening a fold moves the template's content into it, the first time only
+  const made = [];
+  const fold = (lazy) => {
+    const d = { open: true, children: [], getAttribute: (k) => (k === 'data-move-for' ? null : null), matches: (sel) => sel === 'details' ,
+      appendChild: (n) => { d.children.push(n); return n; } };
+    d.querySelector = (sel) => (sel === ':scope > template[data-lazy]' ? lazy : null);
+    return d;
+  };
+  const tpl = { content: { cloneNode: (deep) => { made.push(deep); return 'FORM'; } }, removed: 0, remove() { this.removed++; } };
+  const d = fold(tpl);
+  assert.equal(P.lazyFold(d), true);
+  assert.deepEqual([d.children, made, tpl.removed], [['FORM'], [true], 1]);
+  const again = fold(null);
+  assert.equal(P.lazyFold(again), false, 'nothing left to make');
+  assert.deepEqual(again.children, []);
+  assert.equal(P.lazyFold(Object.assign(fold(tpl), { open: false })), false, 'a fold that closes makes nothing');
 });

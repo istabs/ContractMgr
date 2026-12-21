@@ -5,24 +5,26 @@ TITLE: Tenders
 UID: TND-0001
 TITLE: Tender record
 STATEMENT: >>>
-The system shall keep, for each tender (procedure) of a tenant: an internal
+The system shall keep, for each tender (procedure) of a data folder: an internal
 identifier, the official reference (which may be empty until the procedure is
 numbered), a short name, a description, its scope, its procedure type, its base
 price in euros (not negative, two decimals, optional), its workflow state, the
 completion due (the due date of that state), three focal points (NP, NAC and UMC, key people of the
-tenant), the other tenders that are lots of the same procedure, notes, and whether
-it is archived. Everything except the workflow state is optional.
+folder), the other tenders that are lots of the same procedure, notes, and whether
+it is archived. Everything except the workflow state is optional. (Restated in
+ContractMgr2, M9: the tenant is the data folder; each tender is a file of it.)
 <<<
 
 [REQUIREMENT]
 UID: TND-0002
 TITLE: Procedure types
 STATEMENT: >>>
-The system shall keep for each tenant the types of procedure (such as direct
+The system shall keep for each data folder the types of procedure (such as direct
 award, prior consultation, public tender): a code, a description, the largest base
 price and the fewest entities it allows, the timeframes in days and months, and the
 offset in days from the Go date of each workflow phase. Administrators shall be
-able to add and change them, and to delete one that no tender uses.
+able to add and change them, and to delete one that no tender uses. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -89,14 +91,14 @@ in place.)
 UID: TND-0008
 TITLE: List, search, filter and sort tenders
 STATEMENT: >>>
-The system shall list the tenders of the tenant with their reference or identifier,
+The system shall list the tenders of the data folder with their reference or identifier,
 name, scope, type, state, due date and base price, with the total base price of
 those listed. The person shall be able to search by identifier, reference, name,
 description or scope, to filter by group of states (open, closed, archived, all),
 by state, by scope (including its sub-scopes) and by procedure type, to sort by the
 headers with composing keys and a direction chosen per column as for contracts
 (CTR-0011, CTR-0020), and to see the list in
-pages or all on one page.
+pages or all on one page. (Restated in ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -108,11 +110,12 @@ tenders, also with the Archived checkbox of the tender form; viewers shall only
 see them. Only administrators shall be able to delete a
 tender, and not one that a contract refers to. The system shall refuse a base price
 that is negative or has more than two decimals, and a scope, type, focal point or
-lot of another tenant. The scope of a tender shall be a scope without sub-scopes.
+lot that the data folder does not have (STO-0039; one the tender already holds is kept, STO-0040). The scope of a tender shall be a scope without sub-scopes.
 A scope that has tenders shall not be deleted. Deleting a tender removes it from
 its lots and from the journal entries it shares, which stay with the other
 tenders (TND-0013); in ContractMgr2 a shared entry stored in the deleted tender's
 file moves, before that file is removed, to the file of the first other tender.
+(Restated in ContractMgr2, M9: there is no other tenant.)
 <<<
 
 [REQUIREMENT]
@@ -147,7 +150,10 @@ UID: TND-0012
 TITLE: Menu order
 STATEMENT: >>>
 The menu of the application shall list, in this order: Contracts, Tenders, Scopes,
-Suppliers, People, Titles (CTR-0027).
+Suppliers, People, Titles (CTR-0027). (Restated in ContractMgr2, M9: since UI-0012
+the menu of both applications is Dashboard, Contracts, Tenders, Todos and Settings,
+in that order (UI-0020), and Scopes, Suppliers, People and Titles are reached from
+Settings; that order is what this requirement now asks.)
 <<<
 
 [REQUIREMENT]
@@ -156,7 +162,8 @@ TITLE: Journal of a tender
 STATEMENT: >>>
 The page of a tender shall show its journal under the main properties and before
 the phases, titled Journal, collapsible and collapsed by default, showing how many lines
-it has, and, when opened, newest first: for each line the date, the author and
+it has, and, when opened, newest first (of two changes of state of the same second,
+such as an Archive and a Restore, the one made later first): for each line the date, the author and
 the description, and, when there is one, the longer text on request. The journal
 shall contain the entries written for the tender, including those shared with
 other lots of the same procedure (which say so), and its changes of state. The
@@ -172,9 +179,10 @@ Administrators and editors shall be able to add an entry to a tender's journal
 person whose reference is the user's name, else the user's name, optional; description,
 required; details, optional) and to change one. For a tender with lots, the new
 entry may be common to all the lots, which is the default until the contract
-phase. Only administrators shall delete an entry. An entry of another tenant, or
-of another tender, shall not be reachable. (Restated in ContractMgr2: the user is
-the person chosen in "Who am I?", as in CTR-0018.)
+phase. Only administrators shall delete an entry. An entry of another tender
+shall not be reachable. (Restated in ContractMgr2: the user is
+the person chosen in "Who am I?", as in CTR-0018. In M9: there is no other tenant,
+and the details are the notes of the entry, written on their own page, JRN-0001.)
 <<<
 
 [REQUIREMENT]
@@ -237,7 +245,9 @@ administrators and editors, only for tenders of their tenant, only by POST.
 made outside the application since its page was drawn: Apply reads the folder
 again first and compares the due dates as they are then; a change of anything else
 in the file is kept. A move that would put a due date after the year 9999, where
-the original fails, is refused with the phase named.)
+the original fails, is refused with the phase named. In M9: there is no other tenant
+and no request, so "only by POST" is withdrawn; a viewer's Apply is refused in the
+review with "Only an editor or an administrator can do this.")
 <<<
 
 [REQUIREMENT]
@@ -250,8 +260,9 @@ already in that state adds nothing. Only administrators shall be able to edit a
 change of state in the journal, whether made by the workflow or by archiving: its
 date, time, author and description (not empty, at most 300 characters; the author
 at most 150), the time kept when left empty. The states cannot be changed. Editors
-and viewers see no Edit link and get 403; a line of another tender or tenant is
-not found; a refused edit changes nothing.
+and viewers see no Edit link and get the page "403 Forbidden" (UI-0023); a line of
+another tender is not found; a refused edit changes nothing. (Restated in
+ContractMgr2, M9: there is no other tenant.)
 <<<
 
 [REQUIREMENT]

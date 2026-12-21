@@ -440,3 +440,19 @@ test('the writer refuses a day, a moment or a whole number that is not one, so a
   for (const [kind, data, message] of bad) assert.throws(() => io.serialize(kind, data), message, JSON.stringify(data));
   assert.equal(io.serialize('settings', { counters: Object.assign(Object.create(null), { 2026: 0 }) }), 'schema = 1\n\n[counters]\n2026 = 0\n');
 });
+
+// M9: a failed first write, or a synchronisation client caught half-way, can leave an empty file (STO-0038)
+// @relation(STO-0038, scope=function)
+test('an empty file (no byte, or only blanks and comments) is an error and is left out whole: it is no record', () => {
+  for (const path of ['contracts/n1.toml', 'tenders/n1.toml', 'settings.toml', 'suppliers.toml', 'scopes.toml']) {
+    for (const text of ['', '\n', '  \r\n\t', '# a comment\n', '\ufeff']) {
+      const r = parse(path, text);
+      assert.equal(r.data, null, path + ' ' + JSON.stringify(text));
+      assert.equal(r.blocked, true);
+      assert.deepEqual(errors(r), [' is empty: a save interrupted half-way can leave such a file. Remove it, or put back its content from a copy'], path);
+    }
+  }
+  // a file with only its schema is not empty: a record with no field (the reader's rules apply as before)
+  assert.notEqual(parse('contracts/n1.toml', 'schema = 1\n').data, null);
+  assert.notEqual(parse('suppliers.toml', 'schema = 1\n').data, null);
+});

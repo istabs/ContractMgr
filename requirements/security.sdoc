@@ -7,7 +7,8 @@ TITLE: Content Security Policy
 STATEMENT: >>>
 Every page shall carry, in a meta element, a Content-Security-Policy that lets it
 run only scripts of the application itself (no inline script, no eval), load
-styles from the application and inline style attributes, load images from the
+styles from the application's files and allow inline style attributes but no
+inline style element, load images from the
 application or as blob: (the pictures of the data folder), no plug-ins, and send
 no form anywhere. It shall also allow the page to work when opened from a file.
 The local server shall forbid the page to be framed (STO-0009).
@@ -40,7 +41,11 @@ evaluated by the browser, so that the policy can forbid them. Asking for a
 confirmation before a form is sent (data-confirm="message": nothing is sent unless
 the person agrees) and emptying a form after a successful request
 (data-reset-on-success) shall be done by a script file of the application and keep
-working in what HTMX swaps into the page.
+working in what HTMX swaps into the page. (Restated in ContractMgr2, M9: there is no
+HTMX; the question of data-confirm is asked by the shell, a script file
+(app/js/main.js, with the dialog of UI-0022), on every button and form of every
+view, however drawn; a form is emptied after a success by the view being drawn
+again, so data-reset-on-success does not exist.)
 <<<
 
 [REQUIREMENT]

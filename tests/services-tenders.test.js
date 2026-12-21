@@ -382,6 +382,25 @@ test('journal: refusals write nothing; entries and changes of state together, ne
     [['2026-06-15', '11:00', 'Lead → Go'], ['2026-06-15', '', 'today'], ['2026-06-14', '', 'yesterday']]);
 });
 
+// M9 (uat-b F1): moments are kept to the second; two changes of the same second are listed as they were made, the
+// later first, as the original (whose clock has microseconds) lists them; ids of new records sort in the order made
+// @relation(TND-0013, scope=function)
+// @relation(CTR-0017, scope=function)
+test('journal: Archive and Restore in the same second are listed newest first, whatever their texts', async () => {
+  const repo = await world();
+  const t = await create(repo, {});
+  const now = repo.instant.bind(repo), frozen = now();
+  repo.instant = () => frozen;
+  for (const step of [true, false, true, false]) await S.set_archived(repo, ADMIN, t.id, step);
+  repo.instant = now;
+  assert.deepEqual(S.journal_rows(repo.model, t.id, TODAY).map((r) => r.text), ['Restored', 'Archived', 'Restored', 'Archived']);
+  // migrated ids (numbers) of the same second: by value, the larger first; an entry of the day after them (no clock)
+  const ev = (id, text) => ({ id, at: '2026-06-15T10:00:00Z', author: 'X', from_state: '', to_state: '', text });
+  const J = require('../app/js/services/journal.js');
+  const rows = J.rows(repo.model, [{ id: 'e', date: '2026-06-15', description: 'note' }], [ev('9', 'B'), ev('10', 'A'), ev('2', 'C')], TODAY);
+  assert.deepEqual(rows.map((r) => r.text), ['A', 'B', 'C', 'note']);
+});
+
 // ---- security review of M4b
 // @relation(STO-0022, scope=file)
 // @relation(STO-0023, scope=file)
@@ -531,4 +550,22 @@ test('journal: an entry common to all the lots waits while a tender file may hid
   const other = await world(Object.assign({}, lots, { 'tenders/c1.toml': 'schema = 1\nstate = "lead"\naka = 5\n', 'contracts/x.toml': 'bad =' }));
   assert.ok(other.model.blocked.has('tenders/c1.toml'));
   assert.deepEqual((await S.add_journal_entry(other, EDITOR, 'a1', common)).also, ['b1']);
+});
+
+// M9 audit (F11): every action that changes a journal entry checks the role again; a viewer, or nobody chosen, writes
+// nothing (the pages hide the controls, the services refuse all the same)
+// @relation(STO-0007, scope=function)
+// @relation(TND-0014, scope=function)
+test('journal: changing, completing and giving notes to an entry are refused to a viewer and to nobody; nothing written', async () => {
+  const repo = await world();
+  const t = await create(repo, {});
+  const e = await S.add_journal_entry(repo, EDITOR, t.id, { date: '2026-06-01', description: 'x', todo: true });
+  const before = snapshot(repo);
+  for (const actor of [VIEWER, null, { person: 'p3', role: 'none' }]) {
+    await assert.rejects(S.update_journal_entry(repo, actor, t.id, e.id, { date: '2026-06-02', description: 'y' }), refused('Forbidden'));
+    await assert.rejects(S.update_journal_notes(repo, actor, t.id, e.id, '<p>n</p>'), refused('Forbidden'));
+    await assert.rejects(S.complete_journal_todo(repo, actor, t.id, e.id, true), refused('Forbidden'));
+  }
+  assert.equal(snapshot(repo), before);
+  assert.equal((await S.update_journal_entry(repo, EDITOR, t.id, e.id, { date: '2026-06-02', description: 'y', todo: true })).description, 'y');
 });

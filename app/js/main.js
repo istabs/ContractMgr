@@ -32,17 +32,20 @@
 
   /* ---------------- messages (UI-0003): confirmations become toasts (toast.js), errors stay ---------------- */
 
-  function clearMessages() { messages.textContent = ''; }
+  function clearMessages() { messages.textContent = ''; refreshError = null; }
 
-  // `tag`: success or info (a toast) or error (stays in the page until the next action); `links`: [{href, label}]
-  function say(text, tag, links) {
+  // `tag`: success or info (a toast) or error (stays in the page until the next action); `links`: [{href, label}];
+  // `choose`: a button to choose the data folder again (it is gone, STO-0037). Returns the message's element.
+  function say(text, tag, links, choose) {
     var el = document.createElement('div');
     H.put(el, html`<p class="msg ${tag || 'success'}" role="status">${text}${links && links.length ? html` Change it in: ${H.join(links.map(function (l) {
       return html`<a href="${l.href}">${l.label}</a>`;
-    }), ', ')}` : ''}</p>`);
-    messages.appendChild(el.firstChild);
+    }), ', ')}` : ''}${choose && CM.storage.canPick ? html` <button type="button" data-action="choose-folder">Choose the folder again…</button>` : ''}</p>`);
+    var node = el.firstChild;
+    messages.appendChild(node);
     // toast.js turns the confirmations it finds after a swap into toasts (it is the original's, unchanged)
     messages.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
+    return node;
   }
 
   /* ---------------- the menubar ---------------- */
@@ -54,6 +57,7 @@
 // @relation(STO-0033, scope=file)
 // @relation(STO-0034, scope=file)
 // @relation(STO-0035, scope=file)
+// @relation(STO-0037, scope=file)
 // @relation(UI-0019, scope=file)
 // @relation(UI-0020, scope=file)
 // @relation(UI-0021, scope=file)
@@ -69,6 +73,8 @@
     tenant.title = 'Data folder: ' + shell.storage.name;
     var n = 0;
     try { n = CM.services.todos.counts(m, today())[0]; } catch (e) { n = 0; }
+    // the number of open todos on the menu's Todos entry
+    // @relation(TOD-0011, scope=line)
     H.put($('nav-todos'), html`Todos${n ? html` <span class="badge">${n}</span>` : ''}`);
     var count = m.problems.length;
     if (count) {
@@ -83,7 +89,7 @@
     H.put(who, html`<select data-who aria-label="Who am I?" title="Who you are: signs journal entries and changes of state; your role decides what the page shows. Kept in this browser only: it is not a sign-in.">
 <option value=""${H.attr('selected', !actor.person)}>Who am I?</option>
 ${options.map(function (o) { return html`<option value="${o.id}"${H.attr('selected', o.id === actor.person)}>${o.label}</option>`; })}
-</select> · ${W.label(actor.role)}${shell.readOnly ? ' · read only' : ''}`);
+</select> · ${W.roleText(m, actor)}${shell.readOnly ? ' · read only' : ''}`);
   }
 
   function paintBanner() {
@@ -93,7 +99,9 @@ ${options.map(function (o) { return html`<option value="${o.id}"${H.attr('select
 them, nothing is saved anywhere, and reloading the page starts again from the example. <a href="${location.pathname}">Leave the demonstration</a></p>`);
     } else if (shell.readOnly) {
       H.put(banner, html`<p class="banner read-only" role="note"><strong>Read only.</strong> This browser can't write a folder, so
-"${shell.storage.name}" is open for reading only and no control changes a record. To edit, open it in Chrome or Edge.</p>`);
+"${shell.storage.name}" is open for reading only and no control changes a record. The pages show the folder as it was when it
+was chosen: a change made to it since shows once it is chosen again, and reloading the page asks for it again. To edit, open it in
+Chrome or Edge.</p>`);
     } else banner.textContent = '';
   }
 
@@ -123,12 +131,14 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
     var stack = loadStack(), back = RT.arrive(stack, route.url);
     if (back.scroll !== null) {
       saveStack(back.stack);
+      // the panel first, as the original's return-to.js: the page with it is as tall as it was when it was left, so
+      // the scroll is not cut (it puts the view back: the item is marked, not scrolled to)
+      if (back.panel && shell.panel) shell.panel.reopen(back.panel, { restore: true });
       window.scrollTo(0, back.scroll);
       view.querySelectorAll('[data-keep-scroll]').forEach(function (box) {
         var at = back.inner[box.getAttribute('data-keep-scroll')];
         if (at) { box.scrollLeft = at[0]; box.scrollTop = at[1]; }
       });
-      if (back.panel && shell.panel) shell.panel.reopen(back.panel);
       stack = back.stack;
     } else if (isNew) window.scrollTo(0, 0);
     view.querySelectorAll('a[data-back], a[data-back-own]').forEach(function (a) {
@@ -145,11 +155,13 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
   }
 
   // What a page is given (Architecture.md, "How a page is built").
-  function context(route, inPanel) {
+  // `redraw`: the view is drawn again where it stands (a refresh, an action, "Who am I?"), not reached by navigation.
+  function context(route, inPanel, redraw) {
     var m = shell.repo.model, actor = W.actor(m, shell.who);
     return {
       repo: shell.repo, model: m, route: route, actor: actor, can: W.permissions(actor, shell.readOnly),
-      readOnly: shell.readOnly, demo: shell.demo, folderName: shell.storage.name, version: CM.version, panel: !!inPanel,
+      readOnly: shell.readOnly, demo: shell.demo, folderName: shell.storage.name, folderKey: shell.folder, version: CM.version,
+      panel: !!inPanel, redraw: !!redraw,
       form: shell.formState && shell.formState.url === route.url ? shell.formState : null,
       today: today, href: R.href, withQuery: function (changes, keepPage) { return R.withQuery(route, changes, keepPage); },
       back: function (fallback) { var t = RT.backTarget(loadStack(), route.url); return t ? '#' + t : fallback; },
@@ -168,8 +180,8 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
     if (fn) { try { fn(); } catch (e) { console.error(e); } }
   }
 
-  function draw(target, route, inPanel) {
-    var page = pageOf(route), ctx = context(route, inPanel), body;
+  function draw(target, route, inPanel, redraw) {
+    var page = pageOf(route), ctx = context(route, inPanel, redraw), body;
     try {
       body = page.render(ctx);
       document.title = (page.title ? page.title(ctx) : 'ContractMgr') + ' · ' + (shell.repo.model.settings.organisation || shell.storage.name);
@@ -191,12 +203,16 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
   }
 
   // Draw the current route; `isNew`: reached by navigation (scroll to the top, or back to where it was left).
+  // The same view drawn again keeps its side panel open on the item it shows (UI-0026); otherwise the panel is closed.
+  // @relation(UI-0026, scope=function)
   function render(isNew) {
     if (!shell.repo) return;
     var route = R.parse(location.hash);
+    var before = !isNew && shell.panel && shell.route && shell.route.url === route.url ? shell.panel.state() : null;
     shell.route = route;
+    document.body.classList.remove('has-panel'); // the view is drawn with its panel closed; wire() opens it again
     unmount();
-    var drawn = draw(view, route, false);
+    var drawn = draw(view, route, false, !isNew);
     shell.page = drawn.page;
     // errors of a refused form that none of its fields shows (errors.leftOver)
     if (shell.formState && shell.formState.url === route.url && !shell.formState.shown) {
@@ -204,7 +220,7 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
       var left = E.leftOver(shell.formState.errors, shell.formState.fields || []);
       if (left) say(left, 'error');
     }
-    shell.panel = DP.wire(view, function (panel, hash) { draw(panel, R.parse(hash), true); });
+    shell.panel = DP.wire(view, function (panel, hash) { draw(panel, R.parse(hash), true); }, before);
     shell.dirty = false;
     arrived(route, isNew);
   }
@@ -230,7 +246,7 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
   function forcing(repo) {
     var p = Object.create(repo);
     p.save = function (changes, opts) { return repo.save(changes, Object.assign({}, opts, { force: true })); };
-    p.refresh = function () { return repo.refresh(); };
+    p.refresh = function (opts) { return repo.refresh(opts); };
     p.load = function () { return repo.load(); };
     return p;
   }
@@ -276,14 +292,17 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
       }
       return false;
     }
-    say(d.text, 'error', d.links);
+    say(d.text, 'error', d.links, d.gone);
+    // written in part: a form keeps what was typed, as its record was not written (STO-0020)
+    // @relation(STO-0020, scope=line)
+    if (d.keep && opts.form) shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: {}, fields: opts.fields || [], shown: true };
     if (d.reload) { paintBar(); rerender(); } // the folder was read again, or written in part: show it as it is
     return false;
   }
 
   /* ---------------- refresh when the window gets the focus (STO-0006) ---------------- */
 
-  var refreshing = false;
+  var refreshing = false, refreshError = null; // the message of a reading that failed, removed once one succeeds
   // @relation(STO-0006, scope=function)
   async function refreshNow() {
     if (!shell.repo || refreshing || shell.busy || document.querySelector('dialog[open]')) return;
@@ -295,12 +314,16 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
     var before = shell.repo.model;
     try {
       await shell.repo.refresh();
+      if (refreshError) { refreshError.remove(); refreshError = null; } // the folder can be read again (F10)
       if (shell.repo.model === before) return;
       paintBar();
       if (shell.dirty) say('Files of the data folder changed outside the application. The page shows them once this form is saved or left.', 'info');
       else { rerender(); say('The data folder changed outside the application; the page shows it now.', 'info'); }
     } catch (e) {
-      say('The data folder could not be read again (' + (e && e.message ? e.message : String(e)) + '). The page shows what it read before.', 'error');
+      // @relation(STO-0037, scope=line)
+      var failure = E.readFailed(e, shell.storage.name, 'refresh');
+      if (refreshError) refreshError.remove();
+      refreshError = say(failure.text, 'error', null, failure.gone);
     } finally {
       refreshing = false;
     }
@@ -340,7 +363,7 @@ ${CM.storage.canPick
     try {
       await repo.load();
     } catch (e) {
-      showStart('The folder "' + storage.name + '" could not be read: ' + (e && e.message ? e.message : String(e)));
+      showStart(E.readFailed(e, storage.name, 'load').text); // a folder gone is said so, with Reopen and Choose (STO-0037)
       return;
     }
     shell.repo = repo; shell.storage = storage; shell.folder = folderKey; shell.demo = !!opts.demo; shell.readOnly = !!storage.readOnly;

@@ -55,6 +55,7 @@ const entry = (pk, fields = {}) => ({ model: 'contracts.contractjournalentry', p
 const image = (pk, type = 'image/png') => ({ model: 'contracts.journalimage', pk, fields: { tenant: 1, name: 'a.png', content_type: type,
   data: Buffer.from('PNG!').toString('base64'), created_at: '2026-01-01T10:00:00Z' } });
 
+// @relation(STO-0018, scope=function)
 test('the fixture converts to example/ byte for byte, pictures included (STO-0018)', () => {
   const r = C.convert(fixture());
   same(r.files, EXAMPLE);
@@ -78,6 +79,7 @@ test('the example reads without a problem and every count of the dump is in the 
   assert.equal(counts.pictures, 1);
 });
 
+// @relation(STO-0018, scope=function)
 test('app/js/example-data.js is the example as it is now (run npm run gen-example)', () => {
   assert.equal(fs.readFileSync(gen.OUT, 'utf8'), gen.build());
   const data = {};

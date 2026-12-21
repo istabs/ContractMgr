@@ -83,3 +83,27 @@ test('anything else is a message too, and marked unexpected (a bug, logged)', ()
   assert.equal(E.describe('boom').text, 'Something went wrong: boom');
   assert.equal(E.describe({ name: 'AbortError' }).text, 'Something went wrong: AbortError');
 });
+
+// M9: a save written in part keeps the typed values of its form (STO-0020); a folder gone is said so (STO-0037)
+// @relation(STO-0037, scope=function)
+test('partial: the form drawn again keeps what was typed; gone: says so, nothing saved, offers to choose the folder again', () => {
+  const partial = E.describe(RepoError('partial', 'settings.toml saved, but contracts/n1.toml could not be saved: refused', { paths: ['settings.toml'] }));
+  assert.equal(partial.keep, true);
+  assert.equal(partial.reload, true);
+  for (const code of ['stale', 'too-large', 'lock', 'read-only', 'write', 'twice', 'blocked', 'conflict']) assert.ok(!E.describe(RepoError(code, 'x')).keep, code);
+  const gone = E.describe(RepoError('gone', 'The data folder "d" is no longer there: … Put it back, or choose it again where it is now.'));
+  assert.deepEqual(gone, { show: 'message', text: 'The data folder "d" is no longer there: … Put it back, or choose it again where it is now. Nothing was saved.', links: [], reload: false, gone: true });
+});
+
+// @relation(STO-0035, scope=function)
+// @relation(STO-0037, scope=function)
+test('readFailed: opening and reading again; a folder gone is never "could not be read" alone', () => {
+  const gone = Object.assign(new Error('The data folder "d" is no longer there: x. Put it back, or choose it again where it is now.'), { code: 'gone' });
+  assert.deepEqual(E.readFailed(gone, 'd', 'load'), { text: gone.message, gone: true });
+  assert.deepEqual(E.readFailed(RepoError('gone', gone.message), 'd', 'refresh'),
+    { text: gone.message + ' The page shows what it read before, and nothing can be saved until the folder is back.', gone: true });
+  const other = Object.assign(new Error('The request is not allowed.'), { name: 'NotAllowedError' });
+  assert.deepEqual(E.readFailed(other, 'd', 'load'), { text: 'The folder "d" could not be read: The request is not allowed.', gone: false });
+  assert.deepEqual(E.readFailed(other, 'd', 'refresh'), { text: 'The data folder could not be read again (The request is not allowed). The page shows what it read before.', gone: false });
+  assert.equal(E.readFailed('boom', '<b>', 'load').text, 'The folder "<b>" could not be read: Something went wrong: boom', 'escaped by the shell when shown');
+});

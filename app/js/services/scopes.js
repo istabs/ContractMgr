@@ -281,9 +281,10 @@
   // @relation(SCP-0002, scope=function)
   // @relation(STO-0022, scope=function)
   // @relation(STO-0030, scope=function)
+  // @relation(CTR-0007, scope=function)
   async function delete_scope(repo, actor, id) {
     C.need(actor, 'admin');
-    await repo.refresh();
+    await C.reread(repo);
     var m = repo.model, scope = fresh(m, id);
     C.needReadable(repo, m, ['contract', 'tender'], "'" + scope.name + "'");
     var children = m.scopes.filter(function (s) { return s.parent === scope.id; }).length;

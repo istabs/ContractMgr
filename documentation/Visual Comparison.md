@@ -5,15 +5,17 @@ How the pages of ContractMgr2 are checked against the original's: the "Presentat
 ## Running it
 
 ```
-npm run visual                          # the pages of the milestones built so far (M5), light and dark
+npm run visual                          # the pages of M5 (suppliers, settings, Not Found), light and dark
 npm run visual -- supplier-1 settings   # only these pages
-npm run visual -- --all                 # every page in the list, later milestones too (a placeholder on the right until built)
+npm run visual -- --all                 # every page in the list (55; every page exists since M8b)
 npm run visual -- --theme dark          # one theme
 ```
 
 Options: `--original-port N` (default 8771, or `VISUAL_ORIGINAL_PORT`), `--app-port N` (8772, or `VISUAL_APP_PORT`), `--out DIR` (default `tools/visual/out/`), `--width N` and `--height N` (the window, 1280 × 900). A port that is in use is refused, and 8000 always is: another server of the person's may run there, and the tool never connects to it.
 
-Open `tools/visual/out/index.html`: for each page and theme, the original on the left, ContractMgr2 on the right, and a figure of the pixels that differ in red over a faded copy of the original, with their share. The demonstration's banner (a deliberate difference) moves ContractMgr2's page down; the figure compares a second picture taken without it, so that the rest lines up. `original.log` and `app.log` are the two servers' output.
+Open `tools/visual/out/index.html`: for each page and theme, the original on the left, ContractMgr2 on the right, and a figure of the pixels that differ in red over a faded copy of the original, with their share. The demonstration's banner (a deliberate difference) moves ContractMgr2's page down; the figure compares a second picture taken without it. `original.log` and `app.log` are the two servers' output.
+
+**What the share measures, and what it does not.** It is the part of the pixels, over the larger of the two pictures, whose colour is not exactly the same at the same position. The pictures are not shifted to line up: ContractMgr2's menubar is 2 px taller (its *Who am I?* box), so everything under it stands 2 px lower (12 px on *Not Found*), and every line of text then differs at its edges. The share of a page that is the same pixel for pixel once shifted is therefore 2 % to 12 %, according to how much text it has; it does not say how much differs, and two pages with the same share may differ in nothing or in one word. A real difference is found by looking at the pictures, and at the red of the figure below the menubar in places where there is no text, not by the figure's number. The M9 audit found the differences of the pages by shifting ContractMgr2's picture by the 2 px and listing the bands of rows that still differed ([Parity Audit](Parity%20Audit.md#how-m9-was-done)).
 
 ## What it needs
 
@@ -30,7 +32,7 @@ Open `tools/visual/out/index.html`: for each page and theme, the original on the
 
 **Today** is 2026-12-10 at 12:00 in Lisbon (the oracle's `TODAY`; `VISUAL_NOW` changes it), moving on with the clock from the start of the run. The original reads the day with `django.utils.timezone.localdate()`, which calls `timezone.now()`: `visual_settings.py` replaces `timezone.now`, which reaches every use (the price chart's "today" line, the Todos badge), without touching the original's files.
 
-**The pages** are listed in `tools/visual/pages.js`, each with the original's path under `/t/exemplo/` and ContractMgr2's route of the same path ([Architecture](Architecture.md#routes)); `tests/visual.test.js` checks that every route exists and belongs to the milestone named. The pages of later milestones are listed and photographed only when named or with `--all`.
+**The pages** are listed in `tools/visual/pages.js`, each with the original's path under `/t/exemplo/` and ContractMgr2's route of the same path ([Architecture](Architecture.md#routes)); `tests/visual.test.js` checks that every route exists and belongs to the milestone named. Every page of the list exists since M8b; without names or `--all` only those of M5 are photographed.
 
 ## What it never does
 
@@ -41,4 +43,6 @@ Open `tools/visual/out/index.html`: for each page and theme, the original on the
 
 ## Reading the result
 
-A difference is one of three things: a bug of ContractMgr2, a deliberate difference (recorded in [Differences from ContractMgr](Differences%20from%20ContractMgr.md)), or a difference of the data (none so far: the demo is the fixture). The fixture has no supplier without contracts, so that case is not photographed.
+A difference is one of three things: a bug of ContractMgr2, a deliberate difference (recorded in [Differences from ContractMgr](Differences%20from%20ContractMgr.md)), or a difference of the data (none so far: the demo is the fixture). Known on every page: the demonstration banner, the *Who am I?* box in place of the original's user and *Sign out*, the menubar 2 px taller, and on every form the original's template comment printed above the buttons. On the Gantt, the list of items without dates is titled *No dates (not in the chart): N* where the original's title is an empty line (GNT-0006).
+
+The fixture's suppliers 2 and 3 each have only a planned contract, which a supplier's page leaves out of the contracts won: both pages show *Contracts won — No contracts.* So the page of a supplier without contracts won is photographed (twice), and that of a supplier with exactly one contract won is not.

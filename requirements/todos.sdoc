@@ -56,7 +56,9 @@ TITLE: Mark a todo done or open again from the list
 STATEMENT: >>>
 Editors and administrators shall be able to mark a todo done, and to reopen a
 done one, from the Todos list, as with the completion box of the journal
-(JTD-0004): the same request, idempotent, POST only, returning to the list.
+(JTD-0004): the same action, idempotent, returning to the list. (Restated in
+ContractMgr2, M9: there is no server, so the box calls the service instead of
+sending a POST, and the clause "POST only" is withdrawn.)
 <<<
 
 [REQUIREMENT]
@@ -98,12 +100,14 @@ neither is saved. Editing an entry offers no todo.
 UID: TOD-0009
 TITLE: The todo list
 STATEMENT: >>>
-The Todos page shall list the todos of the tenant, that is the journal entries of
+The Todos page shall list the todos of the data folder, that is the journal entries of
 kind todo of its contracts and tenders (JTD-0001), with their creation date,
 description, owner, due date (YYYY-MM-DD), the contract or tender they are about
 (a link to its journal) and status, filtered by "show": open (the default),
 overdue, done or all. An unknown value is taken as the default. There is no
-form to create a todo on this page.
+form to create a todo on this page. (Restated in ContractMgr2, M9: the tenant is the
+data folder; the link opens the contract's or tender's page, since a hash address
+can't also hold the original's #journal.)
 <<<
 
 [REQUIREMENT]
@@ -120,14 +124,20 @@ column is ignored.
 UID: TOD-0011
 TITLE: Todos in the main menu
 STATEMENT: >>>
-The main menu of a tenant shall have a Todos entry, for every role, showing the
-number of open todos when there are any.
+The main menu of a data folder shall have a Todos entry, for every role, showing the
+number of open todos when there are any. (Restated in ContractMgr2, M9: the tenant
+is the data folder, UI-0020.)
 <<<
 
 [REQUIREMENT]
 UID: TOD-0012
-TITLE: Todos are confined to their tenant
+STATUS: Withdrawn
+TITLE: (Withdrawn) Todos are confined to their tenant
 STATEMENT: >>>
+Withdrawn in ContractMgr2: one data folder is one organisation and there is no other
+tenant (decision D3); a todo, its record and its owner are all of the folder (JTD-0009,
+STO-0039). Kept for history:
+
 A todo shall never be seen, changed or deleted from another tenant, and it shall
 never be linked to a contract, tender or person of another tenant.
 <<<
@@ -145,5 +155,7 @@ UID: TOD-0014
 TITLE: Viewers only read the todos
 STATEMENT: >>>
 Viewers shall see the todo list, with no controls to mark or edit, and shall get
-403 on the request that completes a todo.
+403 on the request that completes a todo. (Restated in ContractMgr2, M9: there is no
+request; a completion asked by a viewer anyway is refused with "Only an editor or an
+administrator can do this." and changes nothing.)
 <<<

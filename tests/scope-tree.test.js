@@ -1,5 +1,4 @@
 // @relation(SCP-0005, scope=file)
-// @relation(SCP-0006, scope=file)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { ancestorsOf, hiddenRows, prune, toggled, without, allCollapsed } = require("../app/js/scope-tree.js");

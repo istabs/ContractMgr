@@ -8,10 +8,17 @@
  *                                                       as a bound Django form (FormError)
  *   {show: 'conflict', text, paths}                     a question: Reload (read the folder again, the edit is not
  *                                                       saved) or Overwrite (save it over the change made outside)
- *   {show: 'message', text, links, reload}              an error message that stays in the page until the next
+ *   {show: 'message', text, links, reload, keep, gone}  an error message that stays in the page until the next
  *                                                       action (UI-0003); links: the records to change first
  *                                                       (CTR-0023: "Change it in: ..."); reload: the folder was
- *                                                       read again or partly written, so the view is drawn again
+ *                                                       read again or partly written, so the view is drawn again;
+ *                                                       keep: a form drawn again keeps what was typed (a save
+ *                                                       written in part, STO-0020); gone: the data folder is no
+ *                                                       longer there, and the message offers to choose it again
+ *                                                       (STO-0037)
+ *
+ * readFailed(e, name, when) is the message of a reading of the whole folder that failed: when it is opened ('load')
+ * or read again when the window gets the focus ('refresh', STO-0035).
  *
  * Every text is the error's own message: the services and the repository write them for the person, with the files
  * they name; the shell escapes them like anything else.
@@ -20,6 +27,7 @@
 // @relation(STO-0006, scope=file)
 // @relation(STO-0020, scope=file)
 // @relation(STO-0025, scope=file)
+// @relation(STO-0037, scope=file)
 // @relation(CTR-0023, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
@@ -56,7 +64,9 @@
         case 'conflict': return { show: 'conflict', text: text, paths: e.paths || [] };
         // the folder was read again (busy) or a part was written: what the page shows is no longer what it drew
         case 'blocked': return { show: 'message', text: text, links: [], reload: !!e.busy };
-        case 'partial': return { show: 'message', text: text, links: [], reload: true };
+        // written in part: drawn again as it is now, the form with what was typed (the record was not written)
+        case 'partial': return { show: 'message', text: text, links: [], reload: true, keep: true };
+        case 'gone': return { show: 'message', text: text + ' Nothing was saved.', links: [], reload: false, gone: true };
         default: return { show: 'message', text: text, links: [], reload: false }; // stale, too-large, lock, read-only, write, twice
       }
     }
@@ -71,6 +81,17 @@
     return { show: 'message', text: text, links: [], reload: false, unexpected: true };
   }
 
+  // The message of a reading of the whole folder that failed: {text, gone}. `when`: 'load' (opening it, `name` is the
+  // folder's) or 'refresh' (the window got the focus: the page keeps what it showed, STO-0024, STO-0035).
+  // @relation(STO-0035, scope=function)
+  // @relation(STO-0037, scope=function)
+  function readFailed(e, name, when) {
+    var gone = !!(e && e.code === 'gone');
+    if (when === 'load') return { text: gone ? textOf(e) : 'The folder "' + name + '" could not be read: ' + textOf(e), gone: gone };
+    if (gone) return { text: textOf(e) + ' The page shows what it read before, and nothing can be saved until the folder is back.', gone: true };
+    return { text: 'The data folder could not be read again (' + textOf(e).replace(/\.$/, '') + '). The page shows what it read before.', gone: false };
+  }
+
   // The errors of a FormError that no field of the form shows (a field that is not in the form, Django's
   // non_field_errors): one message.
   function leftOver(errors, shown) {
@@ -78,5 +99,5 @@
       .map(function (k) { return errors[k].join(' '); }).join(' ');
   }
 
-  return { describe: describe, blockerLink: blockerLink, leftOver: leftOver };
+  return { describe: describe, blockerLink: blockerLink, leftOver: leftOver, readFailed: readFailed };
 });
