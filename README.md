@@ -2,7 +2,7 @@
 
 Public-procurement contract management (scopes, contracts, tenders, journals, todos, the dashboard and seven reports) without an application server or a database. It is a static page; the records are text files in a folder you choose. It does what [ContractMgr](documentation/Differences%20from%20ContractMgr.md) does, with the same pages and behaviour.
 
-**Version 1.0.0.** Every page of the original is built and has been checked against it (see the [Parity Audit](documentation/Parity%20Audit.md)). Moving the real data from ContractMgr's database is the cut-over described in [Migration from ContractMgr](documentation/Migration%20from%20ContractMgr.md).
+**Version 1.0.1.** Every page of the original is built and has been checked against it (see the [Parity Audit](documentation/Parity%20Audit.md)). Moving the real data from ContractMgr's database is the cut-over described in [Migration from ContractMgr](documentation/Migration%20from%20ContractMgr.md).
 
 ## Open it
 

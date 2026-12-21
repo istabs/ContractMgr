@@ -364,3 +364,14 @@ and the Procurement Priority its scenario, scale, priorities shown, filter, sort
 and the tender pinned. A view reached by navigation starts as the original's page
 does.
 <<<
+
+[REQUIREMENT]
+UID: UI-0027
+TITLE: Every page uses the width of the window
+STATEMENT: >>>
+The content of every page shall run to the width of the window, less its margin,
+on the pages of the menu (Dashboard, Contracts, Tenders, Todos, Settings) and on
+all others, where the original holds it to 72rem outside the Contracts Gantt, the
+Budget and the Procurement Priority. Forms keep their own width and journal text
+its reading width.
+<<<

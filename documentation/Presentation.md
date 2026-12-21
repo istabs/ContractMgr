@@ -52,11 +52,15 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ---
 
-## Status: version 1.0.0
+## Status: version 1.0.1
 
-ContractMgr2 1.0.0 does what ContractMgr does, page for page: every page of the original, in both themes, was photographed beside the original's (55 pages and 11 further states), the 228 acceptance tests were walked in headless Chrome, and each of the 230 requirements was walked and recorded (206 met, 5 met with a clause that only a browser shows, 19 withdrawn with their reason, none missing). 1 042 automated tests pass. The documentation is complete: [User Manual](User%20Manual.md), [Training](Training.md) (eleven modules with exercises on the example data), [Installation](Installation.md) and the technical documents. It is published as a static site (GitHub Pages workflow ready; no remote yet).
+ContractMgr2 1.0.1 does what ContractMgr does, page for page: every page of the original, in both themes, was photographed beside the original's (55 pages and 11 further states), the 228 acceptance tests were walked in headless Chrome, and each of the 230 requirements was walked and recorded (206 met, 5 met with a clause that only a browser shows, 19 withdrawn with their reason, none missing). 1 042 automated tests pass. The documentation is complete: [User Manual](User%20Manual.md), [Training](Training.md) (eleven modules with exercises on the example data), [Installation](Installation.md) and the technical documents. It is published as a static site (GitHub Pages workflow ready; no remote yet).
 
 What is left is the cut-over with the real data (Migration) and what only a person can check: saving to a real disk folder, opening from `file://`, Safari, Firefox and Edge, a real synchronisation client, installing the app, printing, and the load time of the real folder.
+
+### Release 1.0.1
+
+- Every page uses the width of the window (UI-0027): the original holds its pages to 72rem (about 1,150 pixels) except the Contracts Gantt, the Budget and the Procurement Priority; at the cut-over the pages of the menu were found to leave the rest of a wide window empty. Forms keep their narrow width and journal text its reading width. The rule is in `app/css/shell.css`; the original's `app.css` stays as it is.
 
 ### Release 1.0.0
 

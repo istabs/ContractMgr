@@ -35,6 +35,8 @@ At the right: the number of **problems** found in the folder, if there are any (
 
 Every page has its own address (`…/index.html#/contracts/suppliers?sort=name`), so a page can be reloaded, bookmarked and reached with the browser's Back and Forward, also when `index.html` was opened by double click. An address that is no page shows *Not Found*.
 
+Every page uses the whole width of the window; forms keep a narrow column and the notes of a journal entry a reading width.
+
 ## Who am I? and roles
 
 There is no sign-in. In **Who am I?** at the top right choose yourself among the people of the folder (they are the *People* of Settings). Your choice signs the journal entries you write without an author and the changes of state you make, as your user name did in ContractMgr, and it is remembered by this browser for this folder only (never written in the folder).
