@@ -82,7 +82,7 @@ function formEl(name, fields, confirm) {
 // The shell started over `files` ({path: text}), as a demonstration when `demo`, else on the start view.
 async function shell(files, opts = {}) {
   const ids = {};
-  for (const id of ['view', 'messages', 'banner', 'main-nav', 'tenant', 'who', 'problems-link', 'nav-todos']) ids[id] = new El('div', id);
+  for (const id of ['view', 'messages', 'banner', 'update', 'main-nav', 'tenant', 'who', 'problems-link', 'nav-todos']) ids[id] = new El('div', id);
   const header = new El('header');
   const body = new El('body'), root = new El('html');
   const docListeners = {}, winListeners = {};
@@ -100,7 +100,7 @@ async function shell(files, opts = {}) {
   };
   const session = {}, local = Object.assign({}, opts.local);
   const store = (o) => ({ getItem: (k) => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } });
-  const asked = [], answers = [], scrolls = [], log = [], reopened = [];
+  const asked = [], askedOptions = [], answers = [], scrolls = [], log = [], reopened = [], reloads = [];
   const storage = new MemoryStorage(files, 'example');
   const panel = { reopen: (url, o) => { reopened.push(url); log.push('reopen ' + url); return true; }, state: () => null, close() {} };
   const pageCalls = [];
@@ -115,14 +115,14 @@ async function shell(files, opts = {}) {
     html: H, router: require('../app/js/ui/router.js'), who: require('../app/js/ui/who.js'), errors: require('../app/js/ui/errors.js'),
     forms: require('../app/js/ui/forms.js'), repo: require('../app/js/repo.js'), names: require('../app/js/domain/names.js'),
     services: { common: require('../app/js/services/common.js'), todos: require('../app/js/services/todos.js') },
-    dialog: { confirm: (text) => { asked.push(text); return Promise.resolve(answers.length ? answers.shift() : false); }, conflict: () => Promise.resolve(null) },
+    dialog: { confirm: (text, o) => { asked.push(text); askedOptions.push(o || null); return Promise.resolve(answers.length ? answers.shift() : false); }, conflict: () => Promise.resolve(null) },
     detailPanel: { wire: () => (opts.panel ? panel : null), bar: () => H.html`` },
     folders: { load: () => Promise.resolve(opts.remembered ? [opts.remembered] : []), pick: () => Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })), permission: () => Promise.resolve('prompt') },
     storage: { canPick: opts.canPick !== false, demoStorage: () => storage, MemoryStorage },
     exampleData: {},
     pages: { placeholder: generic, notfound: generic }
   };
-  const location = { hash: opts.hash || '', search: opts.demo === false ? '' : '?demo', pathname: '/index.html', href: '' };
+  const location = { hash: opts.hash || '', search: opts.demo === false ? '' : '?demo', pathname: '/index.html', href: '', reload: () => reloads.push(1) };
   const w = {
     CM, ReturnToCore: require('../app/js/return-to-core.js'), document, location, history: { scrollRestoration: 'auto' },
     sessionStorage: store(session), localStorage: store(local), scrollY: 0, innerWidth: 1400,
@@ -134,7 +134,8 @@ async function shell(files, opts = {}) {
   await settle();
   const messages = () => ids.messages.kids.map((k) => k.outerHTML);
   return {
-    w, ids, CM, body, root, storage, asked, answers, scrolls, log, reopened, pageCalls, behaviour, messages,
+    w, ids, CM, body, root, storage, asked, askedOptions, answers, scrolls, log, reopened, reloads, pageCalls, behaviour, messages,
+    updateReady: () => fire(docListeners)('cm-update'),
     click: (attrs) => fire(docListeners)('click', { target: target(attrs), button: 0 }),
     submit: (form) => fire(docListeners)('submit', { target: form }),
     input: (form) => fire(docListeners)('input', { target: form }),
@@ -382,4 +383,66 @@ test('focus: while a form is being typed in, the folder is not read again and th
   await s.focus();
   assert.equal(s.pageCalls.length, after + 1);
   assert.notEqual(s.last().ctx.model, before);
+});
+
+// ---- a new version of the application (UI-0028)
+
+// @relation(UI-0028, scope=function)
+test('a new version: on the start view the page reloads at once, with nothing to say', async () => {
+  const s = await shell({}, { demo: false });
+  await s.updateReady();
+  assert.equal(s.reloads.length, 1);
+  assert.equal(s.ids.update.innerHTML, '');
+  // a question open on the start view: it is not reloaded under it, it says so instead
+  const q = await shell({}, { demo: false });
+  q.w.dialogOpen = true;
+  await q.updateReady();
+  assert.equal(q.reloads.length, 0);
+  assert.match(q.ids.update.innerHTML, /A new version of ContractMgr is ready\./);
+});
+
+// @relation(UI-0028, scope=function)
+test('a new version with a folder open: the page says so with a Reload button and does not reload by itself', async () => {
+  const s = await shell(texts(), { hash: '#/contracts' });
+  await s.updateReady();
+  assert.equal(s.reloads.length, 0);
+  const notice = s.ids.update.innerHTML;
+  assert.match(notice, /^<p class="banner update" role="status"><strong>A new version of ContractMgr is ready\.<\/strong>/);
+  assert.match(notice, /the page may then ask to reopen the data folder\./);
+  assert.match(notice, /<button type="button" data-action="reload-app">Reload<\/button><\/p>$/);
+  // the notice stays through the next action and the next view (messages are cleared, the notice is not)
+  await s.hash('#/tenders');
+  assert.equal(s.ids.update.innerHTML, notice);
+  // said twice: one notice
+  await s.updateReady();
+  assert.equal(s.ids.update.innerHTML, notice);
+});
+
+// @relation(UI-0028, scope=function)
+test('Reload: at once when nothing is lost; asked first in the demonstration and over a form being typed in', async () => {
+  // a folder open (the example, not as a demonstration), nothing typed: no question
+  const f = await shell(texts(), { hash: '#/contracts' });
+  f.w.CM.shell.demo = false;
+  await f.updateReady();
+  assert.equal(f.reloads.length, 0);
+  await f.click({ 'data-action': 'reload-app' });
+  assert.deepEqual(f.asked, []);
+  assert.equal(f.reloads.length, 1);
+  // the demonstration: asked; "no" stays, "yes" reloads
+  const d = await shell(texts(), { hash: '#/contracts' });
+  await d.updateReady();
+  await d.click({ 'data-action': 'reload-app' });
+  assert.deepEqual(d.asked, ['Reloading starts the demonstration again from the example data: the changes made in it are lost. Reload anyway?']);
+  assert.deepEqual(JSON.parse(JSON.stringify(d.askedOptions)), [{ danger: true, ok: 'Reload' }]);
+  assert.equal(d.reloads.length, 0, '"no": not reloaded');
+  d.answers.push(true);
+  await d.click({ 'data-action': 'reload-app' });
+  assert.equal(d.reloads.length, 1, '"yes": reloaded');
+  // a form being typed in: asked about the form, also in the demonstration
+  const t = await shell(texts(), { hash: '#/contracts/new' });
+  await t.input(formEl('f', { name: 'typing' }));
+  await t.updateReady();
+  await t.click({ 'data-action': 'reload-app' });
+  assert.deepEqual(t.asked, ['The form has changes that are not saved: reloading the page loses them. Reload anyway?']);
+  assert.equal(t.reloads.length, 0);
 });

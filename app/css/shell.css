@@ -1,5 +1,5 @@
 /* What the shell adds to the original's styles (app.css, unchanged): the start view, the banner of the demonstration
-   and of a folder open for reading only, the problems of the folder in the menubar, "Who am I?" and the dialogs.
+   and of a folder open for reading only, the problems of the folder in the menubar, "Who am I?", the dialogs and the notice of a new version.
    Only the original's variables are used, so both themes apply (UI-0013). */
 .top .who { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; } /* as the original's "csa · Administrator" */
 .top .who select { padding: .15rem .3rem; font-size: .95em; max-width: 16rem; }
@@ -14,6 +14,8 @@ main { max-width: none; } /* @relation(UI-0027, scope=line) */
 
 .banner { padding: .45rem .75rem; border-radius: 4px; margin: .25rem 0 .75rem; border: 1px solid var(--line); background: var(--ok-bg); }
 .banner.read-only { background: var(--err-bg); }
+.banner.update { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; } /* a new version is ready (UI-0028) */
+.banner.update button { margin-left: auto; }
 
 .start { max-width: 40rem; margin: 2rem auto; }
 .start h1 { margin-top: 0; }

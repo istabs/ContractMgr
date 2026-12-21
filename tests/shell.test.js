@@ -144,8 +144,9 @@ test('the manifest is named only on http and https, not on file://', () => {
       createElement: (tag) => ({ tag }),
       head: { appendChild: (el) => added.push(el) }
     };
-    const navigator = sw ? { serviceWorker: { register: (u) => { registered.push(u); return Promise.resolve(); } } } : {};
-    vm.runInNewContext(read('app/js/sw-register.js'), { document, navigator, location: { protocol } });
+    const navigator = sw ? { serviceWorker: { addEventListener() {}, register: (u) => { registered.push(u); return Promise.resolve({ update: () => Promise.resolve() }); } } } : {};
+    document.addEventListener = () => {};
+    vm.runInNewContext(read('app/js/sw-register.js'), { window: {}, document, navigator, location: { protocol }, setInterval() {} });
     return { links: added.map((el) => el.tag + ' ' + el.rel + ' ' + el.href), registered };
   };
   assert.deepEqual(run('file:', true), { links: [], registered: [] });

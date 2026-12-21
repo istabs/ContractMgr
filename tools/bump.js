@@ -1,4 +1,5 @@
-// Raises the version in package.json and app/js/version.js: npm run bump -- patch|minor|major|X.Y.Z
+// Raises the version in package.json and app/js/version.js, then stamps the new fingerprint of the application's files
+// into sw.js and app/js/build.js (tools/stamp.js, UI-0028): npm run bump -- patch|minor|major|X.Y.Z
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
 
@@ -22,5 +23,5 @@ if (require.main === module) {
   if (!version || !/return '\d+\.\d+\.\d+';/.test(ver)) { console.error('Usage: npm run bump -- patch|minor|major|X.Y.Z'); process.exit(1); }
   fs.writeFileSync(verFile, ver.replace(/return '\d+\.\d+\.\d+';/, "return '" + version + "';"));
   fs.writeFileSync(pkgFile, fs.readFileSync(pkgFile, 'utf8').replace(/("version":\s*")[^"]+/, '$1' + version));
-  console.log(pkg.version + ' → ' + version);
+  console.log(pkg.version + ' → ' + version + ', fingerprint ' + require('./stamp.js').stamp().value);
 }

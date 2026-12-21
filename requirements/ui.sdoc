@@ -375,3 +375,23 @@ all others, where the original holds it to 72rem outside the Contracts Gantt, th
 Budget and the Procurement Priority. Forms keep their own width and journal text
 its reading width.
 <<<
+
+[REQUIREMENT]
+UID: UI-0028
+TITLE: The installed application updates when its files change
+STATEMENT: >>>
+When the application is served over HTTP or HTTPS, a change to any of its own
+files shall bring a new version to the browsers that opened it, installed or
+not, without clearing a cache by hand. The service worker shall carry a
+fingerprint of the files it keeps, so that it changes whenever one of them
+does, and the tests shall fail while the fingerprint is stale. The service
+worker and the files it keeps shall be fetched from the server, not from the
+browser's HTTP cache. The page shall ask the browser to look for a new version
+when it becomes visible again and every hour. When a new version takes over an
+open page that runs another one, the page shall show that a new version is
+ready, with a Reload button. On the start view, where nothing is open, the page
+reloads at once. Elsewhere it does not reload by itself, and before reloading
+it asks for confirmation when a form has changes that are not saved or in the
+demonstration. A page opened by double click (file://) has no service worker
+and always runs the files as they are.
+<<<

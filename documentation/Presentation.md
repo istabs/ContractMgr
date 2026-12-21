@@ -52,11 +52,15 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ---
 
-## Status: version 1.0.1
+## Status: version 1.1.0
 
-ContractMgr2 1.0.1 does what ContractMgr does, page for page: every page of the original, in both themes, was photographed beside the original's (55 pages and 11 further states), the 228 acceptance tests were walked in headless Chrome, and each of the 230 requirements was walked and recorded (206 met, 5 met with a clause that only a browser shows, 19 withdrawn with their reason, none missing). 1 042 automated tests pass. The documentation is complete: [User Manual](User%20Manual.md), [Training](Training.md) (eleven modules with exercises on the example data), [Installation](Installation.md) and the technical documents. It is published as a static site (GitHub Pages workflow ready; no remote yet).
+ContractMgr2 1.1.0 does what ContractMgr does, page for page: every page of the original, in both themes, was photographed beside the original's (55 pages and 11 further states), the 228 acceptance tests were walked in headless Chrome, and each of the 230 requirements was walked and recorded (206 met, 5 met with a clause that only a browser shows, 19 withdrawn with their reason, none missing). 1 060 automated tests pass. The documentation is complete: [User Manual](User%20Manual.md), [Training](Training.md) (eleven modules with exercises on the example data), [Installation](Installation.md) and the technical documents. It is published as a static site (GitHub Pages workflow ready; no remote yet).
 
 What is left is the cut-over with the real data (Migration) and what only a person can check: saving to a real disk folder, opening from `file://`, Safari, Firefox and Edge, a real synchronisation client, installing the app, printing, and the load time of the real folder.
+
+### Release 1.1.0
+
+- The installed app updates when the application's files change (UI-0028). `sw.js` carries a fingerprint of every file it keeps (`npm run stamp`, also run by `npm run bump`; `npm test` fails while it is stale), so every change installs a new worker. The worker asks the server, not the browser's HTTP cache, so the published site's ten-minute cache neither keeps an old file nor mixes two versions. An app left open looks for a new version when its window is shown and every hour. It then says *A new version of ContractMgr is ready* with **Reload**, asking first when a form has unsaved changes or in the demonstration. On the first page, where nothing is open, it reloads by itself. Checked in headless Chrome against a copy of the site served with `max-age=600`: install, the notice, Reload into the new files, the first page reloading by itself, offline opening, and no notice when nothing changed.
 
 ### Release 1.0.1
 

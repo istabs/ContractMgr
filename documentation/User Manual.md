@@ -270,3 +270,5 @@ The selector at the right of the menubar, beside *Who am I?*, chooses how the ap
 ## Install it as an app
 
 Served from a web address (`npm start`, or a published site), ContractMgr2 can be installed so that it opens in its own window with its own icon: in Chrome or Edge use the install button in the address bar (or menu → *Install ContractMgr*); in Safari on a Mac *File → Add to Dock*, on an iPhone or iPad *Share → Add to Home Screen*. The application then opens without the network; your data stay in your data folder, never in the browser.
+
+The installed application updates itself: when a new version is published, it is used the next time you open the application. If the window stays open, within the hour (or when you come back to the window) a line at the top says **A new version of ContractMgr is ready** with a **Reload** button. Nothing changes until you press it, so finish or save the form you are in first; if a form has unsaved changes, or you are in the demonstration, the page asks before it reloads. After the reload the page may ask you to reopen the data folder. On the first page, where no folder is open, the page reloads by itself.

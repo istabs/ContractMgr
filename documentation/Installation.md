@@ -1,6 +1,6 @@
 # Installation
 
-For version 1.0.1. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
+For version 1.1.0. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
 
 ## What you need
 
@@ -26,6 +26,8 @@ The first page asks for the data folder: **Choose a folder…** (an empty folder
 ## Install it as an app
 
 Opened from a web address (`npm start` or the published site), Chrome and Edge offer **Install ContractMgr** in the address bar (or menu); Safari on a Mac has *File → Add to Dock* and on an iPhone *Share → Add to Home Screen*. The service worker (`sw.js`) keeps the application's own files for offline use, network first; it never keeps anything of the data folder, and it is not registered when the page is opened by double click.
+
+**Updates.** The installed app follows the files it is served from: after a change (a new `git pull` behind `npm start`, or a new publication of the site) the next opening runs the new files, and an app left open finds the new version within the hour or as soon as its window is shown again. It then says *A new version of ContractMgr is ready* with a **Reload** button (on the first page, where nothing is open, it reloads by itself). Nothing has to be uninstalled or cleared. For this, `sw.js` carries a fingerprint of the files it keeps: whoever changes a file of the application runs `npm run stamp` (`npm run bump` does it too), and `npm test`, so also the Pages workflow, fails until they do.
 
 ## Publish it on GitHub Pages
 
@@ -88,7 +90,8 @@ The scan only reads; it targets the port you gave and nothing else.
 | Only **Open a folder (read only)…** is offered | The browser cannot write folders: use Chrome or Edge to edit. |
 | **Reopen folder** asks again for permission | The browser forgets it when it closes; allow *view and edit* again. |
 | `Port 8437 is in use` | Stop the other program or give another port. |
-| The page looks old after an update | Reload once while the server is running. |
+| The page looks old after an update | Reload once while the server is running. If it still does, `npm test` says whether the fingerprint was stamped (`npm run stamp`). |
+| *A new version of ContractMgr is ready* | Save or leave the form you are in, then press **Reload**; the page may ask to reopen the data folder. |
 
 ## Licences
 
