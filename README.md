@@ -2,7 +2,7 @@
 
 Public-procurement contract management (scopes, contracts, tenders, journals, todos, the dashboard and seven reports) without an application server or a database. It is a static page; the records are text files in a folder you choose. It does what [ContractMgr](documentation/Differences%20from%20ContractMgr.md) does, with the same pages and behaviour.
 
-**Version 1.1.1.** Every page of the original is built and has been checked against it (see the [Parity Audit](documentation/Parity%20Audit.md)). Moving the real data from ContractMgr's database is the cut-over described in [Migration from ContractMgr](documentation/Migration%20from%20ContractMgr.md).
+**Version 1.2.0.** Every page of the original is built and has been checked against it (see the [Parity Audit](documentation/Parity%20Audit.md)). Moving the real data from ContractMgr's database is the cut-over described in [Migration from ContractMgr](documentation/Migration%20from%20ContractMgr.md).
 
 ## Open it
 
@@ -10,7 +10,7 @@ Public-procurement contract management (scopes, contracts, tenders, journals, to
 - run `npm start` (Node 20 or later, no installation of packages) and use http://localhost:8437 (`NO_OPEN=1 npm start` does not open the browser; `node serve.js 8080` uses another port), or
 - use the published site when the project is published on GitHub Pages ([Installation](documentation/Installation.md)).
 
-The first page asks for the data folder: **Choose a folder…** (an empty one starts a new organisation), **Reopen folder**, or **Try it with the example data** (`index.html?demo`, a demonstration in memory: nothing is saved). Served from a web address the application opens offline after the first visit and can be installed as an app from the browser.
+The first page asks for the data folder: **Choose a folder…** (an empty one starts a new organisation), **Reopen folder**, or **Try it with the example data** (`index.html?demo`, a demonstration in memory: nothing is saved). Served from a web address the application can be installed as an app from the browser; after the first visit it starts from its own copy of its files, at once and also offline, and says when a new version is ready.
 
 ## Browsers
 

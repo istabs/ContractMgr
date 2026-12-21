@@ -5,8 +5,9 @@
 // when the page becomes visible again and every hour, so that an installed app left open learns of a new version.
 // A new sw.js takes over the open page at once (skipWaiting, clients.claim); if the version it brings (BUILD) is not
 // the one this page runs (CM.build), the page is told with the event `cm-update` on the document, once, and the shell
-// (main.js) offers to reload. The first worker of a page, or one that brings the version the page already runs (the
-// page was read from the network before the worker was replaced), says nothing.
+// (main.js) offers to reload. The page starts from the worker's cache (UI-0029), so after a publication the first
+// opening runs the version before and is told at once. The first worker of a page, or one that brings the version
+// the page already runs (the page was read from the server before any worker had it), says nothing.
 // @relation(UI-0015, scope=file)
 // @relation(UI-0028, scope=file)
 (function () {

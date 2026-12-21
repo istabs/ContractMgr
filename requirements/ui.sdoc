@@ -16,7 +16,8 @@ STATUS: Withdrawn
 TITLE: (Withdrawn) Changed static files are never served from a stale cache in development
 STATEMENT: >>>
 Withdrawn in ContractMgr2: there are no static file versions; the service worker asks the network first
-(UI-0015).
+(UI-0015). (Since 1.2.0 it answers from its cache, and a fingerprint of the files brings every change:
+UI-0028, UI-0029.)
 Kept for history:
 
 In development mode the system shall give the address of every static file
@@ -221,6 +222,10 @@ worker; every page shall link the manifest, a favicon (SVG and 32-pixel PNG), an
 Apple touch icon and a theme colour. The service worker shall ask the network
 first and keep only the application's own files, never anything of the data
 folder, so that the application opens when the network is down.
+(Restated in ContractMgr2 1.2.0: the service worker answers the application's
+files from its cache first and asks the network only for a file it does not have
+(UI-0029); a new version arrives through the fingerprint of UI-0028. It still
+keeps only the application's own files, never anything of the data folder.)
 <<<
 
 [REQUIREMENT]
@@ -394,4 +399,18 @@ reloads at once. Elsewhere it does not reload by itself, and before reloading
 it asks for confirmation when a form has changes that are not saved or in the
 demonstration. A page opened by double click (file://) has no service worker
 and always runs the files as they are.
+<<<
+
+[REQUIREMENT]
+UID: UI-0029
+TITLE: The application starts without waiting for the network
+STATEMENT: >>>
+The page shall ask for all its scripts at once and run them in the order they
+are listed, instead of asking for each one only after the previous one has
+arrived; the script that sets the theme runs first, before the page is drawn.
+When served over HTTP or HTTPS, once the service worker has the files of a
+version, the page shall start from that worker's cache without any request to
+the server, also when the network is slow or down, and the service worker shall
+answer only with files of its own version. The network is asked only for a file
+the cache does not have. A new version is then announced as UI-0028 says.
 <<<

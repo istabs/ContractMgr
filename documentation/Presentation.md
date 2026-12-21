@@ -52,11 +52,15 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ---
 
-## Status: version 1.1.1
+## Status: version 1.2.0
 
-ContractMgr2 1.1.1 does what ContractMgr does, page for page: every page of the original, in both themes, was photographed beside the original's (55 pages and 11 further states), the 228 acceptance tests were walked in headless Chrome, and each of the 230 requirements was walked and recorded (206 met, 5 met with a clause that only a browser shows, 19 withdrawn with their reason, none missing). 1 060 automated tests pass. The documentation is complete: [User Manual](User%20Manual.md), [Training](Training.md) (eleven modules with exercises on the example data), [Installation](Installation.md) and the technical documents. It is published as a static site (GitHub Pages workflow ready; no remote yet).
+ContractMgr2 1.2.0 does what ContractMgr does, page for page: every page of the original, in both themes, was photographed beside the original's (55 pages and 11 further states), the 228 acceptance tests were walked in headless Chrome, and each of the 230 requirements was walked and recorded (206 met, 5 met with a clause that only a browser shows, 19 withdrawn with their reason, none missing). 1 062 automated tests pass. The documentation is complete: [User Manual](User%20Manual.md), [Training](Training.md) (eleven modules with exercises on the example data), [Installation](Installation.md) and the technical documents. It is published as a static site (GitHub Pages workflow ready; no remote yet).
 
 What is left is the cut-over with the real data (Migration) and what only a person can check: saving to a real disk folder, opening from `file://`, Safari, Firefox and Edge, a real synchronisation client, installing the app, printing, and the load time of the real folder.
+
+### Release 1.2.0
+
+- The application starts at once (UI-0029). It stayed on *Loading…* for seconds: the browser asked for each of the 92 scripts only after the previous one had arrived, and the service worker asked the network first for every one, so the start took 92 round trips to the server. Now the scripts are deferred (fetched together, run in the same order; the theme still runs first), and the service worker starts the page from the cache of its version without any request (UI-0015 restated: cache first instead of network first). Measured in headless Chrome over the real folder (322 files), with 60 ms per request: 6.3 s before, 0.21 s after (1.3 s on the very first visit, which downloads the files); with 150 ms, 0.21 s. Reading and building the folder takes about 50 ms of it. A new version still arrives through the fingerprint (UI-0028): the first opening after a publication runs the version before and says *A new version of ContractMgr is ready* a moment later.
 
 ### Release 1.1.1
 

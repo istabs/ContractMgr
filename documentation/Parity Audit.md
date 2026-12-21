@@ -52,10 +52,10 @@ Paths are from the project root; `app/js/` is left out of the "Implemented in" c
 | [Priority map](#priority-map) (`priority.sdoc`) | 4 | 4 | 0 | 0 | 0 |
 | [Budget](#budget) (`budget.sdoc`) | 4 | 4 | 0 | 0 | 0 |
 | [Fulfilment Plan](#fulfilment-plan) (`fulfilment.sdoc`) | 3 | 3 | 0 | 0 | 0 |
-| [User interface](#user-interface) (`ui.sdoc`) | 28 | 25 | 1 | 0 | 2 |
+| [User interface](#user-interface) (`ui.sdoc`) | 29 | 26 | 1 | 0 | 2 |
 | [Storage](#storage) (`storage.sdoc`) | 43 | 43 | 0 | 0 | 0 |
 | [Security](#security) (`security.sdoc`) | 5 | 4 | 0 | 0 | 1 |
-| **All** | **232** | **208** | **5** | **0** | **19** |
+| **All** | **233** | **209** | **5** | **0** | **19** |
 
 ## Contracts
 
@@ -318,7 +318,7 @@ Paths are from the project root; `app/js/` is left out of the "Implemented in" c
 | UID | Title | Status | Implemented in | Tested in | Note |
 |---|---|---|---|---|---|
 | UI-0001 | Dates shown as YYYY-MM-DD | met | `domain/formats.js`; `domain/days.js` `parts` | `domain-formats.test.js`; `domain-days.test.js` | Mutation: moments with seconds, 1 test fails. |
-| UI-0002 | (Withdrawn) Changed static files are never served from a stale cache in development | withdrawn | — | — | No static file versions; the service worker asks the network first (UI-0015). No live relation. Listed in Differences. |
+| UI-0002 | (Withdrawn) Changed static files are never served from a stale cache in development | withdrawn | — | — | No static file versions; the service worker asks the network first (UI-0015). Since 1.2.0 a fingerprint of the files brings each change (UI-0028, UI-0029). No live relation. Listed in Differences. |
 | UI-0003 | Confirmation messages as self-dismissing toasts | met | `toast.js` (identical to the original); `main.js` `say`, `run`; `ui/errors.js` | `toast.test.js` (the original's); `ui-errors.test.js`; `toasts.test.js` (port of `test_toasts.py`: the script and style loaded); `main-shell.test.js` "messages: a confirmation is tagged success and handed to toast.js…; the next action clears them" | Restated (M9): the clause without JavaScript is withdrawn. Toasts as drawn and their timing: WEB-UI-003. |
 | UI-0004 | (Withdrawn) Administration site identified as ContractMgr's | withdrawn | — | — | No administration site (D5). No live relation. Listed in Differences. |
 | UI-0005 | Open a detail as a page or in a side panel | met | `ui/detail-panel.js`; `main.js` (the panel); the lists of `ui/pages/contracts.js`, `tenders.js`; `ui/pages/reports.js` (Gantt, Budget) | `detail-panel.test.js`; `ui-contracts.test.js`, `ui-tenders.test.js`; `ui-detail-panel-close.test.js` (the choice remembered, the ✕, a modifier-key click) | Restated (M9): the clause without JavaScript is withdrawn. |
@@ -331,7 +331,7 @@ Paths are from the project root; `app/js/` is left out of the "Implemented in" c
 | UI-0012 | Titles, Scopes, Suppliers and People are reached from a Settings page, not from the menu | met | `index.html` (menu); `ui/pages/settings.js` | `shell.test.js` (the menu); `ui-pages.test.js` "Settings: the four links of the original, for every role" | Restated (M5), listed in Differences. |
 | UI-0013 | Day, night or system theme, chosen by the person | met | `theme.js` (identical to the original); `index.html:29` (loaded in the head, before the body) | `theme.test.js` (the original's); `shell.test.js`; `theme-stylesheet.test.js` (port of `test_theme.py`: `theme.js` in the head, not deferred; every dark block guarded) |  |
 | UI-0014 | Return to the exact view one came from | met | `return-to-core.js` (identical to the original); `ui/router.js`; `main.js` (remembering, scroll, the panel opened again); `ctx.backTo` in the pages | `return-to-core.test.js`; `ui-router.test.js`; the save and delete tests of the pages; `main-shell.test.js` "back on a view left with the side panel open: the panel is opened again first, then the page is scrolled back" | Restated (M5; M9: the server's clause withdrawn), listed in Differences. The order panel-then-scroll was mended in M9 (UAT walk). |
-| UI-0015 | Installable as an app, with its own icon | met | `manifest.webmanifest`; `sw.js` (network first, only the application's files); `sw-register.js` (not on `file:`); `index.html:9–13` | `shell.test.js` (the files of the worker, the icons); `pwa.test.js` (port of `test_pwa.py`: the manifest, the icons and their sizes, the links of the page, network first, nothing else answered) | Restated, listed in Differences. The install itself: WEB-UI-014. |
+| UI-0015 | Installable as an app, with its own icon | met | `manifest.webmanifest`; `sw.js` (cache first since 1.2.0, network first before; only the application's files); `sw-register.js` (not on `file:`); `index.html:9–13` | `shell.test.js` (the files of the worker, the icons); `pwa.test.js` (port of `test_pwa.py`: the manifest, the icons and their sizes, the links of the page, from the cache of its version, nothing else answered) | Restated (offline opening; in 1.2.0 cache first, UI-0029), listed in Differences. |
 | UI-0016 | Archive, Restore and Replan act in place | met | `ui/pages/journal.js` `stay`; `archive` of `contracts.js` and `tenders.js`; `replan` | `ui-contracts.test.js`, `ui-tenders.test.js` "archive and restore act in place…"; `ui-plan-edit.test.js`; `ui-budget.test.js`; `ui-detail-panel-wire.test.js` (the panel opened again, M9) | Restated (M9: the clause without JavaScript withdrawn; the chart not scrolled when put back), listed in Differences. |
 | UI-0017 | The menubar is always visible | met | `app/css/app.css` (sticky, identical to the original's); `main.js:463–470` (`--top-h`, as the original's `topbar.js`) | `topbar.test.js` (port of `test_topbar.py`); `main-shell.test.js` "the menubar publishes its height…" |  |
 | UI-0018 | The Gantt buttons stay in place when the side panel is open | met | `app/css/app.css`, `gantt-scopes.css` (identical to the original's; relation on the link in `index.html`, M9) | `topbar.test.js` (port of `test_topbar.py:48`) |  |
@@ -345,6 +345,7 @@ Paths are from the project root; `app/js/` is left out of the "Implemented in" c
 | UI-0026 | A view drawn again where it stands keeps what the person was looking at | met, weak test | `main.js` `render`; `ui/detail-panel.js` `wire`; `gantt-scopes.js`, `budget.js`, `priority-map.js` (`kept`, `host.redraw`) | `ui-detail-panel-wire.test.js` (the panel opened again on its item, scrolled; `restore`); `ui-reports.test.js` "mount: the scripts are told whether the view is drawn again…" | New in M9 (UAT walk). **Not tested: what each script keeps** (the Gantt's search, the Budget's search and folds, the Priority map's choices: the scripts run only in a browser; walked in WEB-GNT-013, WEB-RPT-003, WEB-BUD-009). |
 | UI-0027 | Every page uses the width of the window | met | `app/css/shell.css` (the original's 72rem cap lifted; `app.css` unchanged) | `full-width.test.js` | New in 1.0.1, after the walk; WEB-UI-026. |
 | UI-0028 | The installed application updates when its files change | met | `sw.js` (`BUILD`, `cache: 'reload'` and `'no-cache'`, the `message` answer); `build.js`; `sw-register.js` (`updateViaCache: 'none'`, the look on visible and hourly, `cm-update` only for another version); `main.js` `updateReady`, `reloadApp`; `tools/stamp.js` | `pwa.test.js` (the fingerprint stamped, the stamp tool's borders, the worker's install, fetch and answer, the registration's looks and when it tells the page); `main-shell.test.js` (the start view reloads; the notice; Reload asked first over a form and in the demonstration) | New in 1.1.0, after the walk. A real browser taking a new worker: WEB-UI-027, and a headless-Chrome run against a copy of the site served with `max-age=600` (release notes in the Presentation). |
+| UI-0029 | The application starts without waiting for the network | met | `index.html` (`defer` on every script of the body, `theme.js` in the head without it); `sw.js` (the cache of its version first, the server for a file it lacks) | `shell.test.js` "the scripts of the body are deferred…"; `pwa.test.js` (answered from the cache up or down, no request; a file the cache lacks asked of the server and kept, not when the answer is not OK; offline without it, no answer) | New in 1.2.0, after the walk. Measured in headless Chrome over the real folder: 6.3 s → 0.21 s with 60 ms per request (release notes in the Presentation); WEB-UI-028. |
 
 ## Storage
 
@@ -429,13 +430,13 @@ Traceability: the relations to withdrawn requirements (JRN-0007, SCP-0006, SCP-0
 
 ## Counts
 
-| | At the walk | After M9 | 1.1.0 |
+| | At the walk | After M9 | 1.2.0 |
 |---|---|---|---|
-| Requirements | 220 | 230 | 232 |
-| Met | 147 | 206 | 208 |
+| Requirements | 220 | 230 | 233 |
+| Met | 147 | 206 | 209 |
 | Met, weak test | 53 | 5 | 5 |
 | Missing (in part) | 2 | 0 | 0 |
 | Withdrawn | 18 | 19 | 19 |
-| `npm test` | 888 tests | 1 042 tests | 1 060 tests |
+| `npm test` | 888 tests | 1 042 tests | 1 062 tests |
 
-After the walk two requirements were added, each with its tests and recorded above: UI-0027 (1.0.1, every page as wide as the window) and UI-0028 (1.1.0, the installed application updating when its files change).
+After the walk three requirements were added, each with its tests and recorded above: UI-0027 (1.0.1, every page as wide as the window), UI-0028 (1.1.0, the installed application updating when its files change) and UI-0029 (1.2.0, a start that does not wait for the network; UI-0015 restated to cache first).

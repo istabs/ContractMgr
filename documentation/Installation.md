@@ -1,6 +1,6 @@
 # Installation
 
-For version 1.1.1. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
+For version 1.2.0. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
 
 ## What you need
 
@@ -25,9 +25,11 @@ The first page asks for the data folder: **Choose a folder…** (an empty folder
 
 ## Install it as an app
 
-Opened from a web address (`npm start` or the published site), Chrome and Edge offer **Install ContractMgr** in the address bar (or menu); Safari on a Mac has *File → Add to Dock* and on an iPhone *Share → Add to Home Screen*. The service worker (`sw.js`) keeps the application's own files for offline use, network first; it never keeps anything of the data folder, and it is not registered when the page is opened by double click.
+Opened from a web address (`npm start` or the published site), Chrome and Edge offer **Install ContractMgr** in the address bar (or menu); Safari on a Mac has *File → Add to Dock* and on an iPhone *Share → Add to Home Screen*. The service worker (`sw.js`) keeps the application's own files and starts the page from them, without asking the network, so the app opens at once, also offline (UI-0029); it never keeps anything of the data folder, and it is not registered when the page is opened by double click.
 
-**Updates.** The installed app follows the files it is served from: after a change (a new `git pull` behind `npm start`, or a new publication of the site) the next opening runs the new files, and an app left open finds the new version within the hour or as soon as its window is shown again. It then says *A new version of ContractMgr is ready* with a **Reload** button (on the first page, where nothing is open, it reloads by itself). Nothing has to be uninstalled or cleared. For this, `sw.js` carries a fingerprint of the files it keeps: whoever changes a file of the application runs `npm run stamp` (`npm run bump` does it too), and `npm test`, so also the Pages workflow, fails until they do.
+**Updates.** The installed app follows the files it is served from: after a change (a new `git pull` behind `npm start`, or a new publication of the site) the next opening starts with the version it has and finds the new one within a second or two; an app left open finds it within the hour or as soon as its window is shown again. It then says *A new version of ContractMgr is ready* with a **Reload** button (on the first page, where nothing is open, it reloads by itself). Nothing has to be uninstalled or cleared. For this, `sw.js` carries a fingerprint of the files it keeps: whoever changes a file of the application runs `npm run stamp` (`npm run bump` does it too), and `npm test`, so also the Pages workflow, fails until they do.
+
+**While developing** behind `npm start`, the page runs the copy its worker keeps: after editing a file, run `npm run stamp` and press **Reload** when the page offers it, or reload with **Shift** held down (⇧⌘R), which skips the worker. Opened by double click, the page always runs the files on the disk.
 
 ## Publish it on GitHub Pages
 
@@ -90,7 +92,8 @@ The scan only reads; it targets the port you gave and nothing else.
 | Only **Open a folder (read only)…** is offered | The browser cannot write folders: use Chrome or Edge to edit. |
 | **Reopen folder** asks again for permission | The browser forgets it when it closes; allow *view and edit* again. |
 | `Port 8437 is in use` | Stop the other program or give another port. |
-| The page looks old after an update | Reload once while the server is running. If it still does, `npm test` says whether the fingerprint was stamped (`npm run stamp`). |
+| The page looks old after an update | Wait for *A new version of ContractMgr is ready* and press **Reload**, or reload with Shift held down. If it still does, `npm test` says whether the fingerprint was stamped (`npm run stamp`). |
+| The page stays on *Loading…* | It downloads its files only on the first visit (a second or more on a slow network); after that it starts from its copy. If it is slow every time, the data folder itself is slow to read (a synchronised folder whose files are not on the computer): ask the synchronisation client to keep the folder on the computer. |
 | *A new version of ContractMgr is ready* | Save or leave the form you are in, then press **Reload**; the page may ask to reopen the data folder. |
 
 ## Licences

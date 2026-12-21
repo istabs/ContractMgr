@@ -1,14 +1,15 @@
 // Port of the original's config/tests/test_pwa.py, for a static page: the manifest is a standalone application whose
 // start and scope are relative (it is served from any folder, GitHub Pages included), its icons exist with the sizes
 // they declare (192 and 512, one maskable), the page links its icons and theme colour, and the service worker answers
-// from the network first and from its cache only when the network fails, for the application's files only. That no
-// worker is registered on file:// is in shell.test.js.
+// for the application's files only. Restated in 1.2.0 (UI-0029): it answers from the cache of its version first and
+// asks the network only for a file it does not have. That no worker is registered on file:// is in shell.test.js.
 // Updates (UI-0028): the fingerprint written in sw.js and build.js is that of the files, the stamp tool computes and
 // writes it, the worker asks the server and not the HTTP cache and answers with its version, and the registration
 // looks for a new version and tells the page only when it brings another one. What the shell then shows is in
 // main-shell.test.js; a real browser taking a new version is walked by WEB-UI-027.
 // @relation(UI-0015, scope=file)
 // @relation(UI-0028, scope=file)
+// @relation(UI-0029, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -49,10 +50,16 @@ test('the page links its icons and theme colour, and the icon files have their s
   assert.ok(read('assets/icons/favicon.svg').startsWith('<svg'));
 });
 
-// sw.js run over a stand-in of the worker's global: a fetch of a file of the application, with the network up or down
-function worker(network, keys) {
-  const listeners = {}, stored = [], added = [], fetched = [], opened = [], deleted = [], calls = [];
-  const cache = { put: (req, res) => { stored.push(req.url); return Promise.resolve(); }, addAll: (reqs) => { added.push(...reqs); return Promise.resolve(); } };
+// sw.js run over a stand-in of the worker's global: a fetch of a file of the application, with the network up or down;
+// `have` lists the addresses the cache of the worker's version holds (as install leaves it: all its files).
+function worker(network, keys, have) {
+  const listeners = {}, stored = [], added = [], fetched = [], opened = [], deleted = [], calls = [], matched = [];
+  const held = new Set(have || []);
+  const cache = {
+    put: (req, res) => { stored.push(req.url); held.add(req.url); return Promise.resolve(); },
+    addAll: (reqs) => { added.push(...reqs); return Promise.resolve(); },
+    match: (req, o) => { matched.push(o); const u = new URL(req.url); if (o && o.ignoreSearch) u.search = ''; return Promise.resolve(held.has(u.href) ? { from: 'cache', url: u.href } : undefined); }
+  };
   class Request { constructor(url, init) { this.url = new URL(url, 'https://example.org/app/sw.js').href; Object.assign(this, init); } }
   const g = {
     location: { origin: 'https://example.org', href: 'https://example.org/app/sw.js' },
@@ -62,17 +69,18 @@ function worker(network, keys) {
     clients: { claim: () => { calls.push('claim'); return Promise.resolve(); } },
     caches: {
       open: (name) => { opened.push(name); return Promise.resolve(cache); },
-      match: (req) => Promise.resolve({ from: 'cache', url: req.url }),
+      match: () => Promise.resolve({ from: 'another version' }), // not to be used: only the cache of its version
       keys: () => Promise.resolve(keys || []),
       delete: (k) => { deleted.push(k); return Promise.resolve(true); }
     },
-    fetch: (req) => { fetched.push(req); return network ? Promise.resolve({ ok: true, from: 'network', url: req.url, clone() { return this; } }) : Promise.reject(new TypeError('offline')); }
+    // `network`: true (answers OK), false (down) or the fields of the answer ({ ok: false, status: 404 })
+    fetch: (req) => { fetched.push(req); return network ? Promise.resolve(Object.assign({ ok: true, from: 'network', url: req.url, clone() { return this; } }, typeof network === 'object' ? network : {})) : Promise.reject(new TypeError('offline')); }
   };
   g.self = g;
   vm.runInNewContext(read('sw.js'), g);
   const life = (type) => { let p = null; listeners[type]({ waitUntil: (x) => { p = x; } }); return p; };
   return {
-    stored, added, fetched, opened, deleted, calls,
+    stored, added, fetched, opened, deleted, calls, matched,
     install: () => life('install'),
     activate: () => life('activate'),
     message(data, ports) { listeners.message({ data, ports }); },
@@ -84,14 +92,37 @@ function worker(network, keys) {
   };
 }
 
-test('the service worker answers from the network first, and from its cache when the network is down', async () => {
-  const up = worker(true);
-  assert.equal((await up.get('https://example.org/app/app/js/main.js')).from, 'network');
-  await new Promise((r) => setImmediate(r));
-  assert.deepEqual(up.stored, ['https://example.org/app/app/js/main.js'], 'what came from the network is kept for later');
-  const down = worker(false);
-  assert.equal((await down.get('https://example.org/app/index.html')).from, 'cache');
-  assert.equal((await down.get('https://example.org/app/')).from, 'cache', 'the start address');
+const ALL = ['', 'index.html', 'app/js/main.js'].map((f) => 'https://example.org/app/' + f);
+
+// @relation(UI-0029, scope=function)
+test('the service worker answers from the cache of its version without asking the network, up or down', async () => {
+  for (const network of [true, false]) {
+    const w = worker(network, [], ALL);
+    assert.equal((await w.get('https://example.org/app/app/js/main.js')).from, 'cache', 'network ' + network);
+    assert.equal((await w.get('https://example.org/app/')).from, 'cache', 'the start address');
+    assert.equal((await w.get('https://example.org/app/index.html?demo')).from, 'cache', 'the demonstration: the query is not part of the file');
+    assert.deepEqual(w.fetched, [], 'no request to the server');
+    assert.deepEqual([...new Set(w.opened)], ['contractmgr-' + stamp.written().sw], 'only the cache of its own version');
+    assert.ok(w.matched.every((o) => o && o.ignoreSearch === true));
+  }
+});
+
+// @relation(UI-0029, scope=function)
+test('a file the cache does not have is asked of the server and kept; with the network down there is no answer', async () => {
+  const up = worker(true, [], []);
+  const res = await up.get('https://example.org/app/app/js/main.js');
+  assert.equal(res.from, 'network');
+  assert.deepEqual([up.fetched[0].url, up.fetched[0].cache], ['https://example.org/app/app/js/main.js', 'no-cache']);
+  assert.deepEqual(up.stored, ['https://example.org/app/app/js/main.js'], 'kept for the next time');
+  assert.equal((await up.get('https://example.org/app/app/js/main.js')).from, 'cache', 'the next time from the cache');
+  assert.equal(up.fetched.length, 1);
+  const down = worker(false, [], []);
+  await assert.rejects(down.get('https://example.org/app/index.html'), /offline/);
+  assert.deepEqual(down.stored, []);
+  // an answer that is not OK (a 404 of a site half published) is passed on, not kept
+  const bad = worker({ ok: false, status: 404 }, [], []);
+  assert.equal((await bad.get('https://example.org/app/app/js/main.js')).status, 404);
+  assert.deepEqual(bad.stored, []);
 });
 
 test('the service worker leaves alone what is not a file of the application: the data folder, another site, a POST', () => {
@@ -110,7 +141,7 @@ test('the fingerprint in sw.js and in build.js is that of the files the worker k
   assert.deepEqual(stamp.written(), { sw: now, page: now }, 'stale: run `npm run stamp` (or `npm run bump`)');
   assert.equal(require('../app/js/build.js'), now);
   assert.ok(stamp.files().includes(stamp.BUILD_FILE), 'build.js is kept for offline use');
-  assert.match(html(), /<script src="app\/js\/build\.js"><\/script>[\s\S]*<script src="app\/js\/sw-register\.js"><\/script>/, 'the page knows its version before it registers');
+  assert.match(html(), /<script src="app\/js\/build\.js" defer><\/script>[\s\S]*<script src="app\/js\/sw-register\.js" defer><\/script>/, 'the page knows its version before it registers');
 });
 function html() { return read('index.html'); }
 

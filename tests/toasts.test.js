@@ -13,7 +13,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 test('the page loads the toast script and style, and both exist', () => {
   const html = read('index.html');
   assert.match(html, /<link rel="stylesheet" href="app\/css\/toast\.css">/);
-  assert.match(html, /<script src="app\/js\/toast\.js"><\/script>/);
+  assert.match(html, /<script src="app\/js\/toast\.js"(?: defer)?><\/script>/);
   assert.ok(fs.existsSync(path.join(ROOT, 'app/css/toast.css')));
   assert.ok(fs.existsSync(path.join(ROOT, 'app/js/toast.js')));
 });

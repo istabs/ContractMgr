@@ -17,5 +17,5 @@ test('the cell that opens a record has a pointer cursor and underlines its link 
 
 test('the page loads row-link.js, which makes the whole cell follow its link', () => {
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-  assert.match(html, /<script src="app\/js\/row-link\.js"><\/script>/);
+  assert.match(html, /<script src="app\/js\/row-link\.js"(?: defer)?><\/script>/);
 });

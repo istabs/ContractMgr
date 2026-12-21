@@ -86,7 +86,7 @@ This mirrors the original's rule "view → service → model": pages never chang
 | `request.user` | the person chosen in "Who am I?" |
 | Pagination, sorting, search on the server | the same page size and rules, in the browser |
 | Service worker that caches nothing | caches the application's own files (never data), so the app opens offline, as WABS |
-| Static files with `?v=<mtime>` (UI-0002) | withdrawn; the service worker is network-first |
+| Static files with `?v=<mtime>` (UI-0002) | withdrawn; the service worker was network-first, and since 1.2.0 answers from its cache with a fingerprint of the files bringing each change (UI-0028, UI-0029) |
 
 ### Reuse
 
