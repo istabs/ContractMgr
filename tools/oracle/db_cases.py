@@ -487,3 +487,4 @@ def run(R, today):
     import view_cases  # the pages of the budgeting area, driven step by step (M7)
 
     view_cases.budget_views(R)
+    view_cases.plan_views(R)  # editing a tender's plan and replanning, step by step (M7)

@@ -130,10 +130,12 @@
   }
 
   // Set the due date of every phase the procedure type gives an offset for to the real Go date plus that offset
-  // (TND-0007). Returns how many due dates were set.
+  // (TND-0007). Returns how many due dates were set. The folder is read again first, so the real Go date and the type
+  // are those of now, as the original reads them from its database (M7).
   // @relation(TND-0007, scope=function)
   async function replan(repo, actor, id) {
     C.need(actor, 'editor');
+    await repo.refresh();
     var m = repo.model, t = fresh(m, id), type = t.tender_type ? m.type.get(t.tender_type) : null;
     if (!type) throw tendersError('Choose the procedure type first.');
     var offsets = PHASE_KEYS.filter(function (k) { return C.has(type.phase_offsets, k); });
@@ -170,6 +172,10 @@
       newDues = R[mode](go, dues, reals, PLAN_KEYS.indexOf(phase), end);
     } catch (e) {
       if (e.name === 'PlanError') throw tendersError(e.message);
+      // the original fails here (OverflowError): refused, as replan refuses it
+      if (e.name === 'OverflowError') {
+        throw tendersError('The due date of ' + W.PHASES[PLAN_KEYS[e.index]] + ' would be ' + (e.after ? 'after the year 9999.' : 'before the year 1.'));
+      }
       throw e;
     }
     return { changes: R.changes(PLAN_KEYS.map(function (k) { return W.PHASES[k]; }), dues, newDues), dues: newDues };
@@ -180,10 +186,13 @@
   // @relation(TND-0018, scope=function)
   function plan_preview(m, id, mode, phase, end, base) { return planChange(fresh(m, id), mode, phase, end, base).changes; }
 
-  // Replace the due dates the move changes, all or none (TND-0018). Returns how many were replaced.
+  // Replace the due dates the move changes, all or none (TND-0018). Returns how many were replaced. The folder is read
+  // again first: `base` is compared with the due dates as they are now, so a change made outside since the page was
+  // drawn is refused as the original refuses one made by someone else, and a change elsewhere in the tender is kept.
   // @relation(TND-0018, scope=function)
   async function apply_plan(repo, actor, id, mode, phase, end, base) {
     C.need(actor, 'editor');
+    await repo.refresh();
     var t = fresh(repo.model, id), r = planChange(t, mode, phase, end, base);
     if (!r.changes.length) throw tendersError('Nothing to change: the dates are the same.');
     var after = t;

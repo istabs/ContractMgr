@@ -293,6 +293,29 @@ async function openTab(cdp, width, height) {
       await navigated; // the original posts and draws the page again; ContractMgr2 draws it in place
       await tab.settle();
     },
+    // press Edit plan above a tender's chart (both apps share plan-edit.js); with `review`, focus the handle of the
+    // first bar that can change, move it 7 days with the arrow keys and press Enter, until the review window is open
+    async editPlan(review) {
+      const ok = await tab.eval(`(() => {
+        const t = document.querySelector('[data-plan-toggle]');
+        if (!t) return 'no Edit plan';
+        t.click();
+        if (!${review ? 'true' : 'false'}) return 'ok';
+        const h = document.querySelector('.gw-phase[data-editable] .gw-handle');
+        if (!h) return 'no handle';
+        h.focus();
+        const key = (k) => h.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+        for (let i = 0; i < 7; i++) key('ArrowRight');
+        key('Enter');
+        return 'ok';
+      })()`);
+      if (ok !== 'ok') throw new Error(ok);
+      if (review) {
+        const end = Date.now() + 5000;
+        while (Date.now() < end && !(await tab.eval('!!document.querySelector("#plan-review dialog[open], #plan-review .msg")'))) await sleep(100);
+      }
+      await tab.settle();
+    },
     async shoot(file) {
       const m = await s('Page.getLayoutMetrics');
       const size = m.cssContentSize || m.contentSize;
@@ -336,6 +359,7 @@ async function main() {
             await tab.go('about:blank');
             await tab.go(url);
             if (page.action === 'empty-name') await tab.emptyName();
+            if (page.action === 'edit-plan' || page.action === 'plan-review') await tab.editPlan(page.action === 'plan-review');
             await tab.shoot(file);
             shots[app] = file;
             // the demonstration's banner (a deliberate difference) moves the whole page down: the difference figure

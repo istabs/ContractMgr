@@ -1,11 +1,17 @@
 """Cases that drive the original's pages with its test client: sequences of interactions with the budgeting area of a
 contract (contracts/views.py contract_budget, contract_budget_periods, contract_budget_distribute and _budget.html),
 each step posted as a browser posts the area it was shown (every box of the form, with what the person typed), and
-after each step what the area shows, the message and the charges stored (tests/vectors/budget-views.json)."""
+after each step what the area shows, the message and the charges stored (tests/vectors/budget-views.json); and the
+same for editing a tender's plan on its workflow Gantt and replanning it (tenders/views.py tender_plan_preview,
+tender_plan_apply, tender_replan, _plan_review.html; tests/vectors/plan-views.json)."""
 # @relation(CTR-0014, scope=file)
 # @relation(CTR-0015, scope=file)
 # @relation(CTR-0016, scope=file)
 # @relation(CTR-0034, scope=file)
+# @relation(TND-0007, scope=file)
+# @relation(TND-0016, scope=file)
+# @relation(TND-0017, scope=file)
+# @relation(TND-0018, scope=file)
 import datetime as dt
 from decimal import Decimal
 from html.parser import HTMLParser
@@ -284,3 +290,349 @@ def budget_views(R):
     finally:
         teardown_test_environment()
     r.write("budget-views.json")
+
+
+# ---- editing a tender's plan (tenders/views.py tender_plan_preview, tender_plan_apply, tender_replan; _detail.html's
+# workflow Gantt and _plan_review.html), M7
+
+OFFSETS_CPUB = {"start": 0, "reqs": 14, "ismn": 32, "prep": 72, "tramit": 100, "contr": 150, "done": 180, "handover": 181}
+PLANNED = {"go": [None, D(2026, 1, 1)], "start": [D(2026, 1, 11), None], "reqs": [D(2026, 1, 21), None], "ismn": [D(2026, 2, 10), None],
+           "prep": [D(2026, 3, 12), None]}
+ALL_NINE = {"go": [None, D(2026, 1, 1)], "start": [D(2026, 1, 11), None], "reqs": [D(2026, 1, 21), None], "ismn": [D(2026, 2, 10), None],
+            "prep": [D(2026, 3, 12), None], "tramit": [D(2026, 4, 30), None], "contr": [D(2026, 6, 1), None], "done": [D(2026, 6, 30), None],
+            "handover": [D(2026, 7, 15), None]}
+
+# A tender (its phases {key: [due, real]}, state, procedure type {code, offsets}), the day the page is drawn on, and the
+# steps done on its page. A step:
+#   {"preview": [mode, phase, end]}       a bar's end dropped: the page asks for the review, with the plan's base as drawn
+#   {"apply": true}                       Apply in the review window last shown: its hidden boxes, as the browser posts them
+#   {"replan": true}                      Replan due dates, confirmed (HTMX, in place)
+#   {"raw": "preview" | "apply", "data": {...}}   posted as given, not as the page would (hand-made)
+#   {"elsewhere": {"phase": [key, due, real]} | {"aka": text}}   a change made by someone else meanwhile
+#   {"role": "viewer", ...}               posted by a viewer
+#   {"view": "viewer"}                    the page as a viewer reads it
+PLAN_SEQUENCES = {
+    "push": dict(today=D(2026, 1, 15), phases=PLANNED, steps=[
+        {"preview": ["push", "reqs", "2026-01-28"]},
+        {"apply": True},
+        {"preview": ["push", "reqs", "2026-01-28"]},
+        {"raw": "apply", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28"}},
+        {"preview": ["push", "reqs", "2026-01-11"]},
+        {"preview": ["push", "reqs", "2026-01-12"]},
+        {"apply": True},
+        {"preview": ["push", "prep", "2026-03-01"]},
+        {"apply": True},
+        {"preview": ["push", "start", "2026-01-02"]},
+        {"apply": True},
+        {"preview": ["push", "start", "2026-01-01"]},
+    ]),
+    "squeeze": dict(today=D(2026, 1, 15), phases=PLANNED, steps=[
+        {"preview": ["squeeze", "reqs", "2026-04-01"]},
+        {"apply": True},
+        {"preview": ["squeeze", "start", "2026-05-17"]},
+        {"apply": True},
+        {"preview": ["squeeze", "reqs", "2026-01-18"]},
+        {"preview": ["squeeze", "reqs", "2026-01-19"]},
+        {"apply": True},
+        {"preview": ["squeeze", "start", "2026-01-05"]},
+        {"apply": True},
+        {"preview": ["squeeze", "start", "2026-01-05"]},
+        {"preview": ["squeeze", "start", "2026-01-04"]},
+    ]),
+    "out of order": dict(today=D(2026, 1, 15), phases={**PLANNED, "reqs": [D(2026, 2, 15), None]}, steps=[
+        {"preview": ["squeeze", "start", "2026-04-01"]},
+        {"preview": ["push", "ismn", "2026-02-20"]},
+        {"preview": ["push", "start", "2026-01-14"]},
+        {"apply": True},
+    ]),
+    "year end": dict(today=D(2026, 12, 15), phases={"go": [None, D(2026, 12, 1)], "start": [D(2026, 12, 20), None],
+                                                    "reqs": [D(2026, 12, 30), None], "ismn": [D(2027, 1, 10), None]}, steps=[
+        {"preview": ["push", "start", "2027-01-03"]},
+        {"apply": True},
+        {"preview": ["squeeze", "start", "2027-02-28"]},
+        {"apply": True},
+        {"preview": ["push", "reqs", "2028-02-29"]},
+        {"apply": True},
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "2027-02-29"}},
+    ]),
+    "year 9999": dict(today=D(9999, 1, 15), phases={"go": [None, D(9999, 1, 1)], "start": [D(9999, 1, 20), None],
+                                                    "reqs": [D(9999, 2, 20), None], "ismn": [D(9999, 3, 20), None]}, steps=[
+        {"preview": ["push", "start", "9999-10-15"]},
+        {"preview": ["push", "reqs", "9999-12-31"]},
+        {"raw": "apply", "data": {"mode": "push", "phase": "reqs", "end": "9999-12-31"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "10000-01-01"}},
+        {"preview": ["squeeze", "start", "9999-12-31"]},
+        {"preview": ["push", "ismn", "9999-12-31"]},
+        {"apply": True},
+    ]),
+    "changed meanwhile": dict(today=D(2026, 1, 15), phases=PLANNED, steps=[
+        {"preview": ["push", "reqs", "2026-01-28"]},
+        {"elsewhere": {"phase": ["reqs", D(2026, 1, 22), None]}},
+        {"apply": True},
+        {"preview": ["push", "reqs", "2026-01-28"]},
+        {"elsewhere": {"aka": "Renamed elsewhere"}},
+        {"apply": True},
+        {"preview": ["push", "ismn", "2026-02-20"]},
+        {"elsewhere": {"phase": ["start", D(2026, 1, 11), D(2026, 1, 10)]}},
+        {"apply": True},
+    ]),
+    "no real go": dict(today=D(2026, 1, 15), phases={**PLANNED, "go": [D(2026, 1, 1), None]}, steps=[
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28"}},
+        {"raw": "apply", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28"}},
+    ]),
+    "a phase done": dict(today=D(2026, 2, 15), phases={**PLANNED, "ismn": [D(2026, 2, 10), D(2026, 2, 9)]}, steps=[
+        {"preview": ["push", "reqs", "2026-01-28"]},
+        {"preview": ["squeeze", "start", "2026-04-01"]},
+        {"preview": ["push", "prep", "2026-03-20"]},
+        {"apply": True},
+    ]),
+    "closed": dict(today=D(2026, 8, 1), state="sucesso", phases={k: [v[0] or D(2026, 1, 1), v[0] or D(2026, 1, 1)] for k, v in ALL_NINE.items()},
+                   steps=[
+        {"raw": "preview", "data": {"mode": "push", "phase": "start", "end": "2026-01-20"}},
+        {"raw": "apply", "data": {"mode": "squeeze", "phase": "handover", "end": "2026-09-01"}},
+    ]),
+    "all nine": dict(today=D(2026, 3, 1), phases=ALL_NINE, steps=[
+        {"preview": ["push", "start", "2026-01-14"]},
+        {"apply": True},
+        {"preview": ["squeeze", "start", "2026-12-31"]},
+        {"apply": True},
+        {"preview": ["squeeze", "start", "2026-01-09"]},
+        {"preview": ["squeeze", "start", "2026-01-10"]},
+        {"apply": True},
+        {"preview": ["push", "handover", "2026-01-11"]},
+        {"apply": True},
+    ]),
+    "no phases": dict(today=D(2026, 1, 15), phases={"go": [None, D(2026, 1, 1)]}, steps=[
+        {"raw": "preview", "data": {"mode": "push", "phase": "start", "end": "2026-01-20"}},
+        {"raw": "preview", "data": {"mode": "squeeze", "phase": "start", "end": "2026-01-20"}},
+    ]),
+    "one phase": dict(today=D(2026, 1, 15), phases={"go": [None, D(2026, 1, 1)], "start": [D(2026, 1, 11), None]}, steps=[
+        {"preview": ["push", "start", "2026-01-02"]},
+        {"apply": True},
+        {"preview": ["squeeze", "start", "2026-01-01"]},
+        {"preview": ["squeeze", "start", "2026-03-01"]},
+        {"apply": True},
+    ]),
+    "a gap": dict(today=D(2026, 1, 15), phases={**PLANNED, "ismn": [None, None]}, steps=[
+        {"raw": "preview", "data": {"mode": "push", "phase": "prep", "end": "2026-03-20"}},
+        {"preview": ["push", "start", "2026-01-15"]},
+        {"apply": True},
+        {"preview": ["squeeze", "start", "2026-02-01"]},
+        {"apply": True},
+    ]),
+    "hand-made": dict(today=D(2026, 1, 15), phases=PLANNED, steps=[
+        {"raw": "preview", "data": {}},
+        {"raw": "apply", "data": {}},
+        {"raw": "preview", "data": {"mode": "pull", "phase": "reqs", "end": "2026-01-28"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "go", "end": "2026-01-28"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "nope", "end": "2026-01-28"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "2026-02-30"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "26/01/2026"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28\n"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "\"><script>x</script>"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28", "base": "<b>\"x\"</b>"}},
+        {"raw": "preview", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28", "base": ""}},
+        {"raw": "apply", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28", "base": ""}},
+        {"raw": "apply", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28", "base": "2026-01-11,2026-01-21,2026-02-10,2026-03-12,,,,"}},
+    ]),
+    "viewer": dict(today=D(2026, 1, 15), phases=PLANNED, steps=[
+        {"role": "viewer", "preview": ["push", "reqs", "2026-01-28"]},
+        {"role": "viewer", "raw": "apply", "data": {"mode": "push", "phase": "reqs", "end": "2026-01-28"}},
+        {"role": "viewer", "replan": True},
+        {"view": "viewer"},
+    ]),
+    "replan": dict(today=D(2026, 1, 15), type={"code": "cPub", "offsets": OFFSETS_CPUB}, phases={"go": [None, D(2026, 1, 1)]}, steps=[
+        {"replan": True},
+        {"replan": True},
+        {"preview": ["push", "ismn", "2026-02-10"]},
+        {"apply": True},
+        {"replan": True},
+        {"elsewhere": {"phase": ["go", None, D(2026, 3, 1)]}},
+        {"replan": True},
+    ]),
+    "replan, some offsets": dict(today=D(2026, 1, 15), type={"code": "ajD", "offsets": {"start": 7, "reqs": 34}},
+                                 phases={**PLANNED, "prep": [D(2026, 5, 1), D(2026, 4, 1)]}, steps=[
+        {"replan": True},
+        {"preview": ["push", "reqs", "2026-02-07"]},
+    ]),
+    "replan, an offset for go": dict(today=D(2026, 1, 15), type={"code": "G", "offsets": {"go": 5, "start": 10}},
+                                     phases={"go": [None, D(2026, 1, 1)]}, steps=[{"replan": True}]),
+    "replan, no type": dict(today=D(2026, 1, 15), phases=PLANNED, steps=[{"replan": True}]),
+    "replan, a type without offsets": dict(today=D(2026, 1, 15), type={"code": "none", "offsets": {}}, phases=PLANNED, steps=[{"replan": True}]),
+    "replan, no real go": dict(today=D(2026, 1, 15), type={"code": "cPub", "offsets": OFFSETS_CPUB}, phases={**PLANNED, "go": [D(2026, 1, 1), None]},
+                               steps=[{"replan": True}]),
+    "replan past 9999": dict(today=D(2026, 1, 15), type={"code": "far", "offsets": {"start": 0, "reqs": 400}},
+                             phases={"go": [None, D(9999, 6, 1)]}, steps=[{"replan": True}]),
+    "replan, closed": dict(today=D(2026, 8, 1), state="cancelado", type={"code": "cPub", "offsets": OFFSETS_CPUB},
+                           phases={"go": [None, D(2026, 1, 1)], "start": [None, D(2026, 2, 1)]}, steps=[{"replan": True}]),
+}
+
+
+class Workflow(HTMLParser):
+    """The Workflow section of a tender's page (from <h2>Workflow</h2> to the end of "Due and real dates"), or the
+    review of _plan_review.html, as tokens that do not depend on how the markup is written: each element with the
+    attributes that change what is shown (not the addresses, the methods or the CSRF box), its end, and each piece of
+    text; the message apart. `inputs` are the boxes of the review's form, as a browser would send them."""
+
+    SKIP = {"href", "action", "method", "data-preview-url", "data-form"}
+
+    def __init__(self, html, whole=False):
+        super().__init__(convert_charrefs=True)
+        self.tokens, self.inputs, self.message, self.msg = [], {}, None, None
+        start = 0 if whole else html.find("<h2>Workflow</h2>")
+        end = len(html) if whole else html.find("</details>", start) + len("</details>")
+        for m in __import__("re").finditer(r'<p class="msg ([a-z]+)"[^>]*>(.*?)</p>', html):
+            if not whole and self.message is None:
+                self.message = [m.group(1), " ".join(__import__("html").unescape(m.group(2)).split())]
+        self.feed(html[start:end] if start >= 0 else "")
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "input" and a.get("name") == "csrfmiddlewaretoken":
+            return
+        if tag == "p" and "msg" in (a.get("class") or "").split():
+            self.msg = True
+            self.message = [[c for c in a["class"].split() if c != "msg"][0], ""]
+        if tag == "input" and a.get("type") == "hidden":
+            self.inputs[a.get("name", "")] = a.get("value") or ""
+        kept = sorted((k, "" if v is None else v) for k, v in attrs if k not in self.SKIP and not k.startswith("hx-"))
+        self.tokens.append(tag + "".join(" " + k + "=" + v for k, v in kept))
+
+    def handle_endtag(self, tag):
+        if tag == "p" and self.msg:
+            self.msg = None
+        self.tokens.append("/" + tag)
+
+    def handle_data(self, data):
+        text = " ".join(data.split())
+        if not text:
+            return
+        if self.msg:
+            self.message[1] = (self.message[1] + " " + text).strip()
+        self.tokens.append(text)
+
+
+def plan_views(R):
+    """Each sequence over a fresh tender of a tenant of its own, on the day of the sequence: the step as posted, the
+    status (or the exception the original raised), the review (preview) or the message, the Workflow section of the
+    page as the editor sees it after the step, and the phases stored [key, due, real]."""
+    from unittest import mock
+
+    from django.test import Client
+    from django.test.utils import setup_test_environment, teardown_test_environment
+    from django.utils import timezone
+
+    from tenants.context import use_tenant
+    from tenants.models import Role
+    from tenants.tests.helpers import make_tenant, make_user
+    from tenders import services
+    from tenders.models import Tender, TenderType
+
+    r = R("tenders/views.py (editing the plan)", "tender_plan_preview, tender_plan_apply and tender_replan driven by the test "
+          "client as the page drives them, over the sequences of the constants: the preview and the replan with HX-Request, "
+          "Apply as the review's form posts it (then the page it goes back to); a step records what was posted, the status "
+          "or the exception, the review's tokens and boxes, the message, the Workflow section's tokens (Workflow in "
+          "tools/oracle/view_cases.py) and the phases [key, due, real] after it")
+    r.constant("sequences", PLAN_SEQUENCES)
+    setup_test_environment()
+    try:
+        tenant = make_tenant("planviews")
+        users = make_user("pv-editor", tenant, Role.EDITOR), make_user("pv-viewer", tenant, Role.VIEWER)
+        hx = {"HX-Request": "true"}
+        types = {}
+        for name, seq in PLAN_SEQUENCES.items():
+            editor, viewer = Client(raise_request_exception=False), Client(raise_request_exception=False)  # no message left over
+            editor.force_login(users[0])
+            viewer.force_login(users[1])
+            with use_tenant(tenant):
+                ttype = None
+                if seq.get("type"):
+                    code = seq["type"]["code"]
+                    if code not in types:
+                        types[code] = TenderType.objects.create(code=code, phase_offsets=dict(seq["type"]["offsets"]))
+                    ttype = types[code]
+                t = services.create_tender(aka="Plan " + name, state=seq.get("state", "go"), tender_type=ttype)
+                for key, (due, real) in seq["phases"].items():
+                    p = t.phases.get(phase=key)
+                    p.due_on, p.real_on = due, real
+                    p.save()
+            base = f"/t/{tenant.slug}/tenders/{t.pk}/"
+            urls = {"preview": base + "plan/", "apply": base + "plan/apply/", "replan": base + "replan/"}
+
+            def stored():
+                with use_tenant(tenant):
+                    found = {p.phase: p for p in Tender.objects.get(pk=t.pk).phases.all()}
+                return [[k, found[k].due_on, found[k].real_on] for k in services.workflow.PHASES]
+
+            with mock.patch.object(timezone, "localdate", lambda *a, **k: seq["today"]):
+                def page(client):
+                    response = client.get(base)
+                    seen = Workflow(response.content.decode() if response.status_code == 200 else "")
+                    seen.status = response.status_code  # the original fails to draw some pages (an axis past 9999)
+                    return seen
+
+                shown, review = page(editor), None
+                steps = [{"workflow": shown.tokens, "page": shown.status, "message": shown.message, "phases": stored()}]
+                for step in seq["steps"]:
+                    out = {}
+                    client = viewer if step.get("role") == "viewer" else editor
+                    if "view" in step:
+                        seen = page(viewer)
+                        out.update(workflow=seen.tokens, page=seen.status, message=seen.message)
+                        steps.append(out)
+                        continue
+                    if "elsewhere" in step:
+                        with use_tenant(tenant):
+                            change = step["elsewhere"]
+                            if "phase" in change:
+                                key, due, real = change["phase"]
+                                p = Tender.objects.get(pk=t.pk).phases.get(phase=key)
+                                p.due_on, p.real_on = due, real
+                                p.save()
+                            else:
+                                Tender.objects.filter(pk=t.pk).update(aka=change["aka"])
+                        out["phases"] = stored()
+                        steps.append(out)
+                        continue
+                    if "preview" in step:
+                        mode, phase, end = step["preview"]
+                        kind, data = "preview", {"mode": mode, "phase": phase, "end": end, "base": shown_base(shown)}
+                    elif "apply" in step:
+                        kind, data = "apply", dict(review.inputs) if review else {}
+                    elif "replan" in step:
+                        kind, data = "replan", {}
+                    else:
+                        kind, data = step["raw"], dict(step["data"])
+                    out["posted"] = data
+                    response = client.post(urls[kind], data, **({"headers": hx} if kind != "apply" else {}))
+                    out["status"] = response.status_code
+                    if response.status_code == 500:
+                        out["error"] = type(response.exc_info[1]).__name__ if getattr(response, "exc_info", None) else "500"
+                    if response.status_code == 200 and kind == "preview":
+                        review = Workflow(response.content.decode(), whole=True)
+                        out["review"] = review.tokens
+                        out["inputs"] = review.inputs
+                    shown = page(editor)
+                    if response.status_code == 200 and kind == "replan":
+                        answer = Workflow(response.content.decode())
+                        out["message"] = answer.message
+                        out["answer"] = answer.tokens == shown.tokens  # the detail in place is the page drawn again
+                    elif kind == "apply" and response.status_code == 302:
+                        out["message"] = shown.message
+                    out["workflow"] = shown.tokens
+                    out["page"] = shown.status
+                    out["phases"] = stored()
+                    steps.append(out)
+            r.record("sequence", [name], steps)
+    finally:
+        teardown_test_environment()
+    r.write("plan-views.json")
+
+
+def shown_base(area):
+    """The plan's base as the page drew it (data-base of the chart), as plan-edit.js sends it; "" without a chart."""
+    for tok in area.tokens:
+        if tok.startswith("div ") and " data-base=" in tok:
+            return tok.split(" data-base=", 1)[1].split(" data-days=", 1)[0]
+    return ""

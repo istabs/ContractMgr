@@ -241,6 +241,35 @@ test('plan: preview and apply a push; the base must be the dates as read; nothin
   assert.equal(snapshot(repo), before);
 });
 
+test('plan: a due date pushed past the year 9999 or before the year 1 is refused, as the original fails (OverflowError); nothing is written', async () => {
+  const repo = await world();
+  const far = await create(repo, { real_go: '9999-01-01', due_start: '9999-01-20', due_reqs: '9999-02-20', due_ismn: '9999-03-20' });
+  const base = S.plan_base(get(repo, far.id));
+  assert.throws(() => S.plan_preview(repo.model, far.id, 'push', 'reqs', '9999-12-31', base), refused('TendersError', /^The due date of ISMN would be after the year 9999\.$/));
+  // up to the last day is a day
+  assert.deepEqual(S.plan_preview(repo.model, far.id, 'push', 'ismn', '9999-12-31', base).map((r) => r[3]), ['9999-12-31']);
+  // a later due date before an earlier one, pushed back: it would fall before the year 1
+  const early = await create(repo, { real_go: '0001-01-01', due_start: '0001-01-10', due_reqs: '0001-01-05' });
+  const before = snapshot(repo);
+  await assert.rejects(S.apply_plan(repo, EDITOR, early.id, 'push', 'start', '0001-01-02'), refused('TendersError', /^The due date of Requisitos would be before the year 1\.$/));
+  await assert.rejects(S.apply_plan(repo, EDITOR, far.id, 'push', 'start', '9999-12-31'), refused('TendersError', /^The due date of Requisitos would be after the year 9999\.$/));
+  assert.equal(snapshot(repo), before);
+});
+
+test('plan and replan read the folder again first: a due date changed outside refuses the plan; a Go date changed outside is the one replanned from', async () => {
+  const repo = await world();
+  const t = await create(repo, { tender_type: 'y1', real_go: '2026-01-01', due_start: '2026-01-11', due_reqs: '2026-02-10' });
+  const base = S.plan_base(get(repo, t.id));
+  const other = new Repo(repo.storage, { now: () => Date.UTC(2026, 0, 2) });
+  await other.load();
+  await S.save_tender(other, EDITOR, t.id, { tender_type: 'y1', real_go: '2026-01-01', due_start: '2026-01-12', due_reqs: '2026-02-10' });
+  await assert.rejects(S.apply_plan(repo, EDITOR, t.id, 'push', 'start', '2026-01-21', base), refused('TendersError', /changed by someone else meanwhile/));
+  assert.equal(phase(repo, t.id, 'start').due_on, '2026-01-12', 'the model is the folder as it is now');
+  await S.save_tender(other, EDITOR, t.id, { tender_type: 'y1', real_go: '2026-03-01', due_start: '2026-01-12' });
+  assert.equal(await S.replan(repo, EDITOR, t.id), 3);
+  assert.equal(phase(repo, t.id, 'go').due_on, '2026-03-01');
+});
+
 // ---- archive and the changes of state (test_events)
 
 test('archive: a line without states; no change, no line; corrections by an administrator keep the states', async () => {

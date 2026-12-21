@@ -5,7 +5,7 @@ The course is written in M10, when the application is complete. Its modules foll
 | Module for | Will teach |
 |---|---|
 | Reader (viewer) | finding scopes, contracts and tenders; reading the dashboard and reports |
-| Editor | creating and changing contracts, tenders, journal entries and todos; budgeting |
+| Editor | creating and changing contracts, tenders, journal entries and todos; budgeting; a tender's plan |
 | Administrator | managing the scope tree, people, deletions and the data folder |
 
 ## Module 0: check that the computer can do it
@@ -59,7 +59,7 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 1. Open **Tenders**. Result to expect: the open tenders, the earliest completion due first, with their count and the total of their base prices. Choose *All* in the group list, a type in *Any type* and press **Filter**: the list narrows and the choices are in the address. Click the header **State**: the tenders in workflow order.
 2. Press **New tender**, give an identifier, a short name, a scope and, as base price, `abc`; in **Workflow** give a due date to *Go*. Press **Save**. Result to expect: the form comes back with what you typed and a message under the base price. Write `10.000,50`, choose another tender under **Lots of the same procedure** and save: *Saved '…'.* and the new tender's page, *Lead*, with that tender under *Lots*; open the lot: it lists the new tender too.
 3. In the workflow box choose **Go** and press **Change**. Result to expect: *'…' is now Go.*, the badge *Go*, the journal line *Lead → Go* with your name. Press **Edit**, give a real date to *Go* and save: the **Workflow** chart appears. Hover a row: its dates and durations.
-4. Press **Replan due dates** and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
+4. Press **Replan due dates** (M7) and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
 5. Press **Archive**, then **Restore**: the page stays, the badge and the button change, and the journal has both lines. Open a tender that a contract comes from and press **Delete**: the refusal links to the contract. Delete the new tender: *Deleted '…'.* and the list. Choose a viewer: no workflow box, Edit, Archive or Delete, and the New tender address shows *403 Forbidden*.
 
 ## Module 6: budgeting a contract (editor, administrator)
@@ -71,3 +71,13 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 3. Press **Monthly**. Result to expect: a question, because the years have a forecast; *Cancel* changes nothing; press it again and *OK*: *Spread the value over N years as forecast.*, **Monthly** highlighted, the plan and the real untouched. Open the contract in the side panel: the same, and saving there keeps the panel open.
 4. In the last row of *Quarters, months and effort* type `2026-q2` and a plan, and press **Save periods**. Result to expect: *Saved the periods.* and the row `2026-Q2`. Add `2026-M4-e`, then press **Delete** on `2026-Q2`; try `2026-Q5`: refused, nothing saved.
 5. Choose a viewer. Result to expect: the amounts as text, the mode as a line, no boxes or buttons.
+
+## Module 7: editing a tender's plan (editor, administrator)
+
+Practise in the demonstration (`index.html?demo`), choosing an editor in **Who am I?**.
+
+1. Open the tender *DGA-2026-001* and press **Replan due dates**, then *OK*. Result to expect: *Replanned: 9 due dates set.*, the page stays and every phase of the chart has its planned bar.
+2. Press **Edit plan** above the chart. Result to expect: **Push** chosen, **Squeeze**, the hint, a handle at the end of each bar that can still change (not *Início*, already done) and the button reads **Done**. Drag the end of *Requisitos* a week to the right. Result to expect: while dragging, a tip with the day and `(+7 d)` and the bars after it moving along; when you let go, the window *You are updating base plan.*. Press **Cancel**: the bars go back and nothing is saved.
+3. Drag it again and press **Apply**. Result to expect: *Due dates replaced: 7 changed.*; under *Due and real dates* the due dates from *Requisitos* on are a week later, the real dates as they were.
+4. Press **Edit plan**, then **Squeeze**, click the *Requisitos* bar (*Selected: Requisitos. Now drag the end of the plan.*) and drag the end of the plan two weeks to the left; **Apply**. Result to expect: *Início* unchanged, the plan ends on the day chosen, every bar in whole days and in order. Drag the end of the plan to just after *Início*: the hint turns red, *The plan can't end so early: …*, and nothing is asked.
+5. Click a handle and press the right arrow, Shift + right arrow, the left arrow, then Enter. Result to expect: the tip says `(+7 d)` and the window asks; press Escape. Choose a viewer: the chart has no **Edit plan** and no handles.

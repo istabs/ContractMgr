@@ -1,6 +1,6 @@
 # User manual
 
-ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5, M6a, M6b, M6c and the budgeting of M7); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
+ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5, M6a, M6b, M6c and M7); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
 
 | Chapters | Milestone |
 |---|---|
@@ -8,8 +8,8 @@ ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is th
 | Scopes, people, titles, procedure types | M6a |
 | Contracts and opening a record in a page or side panel | M6b |
 | The journal, notes and pictures, todos | M6c |
-| Tenders (editing the plan on the Gantt in M7) | M6c |
-| Budgeting a contract; editing a tender's plan | M7 |
+| Tenders (Replan due dates and editing the plan on the Gantt in M7) | M6c |
+| Budgeting a contract; Replan due dates and editing a tender's plan | M7 |
 | Dashboard and reports | M8b |
 
 ## Opening a data folder
@@ -157,9 +157,19 @@ Click the reference (or the identifier, when there is no reference) to open a te
 
 **Changing the state** (administrators and editors): in the workflow box choose one of the states the tender can go to and press **Change**; only the allowed moves are offered (Lead → Go → Start → Modelação → ISMN → Preparação → Tramitação → Contrato → Sucesso, with Cancelado, Perdido, BASE and TdC at the points where they apply); hover a choice for what it means. *Sucesso*, *Cancelado* and *Perdido* are final: the box then says the tender is closed. A toast says *'…' is now Go.*; leaving a state fills the **real date** of its phase with today, if empty, and the journal records the change with your name. From the side panel the change takes you to the tender's page.
 
-**Replan due dates** sets the due date of each phase to the real *Go* date plus the days the procedure type prescribes, after you confirm. It needs a type with days and a real Go date (a red message says which is missing); real dates are not touched. It acts in place, also in the side panel.
+**Replan due dates** (M7) sets the due date of each phase to the real *Go* date plus the days the procedure type prescribes, after you confirm, and says *Replanned: N due dates set.* It needs a type with days and a real Go date (a red message says which is missing); real dates are not touched. It acts in place, also in the side panel, with the Go date and the type as they are in the folder at that moment (changed in another window or by another person, they count).
 
-**Workflow chart.** One row per phase; the thin bar is the plan and the thick one what happened: green if the phase ended on time, red if late (with the days, `+5 d`), blue while it runs, orange when it runs past its due date. The red vertical line is today; the diamonds are Go and the end (outline = planned, filled = real). Hover a row for the dates and durations. Tick **Forecast** (at the right of the summary pills, only while a phase is unfinished) to see the missing phases as dashed bars with their planned length, laid out from the today line, with a **Forecast end** pill. The chart needs the real date of Go; without it a note says so. Editing the plan on the chart (*Edit plan*, *Push*, *Squeeze*) comes in M7.
+**Workflow chart.** One row per phase; the thin bar is the plan and the thick one what happened: green if the phase ended on time, red if late (with the days, `+5 d`), blue while it runs, orange when it runs past its due date. The red vertical line is today; the diamonds are Go and the end (outline = planned, filled = real). Hover a row for the dates and durations. Tick **Forecast** (at the right of the summary pills, only while a phase is unfinished) to see the missing phases as dashed bars with their planned length, laid out from the today line, with a **Forecast end** pill. The chart needs the real date of Go; without it a note says so.
+
+**Editing the plan on the chart** (administrators and editors, M7). Press **Edit plan** above the chart: it shows **Push** (chosen) and **Squeeze**, a hint, a small handle at the end of each planned bar that can still change (not those of finished phases), and becomes **Done**.
+
+- **Push**: drag the handle at the end of a bar to its new due day; a tip shows the day and the difference (`2026-02-26 (+7 d)`) and the bars after it move along, keeping their length. Or click a handle (or reach it with Tab) and use the arrow keys, a day at a time (Shift: a week), and Enter.
+- **Squeeze**: click a bar to select it (*Selected: …. Now drag the end of the plan.*), then drag the handle at the end of the plan: the selected bar and every bar after it are shortened or lengthened in proportion, in whole days, so that the plan ends on the day you chose.
+- A move that can't be made turns the hint red with the reason (*A bar lasts at least one day: its end must be after its start.*, *The plan can't end so early: …*).
+- When you let go (or press Enter) the window **You are updating base plan.** asks: **Apply** writes the new due dates and says *Due dates replaced: N changed.* (from the side panel it opens the tender's page); **Cancel** (or Escape) puts the bars back and writes nothing. A move that changes nothing says *Nothing changes: the dates are the same.* with **Close**.
+- If the due dates were changed elsewhere since the page was drawn, Apply is refused (*The due dates were changed by someone else meanwhile. Reload the page and try again.*); the chart is drawn again with the dates as they are now, to edit again.
+
+Viewers, and anyone while the folder is open for reading only, see the chart without these controls.
 
 **Lots.** Tenders that are lots of the same procedure list each other under *Lots*, whichever of them was given the other in its form. In the form of either you see the same lots chosen; removing one there removes the pair for both. A journal line can be common to all the lots ([The journal](#the-journal)).
 

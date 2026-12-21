@@ -78,6 +78,11 @@ phase plus that offset in days, replacing the due dates there were, after
 confirmation. It shall be refused, changing nothing, when the tender has no
 procedure type, the type has no offsets, or the Go phase has no real date, and
 when a due date would fall after the year 9999 (where the original fails).
+(Restated in ContractMgr2, M7: the replan counts from the tender and its type as
+they are in the data folder at that moment, read again first, as the original
+reads them from its database; it confirms "Replanned: N due date(s) set." in place,
+also in the side panel, and a refusal is said with the tender's page drawn again
+in place.)
 <<<
 
 [REQUIREMENT]
@@ -228,6 +233,11 @@ real dates untouched, and go back to the tender with a message telling how many 
 replaced. A change that is refused, makes no difference, or was made against due
 dates that someone else changed meanwhile, shall change nothing and say so. Only
 administrators and editors, only for tenders of their tenant, only by POST.
+(Restated in ContractMgr2, M7: "someone else" is a change of the tender's file
+made outside the application since its page was drawn: Apply reads the folder
+again first and compares the due dates as they are then; a change of anything else
+in the file is kept. A move that would put a due date after the year 9999, where
+the original fails, is refused with the phase named.)
 <<<
 
 [REQUIREMENT]
@@ -341,4 +351,21 @@ tender says "No further state: the tender is closed." instead. A change made the
 shall go through TND-0005, confirm "'<title>' is now <state>.", show the tender's
 page with the new state, and add the change to the tender's journal; a refused
 change shall say why and change nothing. Viewers shall see no such control.
+<<<
+
+[REQUIREMENT]
+UID: TND-0028
+TITLE: Editing the plan from the tender's page
+STATEMENT: >>>
+For administrators and editors, the workflow Gantt of a tender (TND-0015) shall
+have, above the chart, a small Edit plan button that shows Push (chosen) and
+Squeeze and a hint, becomes Done, and below it a box for the review; each bar that
+TND-0016 allows to change has a handle at its end, shown only while a mode is
+chosen. Dropping a handle, or pressing Enter on it, shall show in that box what
+TND-0018 answers: the reason a move is refused, "Nothing changes: the dates are the
+same." with Close, or the window "You are updating base plan." with Apply and
+Cancel. Apply shall show the tender's page with "Due dates replaced: N changed.",
+also from the side panel; a refused Apply says why and draws the chart again as it
+was. Viewers, nobody chosen in Who am I?, and a folder open for reading shall see
+none of these controls. The positions written while dragging are numbers only.
 <<<
