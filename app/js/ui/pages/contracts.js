@@ -451,29 +451,35 @@ ${detailBody(ctx, d)}`;
   // limited to what is in the folder: the scopes without sub-scopes by their whole location (SCP-0014), the suppliers,
   // the people, the tenders and the other contracts, in the orders of the models.
   // @relation(CTR-0004, scope=function)
+  // A link the contract holds that is not among the choices (a record not in the folder, a scope with sub-scopes) is
+  // offered too, chosen, so that a save that does not touch it keeps it (STO-0040).
+  // @relation(STO-0040, scope=function)
   function formFields(m, c) {
     var option = function (id, label) { return { value: id, label: label }; };
     var others = ordered(m.contracts.filter(function (x) { return !c || x.id !== c.id; }));
+    var keep = function (options, k, labelOf) { return c ? F.keepStored(options, c[k], labelOf) : options; };
+    var scopeLabel = function (id) { return m.tree.has(id) ? SC.name_path(m, id) + ' (has sub-scopes)' : null; };
+    var contractLabel = function (id) { var x = m.contract.get(id); return x ? titleOf(x) : null; };
     return [
       { name: 'number', label: 'Number', type: 'text', max: 60, required: !!c, help: 'Free text. Starts as ctr-YYYY-xxx, which means the contract is still only planned' },
       { name: 'contract_date', label: 'Contract date', type: 'dateinput' },
       { name: 'aka', label: 'Short name', max: 300 },
       { name: 'description', label: 'Description', type: 'textarea', rows: 2 },
       { name: 'value', label: 'Value (EUR)', help: 'e.g. 10.000,50' },
-      { name: 'scope', label: 'Scope', type: 'select', options: SC.leaf_choices(m).map(function (x) { return option(x[0], x[1]); }) },
+      { name: 'scope', label: 'Scope', type: 'select', options: keep(SC.leaf_choices(m).map(function (x) { return option(x[0], x[1]); }), 'scope', scopeLabel) },
       { name: 'supplier', label: 'Supplier', type: 'select',
-        options: m.suppliers.slice().sort(function (a, b) { return N.compare_lower_database(a.name, b.name) || byId(a, b); }).map(function (s) { return option(s.id, s.name); }) },
+        options: keep(m.suppliers.slice().sort(function (a, b) { return N.compare_lower_database(a.name, b.name) || byId(a, b); }).map(function (s) { return option(s.id, s.name); }), 'supplier') },
       { name: 'manager', label: 'Manager', type: 'select',
-        options: m.people.slice().sort(function (a, b) { return N.compare_lower_database(a.ref, b.ref) || byId(a, b); }).map(function (p) { return option(p.id, J.person_label(p)); }) },
+        options: keep(m.people.slice().sort(function (a, b) { return N.compare_lower_database(a.ref, b.ref) || byId(a, b); }).map(function (p) { return option(p.id, J.person_label(p)); }), 'manager') },
       { name: 'tender', label: 'Tender', type: 'select', help: 'The tender it came from, if it is kept as one',
-        options: LO.order('tenders', m.tenders, []).map(function (t) { return option(t.id, J.tender_title(t)); }) },
+        options: keep(LO.order('tenders', m.tenders, []).map(function (t) { return option(t.id, J.tender_title(t)); }), 'tender') },
       { name: 'tender_ref', label: 'Tender', max: 200, help: 'Free text, e.g. 168/UMC/2022' },
       { name: 'starts_on', label: 'Contractual start', type: 'dateinput' },
       { name: 'ends_on', label: 'Contractual end', type: 'dateinput' },
       { name: 'real_starts_on', label: 'Real start', type: 'dateinput' },
       { name: 'real_ends_on', label: 'Real end', type: 'dateinput' },
       { name: 'inherits', label: 'Inherits from', type: 'multiselect', help: 'Contracts this one continues',
-        options: others.map(function (x) { return option(x.id, titleOf(x)); }) },
+        options: keep(others.map(function (x) { return option(x.id, titleOf(x)); }), 'inherits', contractLabel) },
       { name: 'notes', label: 'Notes', type: 'textarea', rows: 3 },
       { name: 'archived', label: 'Archived', type: 'checkbox' }
     ].map(function (f) { return Object.assign({ helpClass: 'muted' }, f); });

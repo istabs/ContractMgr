@@ -440,3 +440,37 @@ test('the example folder: the tree and the page of every scope draw for every ro
     for (const x of m.scopes) assert.match(s(P.detail.render(H.ctx(m, { who, hash: '#/scopes/' + x.id }))), /<h2>Contracts/);
   }
 });
+
+// The forms of a row are inert until their fold opens (SCP-0017): Chrome lays the page out again for each form with a
+// field that sits in a closed <details>, 4 per scope, which made 2,424 scopes take 5 s to show (M9 audit, F11).
+// @relation(SCP-0017, scope=function)
+test('tree: the forms of each row wait in a <template> inside their fold; opening it puts the form in place, once', () => {
+  const m = H.model(H.folder({ scopes: [sc('1', 'G', undefined, { started: '2020-01-01' }), sc('2', H.HOSTILE, '1')] }));
+  const out = tree(m);
+  // every <details> of a row holds its summary, then a template with its form, and nothing else
+  const folds = [...out.matchAll(/<details[^>]*>([\s\S]*?)<\/details>/g)].map((x) => x[1]);
+  assert.equal(folds.length, 8);
+  for (const f of folds) assert.match(f, /^\s*<summary[^>]*>[^<]*<\/summary>\s*<template data-lazy>\s*<form [\s\S]*<\/form>\s*<\/template>\s*$/, f);
+  // outside a template, the only form of a row is Delete (it has no field), with the page's Create and Undo
+  const live = out.replace(/<template data-lazy>[\s\S]*?<\/template>/g, '');
+  assert.deepEqual([...live.matchAll(/data-form="([a-z]+)"/g)].map((x) => x[1]), ['create', 'undo', 'delete', 'delete']);
+  assert.doesNotMatch(live.slice(live.indexOf('<div id="tree"')), /<input name=|<select/);
+  // the values are escaped inside the template as anywhere
+  assert.match(out, rx('<input name="name" required maxlength="200" value="' + H.ESCAPED + '" aria-label="New name">'));
+  // in a browser: opening a fold moves the template's content into it, the first time only
+  const made = [];
+  const fold = (lazy) => {
+    const d = { open: true, children: [], getAttribute: (k) => (k === 'data-move-for' ? null : null), matches: (sel) => sel === 'details' ,
+      appendChild: (n) => { d.children.push(n); return n; } };
+    d.querySelector = (sel) => (sel === ':scope > template[data-lazy]' ? lazy : null);
+    return d;
+  };
+  const tpl = { content: { cloneNode: (deep) => { made.push(deep); return 'FORM'; } }, removed: 0, remove() { this.removed++; } };
+  const d = fold(tpl);
+  assert.equal(P.lazyFold(d), true);
+  assert.deepEqual([d.children, made, tpl.removed], [['FORM'], [true], 1]);
+  const again = fold(null);
+  assert.equal(P.lazyFold(again), false, 'nothing left to make');
+  assert.deepEqual(again.children, []);
+  assert.equal(P.lazyFold(Object.assign(fold(tpl), { open: false })), false, 'a fold that closes makes nothing');
+});

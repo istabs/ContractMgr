@@ -196,3 +196,102 @@ test('mount: a page that is drawn by a script gives the shell what undoes it', (
     assert.equal(P.gantt.mount({ querySelector: () => null }, H.ctx(example, { hash: '#/gantt' })), null);
   } finally { delete global.CM; }
 });
+
+// ---- M9 (storage F7): ids and names from the folder that are names of what every object has, or "none" (the key of
+// "No scope"), never break the copied cores (gantt-core.js, budget-core.js) nor merge with another scope (STO-0042)
+
+const io = require('../app/js/toml-io.js');
+const GanttCore = require('../app/js/gantt-core.js');
+const BudgetCore = require('../app/js/budget-core.js');
+const q = JSON.stringify;
+// a folder whose every id is one of `ids` and every name one of NAMES: scopes id > id-c, a contract and a tender in each
+const NAMES = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'none', 'No scope'];
+function hostileFolder(ids) {
+  let scopes = 'schema = 1\n';
+  const texts = {};
+  ids.forEach((id, i) => {
+    scopes += `[[scopes]]\nid = ${q(id)}\nname = ${q(NAMES[i % 6])}\n[[scopes]]\nid = ${q(id + '-c')}\nname = ${q(NAMES[(i + 1) % 6])}\nparent = ${q(id)}\n`;
+    texts['contracts/' + id + '.toml'] = `schema = 1\nnumber = "N${i}"\naka = ${q(NAMES[i % 6])}\nscope = ${q(id + '-c')}\nsupplier = ${q(id)}\nvalue = "1000.00"\nstarts_on = 2026-01-01\nends_on = 2027-12-31\ntender = ${q(id)}\ninherits = [${q(id)}]\n[[charges]]\nkey = "2027"\nplan = "500.00"\n`;
+    texts['tenders/' + id + '.toml'] = `schema = 1\nstate = "tramitacao"\naka = ${q(NAMES[i % 6])}\nscope = ${q(id)}\n[phases]\ngo = { due_on = 2026-01-01, real_on = 2026-01-02 }\n`;
+  });
+  texts['contracts/plain.toml'] = 'schema = 1\nnumber = "P"\nvalue = "10.00"\nstarts_on = 2026-01-01\nends_on = 2027-12-31\n[[charges]]\nkey = "2027"\nplan = "5.00"\n';
+  texts['scopes.toml'] = scopes;
+  texts['suppliers.toml'] = 'schema = 1\n' + ids.map((id, i) => `[[suppliers]]\nid = ${q(id)}\nname = ${q(NAMES[i % 6])}\n`).join('');
+  return MODEL.build(Object.entries(texts).map(([p, t]) => io.parseFile(p, t)));
+}
+
+// @relation(STO-0042, scope=function)
+test('the Gantt and the Budget: scope ids such as constructor or none, and names of every object, are drawn by the cores as any other', () => {
+  const m = hostileFolder(['constructor', 'none', 'n0a', '1']);
+  assert.deepEqual(m.problems.filter((p) => p.level === 'error'), []);
+  const gantt = P.forCore('gantt', P.ganttData(m, TODAY), m);
+  const model = GanttCore.prepare(gantt);
+  for (const opts of [{}, { showAttic: true }, { scopedOnly: true }]) {
+    const shown = GanttCore.shownScopes(model, opts);
+    const labels = shown.map((s) => s.label);
+    // a scope per id with something in it (the tenders sit on the top scopes, the contracts on the sub-scopes), and
+    // "No scope" for the plain contract, never merged with the scope whose id is "none"
+    assert.equal(shown.filter((s) => s.id === null).length, opts.scopedOnly ? 0 : 1, q(opts));
+    assert.equal(shown.filter((s) => s.id !== null).length, 8, q(opts) + ' ' + q(labels));
+    const tree = GanttCore.buildTree(shown);
+    assert.ok(GanttCore.groupKeys(tree).length > 0);
+    assert.equal(GanttCore.groupScopes(tree).length, shown.length);
+  }
+  const budget = P.forCore('budget', P.budgetData(m, TODAY, 2027, 'budget'), m);
+  for (const v of BudgetCore.VIEWS) {
+    const tree = BudgetCore.buildTree(budget.contracts, v.count, new Set());
+    const top = tree.nodes.map((n) => n.name);
+    assert.deepEqual(top.slice().sort(), NAMES.slice(0, 4).concat(['No scope']).sort(), v.key + ' ' + q(top));
+    assert.equal(top[top.length - 1], 'No scope', 'last');
+    assert.equal(tree.list.length, 5);
+    // excluding one node by its key leaves the others
+    const one = tree.nodes[0].key;
+    assert.equal(BudgetCore.buildTree(budget.contracts, v.count, new Set([one])).nodes.filter((n) => n.off).length, 1);
+  }
+  // the page itself is drawn, every value escaped
+  assert.match(draw('gantt', m, '#/gantt'), /id="gantt-root"/);
+  assert.match(draw('budget', m, '#/budget?year=2027'), /id="budget-root"/);
+});
+
+// @relation(STO-0042, scope=function)
+test('forCore changes only the keys: what is shown, the addresses and the data of the other pages are the builder\'s', () => {
+  const m = hostileFolder(['constructor', '7']);
+  const g = P.ganttData(m, TODAY), mapped = P.forCore('gantt', g, m);
+  assert.deepEqual(mapped.contracts.map((c) => [c.url, c.text, c.title]), g.contracts.map((c) => [c.url, c.text, c.title]));
+  assert.deepEqual(mapped.scopes.map((s) => [s.name, s.trail]), g.scopes.map((s) => [s.name, s.trail]));
+  assert.ok(mapped.scopes.every((s) => !(s.id in {}) && s.id !== 'none'));
+  assert.notEqual(mapped, g, 'a copy: the builder\'s data are not changed');
+  assert.equal(g.scopes.find((s) => s.name === '__proto__').id, 'constructor');
+  const b = P.budgetData(m, TODAY, 2027, 'budget'), mb = P.forCore('budget', b, m);
+  assert.deepEqual(mb.contracts.map((c) => c.levels.map((l) => l.name)), b.contracts.map((c) => c.levels.map((l) => l.name)));
+  for (const c of mb.contracts) {
+    if (c.id === 'plain') assert.deepEqual(c.levels, [{ key: 'none', name: 'No scope' }]);
+    else assert.ok(c.levels.every((l) => l.key.startsWith('#') && !(l.key in {})), c.id);
+  }
+  const other = { a: 1 };
+  assert.equal(P.forCore('priority', other, m), other);
+});
+
+// @relation(STO-0042, scope=function)
+test('the other copied cores take hostile ids and names as data: scope-tree, people-grid-core, priority-core, the Priority builder', () => {
+  const ST = require('../app/js/scope-tree.js');
+  const rows = [{ id: 'constructor', ancestors: [], hasChildren: true }, { id: 'none', ancestors: ['constructor'], hasChildren: false }];
+  assert.deepEqual(ST.ancestorsOf('/constructor/none/', 'none'), ['constructor']);
+  assert.deepEqual(ST.hiddenRows(rows, new Set(['constructor'])), [false, true]);
+  assert.deepEqual([...ST.prune(new Set(['constructor', '__proto__', 'none']), rows)], ['constructor']);
+  assert.deepEqual([...ST.allCollapsed(rows)], ['constructor']);
+  assert.deepEqual([...ST.toggled(new Set(), 'constructor')], ['constructor']);
+  const PG = require('../app/js/people-grid-core.js');
+  assert.deepEqual(PG.pasteTargets([0, 1], 2, PG.parseClipboard('__proto__\nconstructor\n')), [{ index: 0, value: '__proto__' }, { index: 1, value: 'constructor' }]);
+  const PC = require('../app/js/priority-core.js');
+  const m = hostileFolder(['constructor', 'none']);
+  const data = require('../app/js/domain/reports/priority.js').build(m, TODAY, 2027);
+  for (const scn of ['est', 'plan']) {
+    const shown = PC.visible(data.items, scn, PC.TIERS, '');
+    assert.equal(shown.length, data.items.length, scn);
+    // the column comes from the page's own list of columns, never from the folder
+    for (const col of ['aka', 'state', 'need', 'proj', 'delay', 'value', 'carry', 'short', 'impact']) PC.sortRows(shown, col, 1);
+    PC.summary(shown);
+    assert.equal(PC.visible(data.items, scn, PC.TIERS, '__proto__').length, data.items.filter((i) => [i.aka, i.name].join(' ').includes('__proto__')).length);
+  }
+});

@@ -499,6 +499,13 @@
       result.blocked = true;
       return result;
     }
+    // nothing at all, not even its schema: a save interrupted half-way leaves such a file; it is no record (STO-0038)
+    // @relation(STO-0038, scope=line)
+    if (!Object.keys(raw).length) {
+      report('error', '', 'is empty: a save interrupted half-way can leave such a file. Remove it, or put back its content from a copy');
+      result.blocked = true;
+      return result;
+    }
     var bad = impossibleDate(text);
     if (bad) {
       report('error', 'line ' + bad.line, 'has the date ' + bad.date + ', which is not a day of the calendar');

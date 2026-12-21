@@ -44,6 +44,8 @@
 
   // The tender as it is now; one deleted meanwhile is refused.
   function fresh(m, id) { return C.existing(m.tender, typeof id === 'string' ? id : '', 'tender'); }
+  // The file of tender `id`, or null for what is no id.
+  function ownFile(id) { return typeof id === 'string' && U.isId(id) ? 'tenders/' + id + '.toml' : null; }
 
   // ---- create and edit (TND-0004, TND-0009)
 
@@ -53,15 +55,16 @@
   // @relation(TND-0004, scope=function)
   // @relation(TND-0009, scope=function)
   // @relation(STO-0023, scope=function)
+  // @relation(STO-0039, scope=function)
   async function save_tender(repo, actor, id, fields) {
     C.need(actor, 'editor');
-    var m = repo.model, self = C.existing(m.tender, id, 'tender');
+    var m = await C.current(repo, [ownFile(id)]), self = C.existing(m.tender, id, 'tender'); // the links as they are now
     var v = C.form(function (add) {
       var o = {};
-      o.internal_id = C.text(add, 'internal_id', field(fields, 'internal_id'), { max: 60 });
-      o.reference = C.text(add, 'reference', field(fields, 'reference'), { max: 80 });
-      o.aka = C.text(add, 'aka', field(fields, 'aka'), { max: 300 });
-      o.description = C.text(add, 'description', field(fields, 'description'));
+      o.internal_id = C.text(add, 'internal_id', field(fields, 'internal_id'), { max: 60, stored: self && self.internal_id });
+      o.reference = C.text(add, 'reference', field(fields, 'reference'), { max: 80, stored: self && self.reference });
+      o.aka = C.text(add, 'aka', field(fields, 'aka'), { max: 300, stored: self && self.aka });
+      o.description = C.text(add, 'description', field(fields, 'description'), { stored: self && self.description });
       // a link to a record whose file can't be read for now is kept (STO-0023)
       o.scope = C.link(add, 'scope', field(fields, 'scope'), function (x) { return m.tree.has(x) && m.tree.get(x).isLeaf; }, m, 'scope', self && self.scope);
       o.tender_type = C.link(add, 'tender_type', field(fields, 'tender_type'), function (x) { return m.type.has(x); }, m, 'type', self && self.tender_type);
@@ -135,7 +138,7 @@
   // @relation(TND-0007, scope=function)
   async function replan(repo, actor, id) {
     C.need(actor, 'editor');
-    await repo.refresh();
+    await C.reread(repo);
     var m = repo.model, t = fresh(m, id), type = t.tender_type ? m.type.get(t.tender_type) : null;
     if (!type) throw tendersError('Choose the procedure type first.');
     var offsets = PHASE_KEYS.filter(function (k) { return C.has(type.phase_offsets, k); });
@@ -192,7 +195,7 @@
   // @relation(TND-0018, scope=function)
   async function apply_plan(repo, actor, id, mode, phase, end, base) {
     C.need(actor, 'editor');
-    await repo.refresh();
+    await C.reread(repo);
     var t = fresh(repo.model, id), r = planChange(t, mode, phase, end, base);
     if (!r.changes.length) throw tendersError('Nothing to change: the dates are the same.');
     var after = t;
@@ -240,7 +243,7 @@
   // @relation(STO-0030, scope=function)
   async function delete_tender(repo, actor, id) {
     C.need(actor, 'admin');
-    await repo.refresh();
+    await C.reread(repo);
     var m = repo.model, t = fresh(m, id), own = 'tenders/' + t.id + '.toml'; // no wait from here to the save (repo.js, 'stale')
     if (m.blocked.has(own)) { // read, since the tender is in the model: only a part of it was left out
       throw C.ServiceError("'" + title(t) + "' can't be deleted while its own file, " + own + ', is only partly understood: what was left ' +
@@ -306,9 +309,10 @@
   // @relation(TND-0014, scope=function)
   // @relation(TND-0025, scope=function)
   // @relation(JTD-0002, scope=function)
+  // @relation(STO-0039, scope=function)
   async function add_journal_entry(repo, actor, id, fields, opts) {
     C.need(actor, 'editor');
-    var m = repo.model, t = fresh(m, id);
+    var m = await C.current(repo, [ownFile(id)]), t = fresh(m, id);
     var v = JR.entryForm(m, fields, opts && opts.modal ? C.today(repo) : undefined);
     var common = C.bool(field(fields, 'common'));
     if (common) {
@@ -325,9 +329,11 @@
 
   // Change an entry from its form; the notes stay (JTD-0003). A shared entry changes for all its tenders.
   // @relation(TND-0014, scope=function)
+  // @relation(STO-0039, scope=function)
   async function update_journal_entry(repo, actor, id, entryId, fields) {
     C.need(actor, 'editor');
-    var m = repo.model, at = located(m, id, entryId);
+    var was = located(repo.model, id, entryId); // the file that holds the entry, held as the form saw it
+    var m = await C.current(repo, [ownFile(was.holder.id)]), at = located(m, id, entryId);
     var after = JR.changedEntry(m, at.entry, JR.entryForm(m, fields, undefined, at.entry), field(fields, 'body'), tendersError);
     await repo.save([tenderFile(withEntry(at.holder, after))]);
     return located(repo.model, id, entryId).entry;

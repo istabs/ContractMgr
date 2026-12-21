@@ -6,7 +6,8 @@
  *   repo.save(changes, opts)  write files in the given order: [{kind, id, data}] (toml-io's kinds; id for contracts and
  *                             tenders), [{kind: 'image', id, ext, bytes}] (a new picture) or [{kind, id, remove: true}];
  *                             then repo.model is rebuilt from what was written
- *   repo.refresh()            read again the files changed, added or removed outside (when the window gets the focus)
+ *   repo.refresh(opts)        read again the files changed, added or removed outside (when the window gets the focus);
+ *                             opts.hold: paths kept as last read (a save that checks its links first, STO-0039)
  *
  * A file is "changed outside" when its text is not the text this repository last read or wrote: the time of a file
  * is only a hint (a synchronisation client may touch it without a change, or change it within the same millisecond).
@@ -30,6 +31,8 @@
  * reads the folder again, and says to try again. A file whose problem depends on its path alone (a name that
  * is not an id, a file that is not the application's) is not read: only its size and time are asked (STO-0028, 0029).
  * Nothing larger than toml-io's MAX_FILE is written, or the application would refuse to read it back (STO-0026).
+ * A data folder that is no longer there (the storage's 'gone'), or that had files and has none at all, is the
+ * RepoError 'gone' of load, refresh and save: it is never shown, nor written, as an empty folder (STO-0037).
  */
 // @relation(STO-0006, scope=file)
 // @relation(STO-0020, scope=file)
@@ -39,6 +42,7 @@
 // @relation(STO-0026, scope=file)
 // @relation(STO-0027, scope=file)
 // @relation(STO-0028, scope=file)
+// @relation(STO-0037, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('./util.js') : root.CM.util, node ? require('./toml-io.js') : root.CM.tomlIo,
@@ -107,9 +111,15 @@
 
   // The paths of the folder the application reads, and the problems of its layout (a folder where a file should be).
   // @relation(STO-0014, scope=function)
+  // The data folder itself gone (moved, renamed, deleted, a drive not connected) is a RepoError 'gone': the folder is
+  // never taken for an empty one (STO-0037).
+  // @relation(STO-0037, scope=function)
   Repo.prototype._scan = async function () {
-    var s = this.storage, paths = [], problems = [];
-    var top = await s.list('');
+    var s = this.storage, paths = [], problems = [], top;
+    try { top = await s.list(''); } catch (e) {
+      if (e && e.code === 'gone') throw RepoError('gone', e.message, { paths: [], cause: e });
+      throw e;
+    }
     for (var i = 0; i < top.length; i++) {
       var e = top[i];
       if (e.kind === 'file') {
@@ -126,7 +136,8 @@
         problems.push({ level: 'error', file: e.name, where: '', message: 'is a folder, not a file' });
       }
     }
-    return { paths: paths, problems: problems };
+    // "empty": nothing the application reads, as in a new folder where Finder or Explorer left .DS_Store or desktop.ini
+    return { paths: paths, problems: problems, empty: !paths.length && !problems.length };
   };
 
   // One file read and understood: {text, size, lastModified, parsed, ...} (see this.files), or null when it is gone.
@@ -159,6 +170,15 @@
     if (known.unreadable || f.unreadable) return !!(known.unreadable && f.unreadable) && JSON.stringify(known.parsed.problems) === JSON.stringify(f.parsed.problems);
     return known.text !== null && f.text === known.text;
   }
+
+  // A folder that had files and now has none at all is gone, not emptied (STO-0037).
+  // @relation(STO-0037, scope=function)
+  Repo.prototype._notEmptied = function (scan) {
+    if (scan.empty && this.files.size) {
+      throw RepoError('gone', 'The data folder "' + this.storage.name + '" has no file any more: it was moved, renamed or deleted, or ' +
+        'another folder is now where it was. Put it back, or choose it again where it is now.', { paths: [] });
+    }
+  };
 
   // The model of `files` with the problems of the folder's layout; nothing of the repository changes until it is built.
   // @relation(STO-0024, scope=function)
@@ -198,12 +218,24 @@
   // @relation(STO-0006, scope=function)
   // @relation(STO-0024, scope=function)
   // @relation(STO-0025, scope=function)
-  Repo.prototype.refresh = function () { return this._serial(this._refresh.bind(this)); };
-  Repo.prototype._refresh = async function () {
+  // A folder that had files and now has none at all is taken for one that is gone, not emptied: a synchronisation
+  // client or a person can put an empty folder where the data folder was (STO-0037); loading it again opens it.
+  // `opts.hold`: paths whose text is kept as it was last read, unread: a save that reads the folder again before it
+  // checks its links (STO-0039) still compares the file it writes with the text its form was drawn from (STO-0035).
+  // @relation(STO-0037, scope=function)
+  // @relation(STO-0039, scope=function)
+  Repo.prototype.refresh = function (opts) { return this._serial(this._refresh.bind(this, opts)); };
+  Repo.prototype._refresh = async function (opts) {
     var self = this, scan = await this._scan(), out = { changed: [], added: [], removed: [] };
+    var hold = new Set((opts && opts.hold) || []);
+    this._notEmptied(scan);
     var old = this.files, next = new Map(), now = new Set(scan.paths);
-    old.forEach(function (f, p) { if (!now.has(p)) out.removed.push(p); });
+    old.forEach(function (f, p) {
+      if (hold.has(p)) next.set(p, f); // as it was read, whatever the folder holds now
+      else if (!now.has(p)) out.removed.push(p);
+    });
     await inBatches(scan.paths, async function (p) {
+      if (hold.has(p)) return;
       var known = old.get(p), f;
       if (!known) {
         f = await self._readFile(p);
@@ -296,19 +328,30 @@
   // @relation(STO-0006, scope=function)
   // @relation(STO-0020, scope=function)
   Repo.prototype._write = async function (plan, force) {
-    var conflicts = [];
+    var conflicts = [], removed = [], created = false;
     for (var i = 0; i < plan.length; i++) {
       var known = this.files.get(plan[i].path), now;
       try { now = await this.storage.read(plan[i].path, plan[i].bytes ? 0 : IO.MAX_FILE); } catch (e) {
         throw RepoError('write', plan[i].path + ' could not be read to check it before saving, so nothing was saved: ' + reasonOf(e), { paths: [], failed: plan[i].path, cause: e });
       }
+      if (!now && !known) created = true;
       if (plan[i].bytes) { if (now || known) conflicts.push(plan[i].path); continue; } // a picture is always a new file
       var knownText = known ? known.text : null, nowText = now ? now.text : null;
-      if ((now && now.text === null) || nowText !== knownText) conflicts.push(plan[i].path);
+      if ((now && now.text === null) || nowText !== knownText) {
+        conflicts.push(plan[i].path);
+        if (!now && known) removed.push(plan[i].path);
+      }
     }
+    // a file removed outside may be the whole folder gone: say so, rather than offer to write it again; and a new file
+    // is not written into a folder put in its place (STO-0037)
+    if (removed.length || (created && this.files.size)) this._notEmptied(await this._scan());
     if (conflicts.length && !force) {
+      // a file deleted outside is said so: overwriting writes it again (F10)
+      var all = removed.length === conflicts.length;
       throw RepoError('conflict', (conflicts.length === 1 ? conflicts[0] + ' was' : conflicts.join(', ') + ' were') +
-        ' changed outside the application since it was read. Reload to see the change, or overwrite it.', { paths: conflicts });
+        (all ? ' deleted outside the application since ' + (conflicts.length === 1 ? 'it was' : 'they were') + ' read. Reload to see ' +
+          (conflicts.length === 1 ? 'it' : 'them') + ' gone, or overwrite to write ' + (conflicts.length === 1 ? 'it' : 'them') + ' again.'
+          : ' changed outside the application since it was read. Reload to see the change, or overwrite it.'), { paths: conflicts, removed: removed });
     }
     var written = [];
     try {

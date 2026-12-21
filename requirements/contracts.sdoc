@@ -314,7 +314,9 @@ STATEMENT: >>>
 The description and the details of a journal entry, of a contract or of a tender,
 shall show a reference written as [[kind:key]] or [[kind:key|label]] as a link to
 what it names, where kind is contract (key: the number), tender, supplier or scope
-(key: the id), person (key: the reference) or report (key: activity, budget,
+(key: the id: any id of the Data Format, as written, and a number of at most nine
+digits names the migrated record of that number, 01 being 1), person (key: the
+reference) or report (key: activity, budget,
 durations, fulfilment, gantt, priority or workflow). Without a label the link
 shows the name of the target; an archived contract or tender is marked archived.
 A reference to something that does not exist in the tenant, or that is written

@@ -602,3 +602,125 @@ test('save: a file in use by another program is not written; the message says to
   await repo.load();
   await assert.rejects(repo.save([writeOf('tender-types.toml')]), (e) => e.code === 'blocked' && !e.busy && /must be fixed/.test(e.message));
 });
+
+// ---- M9: a data folder that is no longer there (STO-0037); a refresh that holds the files a save writes (STO-0039)
+
+// @relation(STO-0037, scope=function)
+test('load, refresh and save: a data folder that is gone is "gone", never an empty folder; nothing changes, nothing is written', async () => {
+  const gone = folder();
+  gone.gone = true;
+  await assert.rejects(new Repo(gone).load(), (e) => e instanceof RepoError && e.code === 'gone' && /no longer there/.test(e.message));
+  const storage = folder();
+  const repo = new Repo(storage);
+  await repo.load();
+  const before = repo.model, files = repo.files;
+  storage.gone = true;
+  await assert.rejects(repo.refresh(), (e) => e.code === 'gone');
+  assert.equal(repo.model, before, 'the page keeps what it read');
+  assert.equal(repo.files, files);
+  assert.equal(repo.model.suppliers.length, 1);
+  // a save whose file is gone with the folder: the folder is said to be gone, not the file deleted
+  const writes = [];
+  const write = storage.write.bind(storage);
+  storage.write = async (p, t) => { writes.push(p); return write(p, t); };
+  delete storage.files['suppliers.toml'];
+  await assert.rejects(repo.save([supplier(repo, 'Mine')]), (e) => e.code === 'gone');
+  await assert.rejects(repo.save([supplier(repo, 'Mine')], { force: true }), (e) => e.code === 'gone');
+  assert.deepEqual(writes, []);
+  storage.gone = false;
+  storage.files['suppliers.toml'] = { text: SUPPLIERS, lastModified: 1 };
+  await repo.refresh();
+  await repo.save([supplier(repo, 'Back')]);
+  assert.equal(repo.model.supplier.get('1').name, 'Back');
+});
+
+// @relation(STO-0037, scope=function)
+test('refresh and save: a folder that had files and has none at all is gone (another folder put in its place); loading it opens it empty', async () => {
+  const storage = folder({ 'contracts/1.toml': 'schema = 1\nnumber = "A"\n' });
+  const repo = new Repo(storage);
+  await repo.load();
+  const before = repo.model;
+  for (const p of Object.keys(storage.files)) delete storage.files[p];
+  await assert.rejects(repo.refresh(), (e) => e.code === 'gone' && /has no file any more/.test(e.message));
+  assert.equal(repo.model, before);
+  await assert.rejects(repo.save([supplier(repo, 'Mine')], { force: true }), (e) => e.code === 'gone');
+  assert.deepEqual(Object.keys(storage.files), [], 'nothing written into the empty folder');
+  // files the application does not read (what Finder or Explorer put in a new folder) leave it as empty as before
+  storage.files['.DS_Store'] = { text: 'x', lastModified: 1 };
+  storage.files['desktop.ini'] = { text: 'x', lastModified: 1 };
+  storage.files['notes.txt'] = { text: 'x', lastModified: 1 };
+  await assert.rejects(repo.refresh(), (e) => e.code === 'gone');
+  await assert.rejects(repo.save([supplier(repo, 'Mine')], { force: true }), (e) => e.code === 'gone');
+  assert.deepEqual(Object.keys(storage.files).sort(), ['.DS_Store', 'desktop.ini', 'notes.txt'], 'nothing written there');
+  // one file of the application left is no longer "no file at all": a removal is a question, said as a deletion
+  storage.files['scopes.toml'] = { text: 'schema = 1\n', lastModified: 1 };
+  await assert.rejects(repo.save([supplier(repo, 'Mine')]), (e) => e.code === 'conflict' &&
+    /^suppliers\.toml was deleted outside the application since it was read\. Reload to see it gone, or overwrite to write it again\.$/.test(e.message));
+  // an empty folder opened as such is a new, empty folder (STO-0001)
+  const fresh = new Repo(new MemoryStorage());
+  await fresh.load();
+  await fresh.refresh();
+  await fresh.save([supplier(fresh, 'First')]);
+  assert.equal(fresh.model.suppliers.length, 1);
+});
+
+// A save that only creates files (the first supplier, a picture) is not written into a folder put in the place of the
+// data folder, nor into one that is gone (security review of M9).
+// @relation(STO-0037, scope=function)
+test('save: a save of new files only checks too that the folder is still there and not emptied', async () => {
+  const storage = new MemoryStorage({ 'people.toml': PEOPLE });
+  const repo = new Repo(storage);
+  await repo.load();
+  delete storage.files['people.toml'];
+  storage.files['.DS_Store'] = { text: 'x', lastModified: 1 };
+  await assert.rejects(repo.save([supplier(repo, 'First')]), (e) => e.code === 'gone' && /has no file any more/.test(e.message));
+  assert.deepEqual(Object.keys(storage.files), ['.DS_Store']);
+  storage.gone = true;
+  await assert.rejects(repo.save([supplier(repo, 'First')]), (e) => e.code === 'gone');
+  // with the folder as it was, the new file is written
+  storage.gone = false;
+  storage.files['people.toml'] = { text: PEOPLE, lastModified: 2 };
+  await repo.refresh();
+  await repo.save([supplier(repo, 'First')]);
+  assert.ok(storage.files['suppliers.toml']);
+});
+
+// F10: a file deleted outside is said so; changed and deleted together keep the old words
+test('save: the question for files deleted outside says deleted; for one changed and one deleted, changed', async () => {
+  const storage = folder({ 'scopes.toml': 'schema = 1\n' });
+  const repo = new Repo(storage);
+  await repo.load();
+  await storage.remove('suppliers.toml');
+  await storage.remove('people.toml');
+  const both = [supplier(repo, 'Mine'), { kind: 'people', data: { titles: [], people: [] } }];
+  await assert.rejects(repo.save(both), (e) => e.code === 'conflict' && /^suppliers\.toml, people\.toml were deleted outside the application since they were read\. Reload to see them gone, or overwrite to write them again\.$/.test(e.message));
+  await storage.write('people.toml', PEOPLE.replace('CSA', 'X'));
+  await assert.rejects(repo.save(both), (e) => e.code === 'conflict' && /were changed outside the application since it was read\. Reload to see the change, or overwrite it\.$/.test(e.message));
+});
+
+// @relation(STO-0039, scope=function)
+test('refresh({hold}): the files held keep the text last read (a save still sees their change outside); the others are read again', async () => {
+  const storage = folder({ 'contracts/1.toml': 'schema = 1\nnumber = "A"\n' });
+  const repo = new Repo(storage);
+  await repo.load();
+  await storage.write('contracts/1.toml', 'schema = 1\nnumber = "Colleague"\n');
+  await storage.write('suppliers.toml', SUPPLIERS.replace('Acme', 'Renamed'));
+  await storage.write('contracts/2.toml', 'schema = 1\nnumber = "Arrived"\n');
+  const out = await repo.refresh({ hold: ['contracts/1.toml', 'contracts/9.toml'] });
+  assert.deepEqual(out, { changed: ['suppliers.toml'], added: ['contracts/2.toml'], removed: [] });
+  assert.equal(repo.model.supplier.get('1').name, 'Renamed');
+  assert.equal(repo.model.contract.get('1').number, 'A', 'held: as the form was drawn from it');
+  const c1 = { kind: 'contract', id: '1', data: { number: 'Mine' } };
+  await assert.rejects(repo.save([c1]), (e) => e.code === 'conflict' && e.paths.join() === 'contracts/1.toml');
+  // held and removed outside: still known, so the save asks; held and not known: never read, so a new file there asks
+  await storage.remove('contracts/1.toml');
+  await storage.write('contracts/9.toml', 'schema = 1\n');
+  await repo.refresh({ hold: ['contracts/1.toml', 'contracts/9.toml'] });
+  assert.ok(repo.files.has('contracts/1.toml'));
+  assert.equal(repo.files.has('contracts/9.toml'), false);
+  await assert.rejects(repo.save([{ kind: 'contract', id: '9', data: { number: 'N' } }]), (e) => e.code === 'conflict');
+  // a plain refresh then sees them
+  const later = await repo.refresh();
+  assert.deepEqual(later.removed, ['contracts/1.toml']);
+  assert.deepEqual(later.added, ['contracts/9.toml']);
+});

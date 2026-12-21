@@ -518,7 +518,10 @@ test('form: the choices: scopes without sub-scopes by their whole location in tr
   assert.deepEqual(options('supplier'), ['|---------', 's2|ábaco', 's1|Acme']);
   assert.deepEqual(options('manager'), ['|---------', 'a|ADM', 'e|EDI', 'p1|JPM - João', 'v|VIE']);
   assert.deepEqual(options('tender'), ['|---------', 't1|168/UMC/2024 - Concurso']);
-  assert.deepEqual(options('inherits'), ['c4|8/2025', 'c3|9/2025', 'c2|5/2022 - Antes'], 'not itself; newest contract date first');
+  // not itself, newest contract date first; then what c1 stores that the choices do not hold (a contract not in the
+  // folder, itself), kept as written by a save that leaves them (STO-0040)
+  assert.deepEqual(options('inherits'), ['c4|8/2025', 'c3|9/2025', 'c2|5/2022 - Antes', 'gone|gone (not found)', 'c1|10/2024 - Adobe CC'], 'not itself; newest contract date first');
+  assert.match(out, /<option value="gone" selected>gone \(not found\)<\/option>\n  <option value="c1" selected>/);
   assert.match(out, /<option value="t1" selected>/);
   assert.match(out, /<option value="c2" selected>5\/2022 - Antes<\/option>/);
 });
@@ -754,4 +757,24 @@ test('backlinks: the links of suppliers, people and scopes land on pages that ex
   }
   // a person's contracts, any state
   assert.deepEqual(numbers(listOf(m, '#/contracts?state=all&person=p1')), ['c1']);
+});
+
+// M9: a link the contract holds to a record that is not in the folder (or a scope with sub-scopes) is offered, chosen
+// @relation(STO-0040, scope=function)
+test('form: a supplier, manager, scope, tender and inherited contract that are not in the folder are offered, chosen, as not found', () => {
+  const m = fold(base({
+    c1: contract({ number: '10/2024', scope: '999', supplier: 'gone', manager: 'p9', tender: 't9', inherits: ['c2', 'c404'] }),
+    c2: contract({ number: '2/2020' }),
+    c3: contract({ number: '3/2020', scope: '2' }) // Apps has sub-scopes
+  }));
+  const out = formOf(m, 'c1', { who: 'e' });
+  for (const [k, id] of [['scope', '999'], ['supplier', 'gone'], ['manager', 'p9'], ['tender', 't9']]) {
+    assert.match(out, new RegExp('<select name="' + k + '" id="id_' + k + '">[\\s\\S]*?<option value="' + id + '" selected>' + id + ' \\(not found\\)</option>\\n</select>'), k);
+  }
+  assert.match(out, /<option value="c2" selected>2\/2020<\/option>[\s\S]*<option value="c404" selected>c404 \(not found\)<\/option>\n<\/select>/);
+  const parent = formOf(m, 'c3', { who: 'e' });
+  assert.match(parent, /<option value="2" selected>\/DGA\/Apps \(has sub-scopes\)<\/option>/);
+  // nothing added to a contract whose links are all there, nor to a new one
+  assert.doesNotMatch(formOf(m, 'c2', { who: 'e' }), /not found|has sub-scopes/);
+  assert.doesNotMatch(formOf(m, null, { who: 'e' }), /not found|has sub-scopes/);
 });

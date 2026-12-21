@@ -243,7 +243,10 @@ outside, a problem that blocks writing, a folder open for reading only) before i
 writes the first, and shall write nothing if any check fails. The files shall be
 written in a fixed order, the record that matters first. If a write fails after
 another succeeded, the system shall say which files were saved and which was not,
-and shall show what was saved.
+and shall show what was saved; the form shall keep what was typed and offer to
+read the folder again, so that the person can save again without typing it
+again. A file the failed write created and left empty shall be removed again
+(STO-0038).
 <<<
 
 [REQUIREMENT]
@@ -286,7 +289,8 @@ cannot be checked, because the record is not among those read and the file that
 would hold it (suppliers.toml, people.toml, scopes.toml, tender-types.toml, or
 the record's own file) cannot be read, is read with a part left out, or is in use
 by another program, the system shall keep the stored link when the form sends
-none, and accept it when the form sends it back, as the form cannot offer it. This
+none, and accept it when the form sends it back (the form offers it, labelled as
+not found, STO-0040). This
 holds for the supplier, manager, scope, tender and inherited contracts of a
 contract; the scope, procedure type, focal points and lots of a tender; and the
 author and owner of a journal entry, of contracts and of tenders (an owner only
@@ -304,7 +308,8 @@ When reading the data folder, or reading again what changed in it, fails part
 way, the system shall keep exactly what it had before: the records shown, the
 problems reported and the texts it compares to find a change made elsewhere,
 so that a change made elsewhere is still seen by the next save and the next
-reading.
+reading. A data folder that is no longer there is such a failure, never an empty
+folder (STO-0037).
 <<<
 
 [REQUIREMENT]
@@ -396,7 +401,8 @@ person chosen in "Who am I?", so that the first roles can be given. When it
 gives at least one role, a person without one, and the page with nobody chosen,
 shall read everything and see no control that changes a record, as a viewer.
 While settings.toml cannot be fully read, the roles that were read apply and
-nobody becomes an administrator for want of roles.
+nobody becomes an administrator for want of roles: a person it gives no role
+reads only, and the pages say that settings.toml is the reason (STO-0041).
 <<<
 
 [REQUIREMENT]
@@ -445,8 +451,11 @@ button of the notes editor), the folder shall not be read again, so that its sav
 still compares with the files as they were when the form was drawn and asks before
 overwriting a change made elsewhere meanwhile. When the folder cannot be
 read again, a message that stays shall say so and the page shall keep what it
-showed. A save refused because its file changed elsewhere shall ask, in a dialog,
-to reload (the change typed is not saved) or to overwrite.
+showed, until the folder is read again successfully; a folder that is no longer
+there shall be said so, with a way to choose it again (STO-0037). A save refused
+because its file changed elsewhere shall ask, in a dialog, to reload (the change
+typed is not saved) or to overwrite; when the file was deleted elsewhere the
+question shall say so, and overwriting writes it again.
 <<<
 
 [REQUIREMENT]
@@ -461,4 +470,91 @@ side, the original on the left, with a figure of the pixels that differ. The too
 shall never write in the original's folder, shall use a database of its own and
 ports of its own, never port 8000, and shall stop every process it started and
 remove its database when it ends, also when it fails or is interrupted.
+<<<
+
+[REQUIREMENT]
+UID: STO-0037
+TITLE: A data folder that is no longer there is never shown as empty
+STATEMENT: >>>
+When the data folder is no longer where it was (moved, renamed or deleted, or the
+drive or share that holds it not connected), or a folder that had files has none
+at all when it is read again (another folder put in its place), the system shall
+say that the data folder is no longer there, name it and offer to choose it again,
+and shall never show it as an empty folder nor write into it as into one. When
+it is opened, the start page shall say so with its choices to reopen or choose a
+folder; when it is read again, the page shall keep what it showed (STO-0024) and
+the message shall stay until the folder can be read again; a save shall write
+nothing and say why, rather than ask to overwrite a file deleted outside. A folder
+inside the data folder that does not exist yet (no contracts/) is empty, as before.
+<<<
+
+[REQUIREMENT]
+UID: STO-0038
+TITLE: A failed creation leaves no empty record
+STATEMENT: >>>
+When the system creates a file and cannot write its text (the write refused, the
+disk full), it shall remove the empty file it created, and never remove a file
+that was there before. A file of the data folder that holds nothing at all (no
+byte, or only blanks and comments, as an interrupted save or synchronisation can
+leave) shall be reported as an error that says it is empty and how to fix it, and
+shall be left out whole: it is no record, it is not counted nor listed, and it is
+not written until it is fixed.
+<<<
+
+[REQUIREMENT]
+UID: STO-0039
+TITLE: A save decides its links on the folder as it is now
+STATEMENT: >>>
+Before it checks the records a save links to (the supplier, scope, people, tender
+and inherited contracts of a contract; the scope, procedure type, focal points and
+lots of a tender; the author and owner of a journal entry; the people given roles)
+and before it gives a generated contract number, the system shall read again what
+changed in the data folder, so that a record deleted meanwhile in another tab or
+by a synchronisation client is refused as a choice that does not exist, and a
+contract that arrived meanwhile with the next number makes the save give the one
+after it. The files the save writes shall still be compared with the text the form
+was drawn from, so that a change made to them elsewhere is asked about (STO-0006,
+STO-0035). If the folder cannot be read again, the save shall fail and write
+nothing.
+<<<
+
+[REQUIREMENT]
+UID: STO-0040
+TITLE: A link the person does not change is kept as written
+STATEMENT: >>>
+A link a record holds to a record that does not exist (a warning, STO-0014), or to
+one the form would not offer (a scope with sub-scopes), shall be kept as written by
+every save that does not change it, so that it is found again when the missing file
+arrives. The forms shall offer such a link, chosen, labelled as not found, so that
+choosing another or none changes it; a save without the field (archive, the
+journal, the budget, the people grid) shall keep it. The author and the owner of a
+journal entry that name a person not in the folder read as nobody, as before, and
+shall be kept when the form sends none. An id that does not exist and is not the
+one stored shall be refused, as before.
+<<<
+
+[REQUIREMENT]
+UID: STO-0041
+TITLE: A settings.toml that cannot be read is named as the reason
+STATEMENT: >>>
+While settings.toml cannot be fully read (not understood, read with a part left
+out, or in use by another program), the folder shall stay open for reading, the
+roles that were read shall apply and a person given none shall read only
+(STO-0031). The menubar shall show "roles unknown" instead of "no role", and the
+page a person cannot open, and Settings, shall say that the roles cannot be known
+while settings.toml has a problem, give that problem, and lead to the problems of
+the folder, rather than blame the person's role. In a folder open for reading
+only, that page shall say that the browser cannot write a folder, whatever the
+role.
+<<<
+
+[REQUIREMENT]
+UID: STO-0042
+TITLE: An id or a name from the folder never breaks a page
+STATEMENT: >>>
+Every id the Data Format allows, such as a scope with id "constructor" or "none",
+and every name, such as "__proto__", shall be shown by every page,
+the Gantt and the Budget included, as any other: the code that keeps records by
+id shall not mistake such an id for something of its own, nor for the budget's
+line of contracts without a scope.
 <<<

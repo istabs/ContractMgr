@@ -35,16 +35,18 @@
   // @relation(JTD-0002, scope=function)
   // @relation(JTD-0009, scope=function)
   // @relation(STO-0023, scope=function)
+  // @relation(STO-0040, scope=function)
   function entryForm(m, fields, modalToday, entry) {
     return C.form(function (add) {
       var person = function (id) { return m.person.has(id); };
       var todo = field(fields, 'todo') === undefined && entry ? undefined : C.bool(field(fields, 'todo'));
       var v = {
         date: C.date(add, 'date', modalToday !== undefined ? modalToday : field(fields, 'date'), { required: true }),
-        author: C.link(add, 'author', field(fields, 'author'), person, m, 'person', entry && entry.author),
-        description: C.text(add, 'description', field(fields, 'description'), { required: true, max: DESCRIPTION_MAX }),
+        // a person who is not in the folder reads as nobody: the form shows nobody, and sending none keeps it (STO-0040)
+        author: C.link(add, 'author', field(fields, 'author'), person, m, 'person', entry && entry.author, { keepMissing: true }),
+        description: C.text(add, 'description', field(fields, 'description'), { required: true, max: DESCRIPTION_MAX, stored: entry && entry.description }),
         todo: todo,
-        owner: C.link(add, 'owner', field(fields, 'owner'), person, m, 'person', entry && todo !== false ? entry.owner : null),
+        owner: C.link(add, 'owner', field(fields, 'owner'), person, m, 'person', entry && todo !== false ? entry.owner : null, { keepMissing: true }),
         due: C.date(add, 'due', field(fields, 'due'))
       };
       if (v.description !== null) {

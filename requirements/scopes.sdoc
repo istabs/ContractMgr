@@ -228,3 +228,15 @@ folder shows a deeper scope at the top level, so that a chain of parents written
 by hand can't make the page slow; the original's tree has no limit.) A tree
 written by hand that is already deeper does not stop other changes.
 <<<
+
+[REQUIREMENT]
+UID: SCP-0017
+TITLE: The scope tree of a large folder opens without waiting on its forms
+STATEMENT: >>>
+The forms of a row of the scope tree (Add, Rename, Dates, Move) shall be made
+when their fold is first opened, not when the tree is drawn, so that the time to
+show the tree grows in proportion to the number of scopes. What the person sees
+and does is the same as in the original: each fold opens on its form, with the
+values of the scope. (New in ContractMgr2: a browser lays out the page again for
+every form hidden in a closed fold, which took 5 seconds at 2,400 scopes.)
+<<<

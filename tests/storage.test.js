@@ -142,3 +142,61 @@ test('MemoryStorage: the bytes of a picture are kept as bytes, with their size',
   const r = await s.read('images/n1.png', 0);
   assert.deepEqual([r.text, r.size], [null, 4]);
 });
+
+// ---- M9: a data folder that is gone (STO-0037), a failed first write (STO-0038)
+
+// @relation(STO-0037, scope=function)
+test('folder: the data folder itself gone (moved, renamed, deleted) is "gone", never an empty folder; a missing sub-folder is empty', async () => {
+  const root = directory('data');
+  const s = new FolderStorage(root);
+  await s.write('settings.toml', 'schema = 1\n');
+  assert.deepEqual(await s.list('contracts'), [], 'no contracts/ yet: empty');
+  root.entries = async function* () { throw notFound(); }; // the handle's folder is no longer there
+  root.getDirectoryHandle = async () => { throw notFound(); };
+  await assert.rejects(s.list(''), (e) => e.code === 'gone' && /The data folder "data" is no longer there/.test(e.message) && /choose it again/.test(e.message));
+  await assert.rejects(s.list('/'), (e) => e.code === 'gone');
+  assert.deepEqual(await s.list('contracts'), []);
+  // any other failure is not taken for a folder gone
+  root.entries = async function* () { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); };
+  await assert.rejects(s.list(''), (e) => e.name === 'NotAllowedError' && e.code !== 'gone');
+  const mem = new MemoryStorage({ 'settings.toml': 'schema = 1\n' }, 'm');
+  mem.gone = true;
+  await assert.rejects(mem.list(''), (e) => e.code === 'gone');
+});
+
+// @relation(STO-0038, scope=function)
+test('folder: a new file whose write fails is removed again, empty; an existing file is never removed; the error is kept', async () => {
+  const root = directory('data');
+  const s = new FolderStorage(root);
+  const dir = await root.getDirectoryHandle('contracts', { create: true });
+  const fail = (step) => {
+    const get = dir.getFileHandle;
+    dir.getFileHandle = async (n, o) => {
+      const h = await get(n, o);
+      if (step === 'open') h.createWritable = async () => { throw Object.assign(new Error('refused'), { name: 'NotAllowedError' }); };
+      if (step === 'write') h.createWritable = async () => ({ write: async () => { throw new Error('disk full'); }, close: async () => {}, abort: async () => {} });
+      if (step === 'close') h.createWritable = async () => ({ write: async () => {}, close: async () => { throw new Error('disk full'); }, abort: async () => {} });
+      return h;
+    };
+    return () => { dir.getFileHandle = get; };
+  };
+  for (const step of ['open', 'write', 'close']) {
+    const undo = fail(step);
+    await assert.rejects(s.write('contracts/n1.toml', 'schema = 1\n'), /refused|disk full/, step);
+    undo();
+    assert.equal(await s.read('contracts/n1.toml'), null, step + ': no empty file is left');
+  }
+  await s.write('contracts/n2.toml', 'schema = 1\nnumber = "A"\n');
+  const undo = fail('open');
+  await assert.rejects(s.write('contracts/n2.toml', 'schema = 1\nnumber = "B"\n'), /refused/);
+  undo();
+  assert.equal((await s.read('contracts/n2.toml')).text, 'schema = 1\nnumber = "A"\n', 'a file that was there stays as it was');
+  // the clean-up itself failing leaves the file to the reader (an empty file is reported, STO-0038), with the first error
+  const undo2 = fail('open');
+  const remove = dir.removeEntry;
+  dir.removeEntry = async () => { throw new Error('locked'); };
+  await assert.rejects(s.write('contracts/n3.toml', 'x'), /refused/);
+  dir.removeEntry = remove;
+  undo2();
+  assert.equal((await s.read('contracts/n3.toml')).text, '');
+});

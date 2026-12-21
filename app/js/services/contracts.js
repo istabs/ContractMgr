@@ -106,12 +106,15 @@
   // @relation(CTR-0004, scope=function)
   // @relation(CTR-0010, scope=function)
   // @relation(STO-0023, scope=function)
+  // @relation(STO-0039, scope=function)
   async function save_contract(repo, actor, id, fields) {
     C.need(actor, 'editor');
-    var m = repo.model, self = C.existing(m.contract, id, 'contract'), today = C.today(repo);
+    // the links and the generated number are decided on the folder as it is now; its own file as the form saw it
+    var m = await C.current(repo, [ownFile(id)]);
+    var self = C.existing(m.contract, id, 'contract'), today = C.today(repo);
     var v = C.form(function (add) {
       var o = {};
-      var number = C.text(add, 'number', field(fields, 'number'), { max: 60 });
+      var number = C.text(add, 'number', field(fields, 'number'), { max: 60, stored: self && self.number });
       if (number !== null) {
         number = U.collapse(number);
         if (self && !number) add('number', ["The number can't be empty."]);
@@ -119,15 +122,15 @@
       }
       o.number = number;
       o.contract_date = C.date(add, 'contract_date', field(fields, 'contract_date'));
-      o.aka = C.text(add, 'aka', field(fields, 'aka'), { max: 300 });
-      o.description = C.text(add, 'description', field(fields, 'description'));
+      o.aka = C.text(add, 'aka', field(fields, 'aka'), { max: 300, stored: self && self.aka });
+      o.description = C.text(add, 'description', field(fields, 'description'), { stored: self && self.description });
       o.value = C.euro(add, 'value', field(fields, 'value'));
       // a link to a record whose file can't be read for now is kept (STO-0023)
       o.scope = C.link(add, 'scope', field(fields, 'scope'), function (x) { return m.tree.has(x) && m.tree.get(x).isLeaf; }, m, 'scope', self && self.scope);
       o.supplier = C.link(add, 'supplier', field(fields, 'supplier'), function (x) { return m.supplier.has(x); }, m, 'supplier', self && self.supplier);
       o.manager = C.link(add, 'manager', field(fields, 'manager'), function (x) { return m.person.has(x); }, m, 'person', self && self.manager);
       o.tender = C.link(add, 'tender', field(fields, 'tender'), function (x) { return m.tender.has(x); }, m, 'tender', self && self.tender);
-      o.tender_ref = C.text(add, 'tender_ref', field(fields, 'tender_ref'), { max: 200 });
+      o.tender_ref = C.text(add, 'tender_ref', field(fields, 'tender_ref'), { max: 200, stored: self && self.tender_ref });
       ['starts_on', 'ends_on', 'real_starts_on', 'real_ends_on'].forEach(function (k) { o[k] = C.date(add, k, field(fields, k)); });
       o.inherits = C.links(add, 'inherits', field(fields, 'inherits'), function (x) { return m.contract.has(x) && (!self || x !== self.id); },
         m, 'contract', self && self.inherits);
@@ -155,6 +158,8 @@
 
   // The contract as it is now; one deleted meanwhile is refused.
   function fresh(m, id) { return C.existing(m.contract, typeof id === 'string' ? id : '', 'contract'); }
+  // The file of contract `id`, or null for what is no id.
+  function ownFile(id) { return typeof id === 'string' && U.isId(id) ? 'contracts/' + id + '.toml' : null; }
 
   // A change of state in the journal (CTR-0028), signed by the person acting.
   function event(repo, actor, from, to, text) {
@@ -198,7 +203,7 @@
   // @relation(STO-0030, scope=function)
   async function delete_contract(repo, actor, id) {
     C.need(actor, 'admin');
-    await repo.refresh();
+    await C.reread(repo);
     var m = repo.model, c = fresh(m, id); // the model after the refresh, and no wait before the save (repo.js, 'stale')
     C.needReadable(repo, m, ['contract'], "'" + J.contract_title(c) + "'", 'contracts/' + c.id + '.toml');
     var heirs = m.refs.inheritedBy.list(c.id).map(function (x) { return m.contract.get(x); }).filter(Boolean);
@@ -316,10 +321,11 @@
   // `opts.modal`: the "Log" modal, dated today whatever was sent (CTR-0021). Returns the entry.
   // @relation(CTR-0018, scope=function)
   // @relation(JTD-0002, scope=function)
+  // @relation(STO-0039, scope=function)
   async function add_journal_entry(repo, actor, id, fields, opts) {
     C.need(actor, 'editor');
-    var c = fresh(repo.model, id);
-    var v = JR.entryForm(repo.model, fields, opts && opts.modal ? C.today(repo) : undefined);
+    var m = await C.current(repo, [ownFile(id)]), c = fresh(m, id);
+    var v = JR.entryForm(m, fields, opts && opts.modal ? C.today(repo) : undefined);
     var entry = JR.newEntry(repo, actor, v, C.field(fields, 'body'), contractsError);
     await repo.save([contractFile(Object.assign({}, c, { journal: c.journal.concat([entry]) }))]);
     return entryOf(repo.model.contract.get(id), entry.id);
@@ -327,9 +333,10 @@
 
   // Change an entry from its form; the notes stay (JTD-0003).
   // @relation(CTR-0018, scope=function)
+  // @relation(STO-0039, scope=function)
   async function update_journal_entry(repo, actor, id, entryId, fields) {
     C.need(actor, 'editor');
-    var m = repo.model, c = fresh(m, id), e = entryOf(c, entryId);
+    var m = await C.current(repo, [ownFile(id)]), c = fresh(m, id), e = entryOf(c, entryId);
     var after = JR.changedEntry(m, e, JR.entryForm(m, fields, undefined, e), C.field(fields, 'body'), contractsError);
     await repo.save([contractFile(withEntry(c, after))]);
     return entryOf(repo.model.contract.get(id), entryId);

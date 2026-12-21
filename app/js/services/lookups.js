@@ -106,7 +106,7 @@
   // @relation(STO-0030, scope=function)
   async function delete_supplier(repo, actor, id) {
     C.need(actor, 'admin');
-    await repo.refresh();
+    await C.reread(repo);
     var m = repo.model, s = existing(m.supplier, id, 'supplier');
     C.needReadable(repo, m, ['contract'], "'" + s.name + "'");
     var contracts = m.refs.contractsOfSupplier.list(s.id).map(function (c) { return m.contract.get(c); });
@@ -136,7 +136,7 @@
   // @relation(STO-0030, scope=function)
   async function delete_title(repo, actor, id) {
     C.need(actor, 'admin');
-    await repo.refresh();
+    await C.reread(repo);
     var m = repo.model, t = existing(m.title, id, 'title');
     var holders = m.refs.peopleOfTitle.list(t.id).map(function (p) { return m.person.get(p); });
     if (holders.length) {
@@ -170,7 +170,8 @@
         { empty: "The reference can't be empty.", taken: function (r) { return "There is already a person with the reference '" + r + "'."; } });
       var title = field(fields, 'title');
       if (title === '' || title === undefined) title = null;
-      if (title !== null && !(typeof title === 'string' && m.title.has(title))) {
+      // the title the person has, sent back unchanged, is kept even when it is not in the folder (STO-0040)
+      if (title !== null && !(typeof title === 'string' && (m.title.has(title) || (self && self.title === title)))) {
         add('title', [C.INVALID_CHOICE]);
         title = null;
       }
@@ -201,7 +202,7 @@
   // @relation(STO-0030, scope=function)
   async function delete_person(repo, actor, id) {
     C.need(actor, 'admin');
-    await repo.refresh();
+    await C.reread(repo);
     var m = repo.model, p = existing(m.person, id, 'person'), label = personLabel(p);
     C.needReadable(repo, m, ['contract', 'tender', 'settings'], "'" + label + "'");
     var contracts = m.refs.contractsOfManager.list(p.id).map(function (c) { return m.contract.get(c); });
@@ -310,7 +311,7 @@
   // @relation(STO-0030, scope=function)
   async function delete_type(repo, actor, id) {
     C.need(actor, 'admin');
-    await repo.refresh();
+    await C.reread(repo);
     var m = repo.model, t = existing(m.type, id, 'procedure type');
     C.needReadable(repo, m, ['tender'], "'" + typeLabel(t) + "'");
     var tenders = m.refs.tendersOfType.list(t.id).map(function (x) { return m.tender.get(x); });

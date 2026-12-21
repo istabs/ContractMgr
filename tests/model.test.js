@@ -124,9 +124,22 @@ test('the author and the owner may be a person since deleted: read as nobody, wi
 test('a cycle of parents is reported and its scopes are shown at the top level', () => {
   const m = withFiles({ 'scopes.toml': 'schema = 1\n\n[[scopes]]\nid = "1"\nname = "A"\nparent = "2"\n\n[[scopes]]\nid = "2"\nname = "B"\nparent = "1"\n\n' +
     '[[scopes]]\nid = "3"\nname = "C"\nparent = "1"\n\n[[scopes]]\nid = "4"\nname = "D"\nparent = "4"\n' });
-  assert.deepEqual(warnings(m).filter((w) => w.startsWith('scopes.toml')), ["scopes.toml parent scopes 1, 2, 4 are each other's parents; they are shown at the top level"]);
+  assert.deepEqual(warnings(m).filter((w) => w.startsWith('scopes.toml')), ["scopes.toml parent scopes 1, 2 are each other's parents; they are shown at the top level",
+    'scopes.toml parent scope 4 is its own parent; it is shown at the top level']);
   assert.deepEqual(['1', '2', '3', '4'].map((id) => [m.tree.get(id).path, m.tree.get(id).inCycle]), [['/1/', true], ['/2/', true], ['/1/3/', false], ['/4/', true]]);
   assert.deepEqual(m.tree.get('1').children, ['3']);
+});
+
+// A scope that names itself is not one of "each other's parents" (M9 audit): one, and several, said as they are.
+// @relation(STO-0014, scope=function)
+test('a scope that is its own parent is said so, alone and with others', () => {
+  const scope = (id, parent) => '\n[[scopes]]\nid = "' + id + '"\nname = "S' + id + '"\nparent = "' + parent + '"\n';
+  const said = (body) => warnings(withFiles({ 'scopes.toml': 'schema = 1\n' + body })).filter((w) => w.startsWith('scopes.toml'));
+  assert.deepEqual(said(scope('5', '5')), ['scopes.toml parent scope 5 is its own parent; it is shown at the top level']);
+  assert.deepEqual(said(scope('5', '5') + scope('6', '6')), ['scopes.toml parent scopes 5, 6 are each their own parent; they are shown at the top level']);
+  assert.deepEqual(said(scope('5', '6') + scope('6', '5')), ["scopes.toml parent scopes 5, 6 are each other's parents; they are shown at the top level"]);
+  assert.deepEqual(said(scope('5', '6') + scope('6', '7') + scope('7', '7')), ['scopes.toml parent scope 7 is its own parent; it is shown at the top level'],
+    'what hangs under it is not in a cycle');
 });
 
 test('names that must be unique: suppliers, titles, people, procedure types, sibling scopes', () => {

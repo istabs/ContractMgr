@@ -18,7 +18,7 @@ ContractMgr2 has no sign-in and no server: your organisation's records are text 
 
 - **Choose a folder…** (Chrome and Edge): pick the data folder and allow the browser to *view and edit* it. An empty folder starts a new organisation.
 - **Reopen folder "name"**: the next time, the last folder you used is offered with one click. If the browser still has your permission it opens by itself; otherwise the click asks for the permission again. **Choose another folder…** picks a different one; the browser remembers each folder you chose, and what you chose in *Who am I?* for each of them.
-- **Open a folder (read only)…** (Safari, Firefox, phones and tablets): these browsers can't write a folder, so the folder opens for **reading only**. A banner says so on every page and no button that changes a record is shown. To edit, open the folder in Chrome or Edge.
+- **Open a folder (read only)…** (Safari, Firefox, phones and tablets): these browsers can't write a folder, so the folder opens for **reading only**. A banner says so on every page and no button that changes a record is shown. These browsers read the files once, when you choose the folder: a change made to the folder afterwards shows only once you choose it again, and reloading the page asks for the folder again. To edit, open the folder in Chrome or Edge.
 - **Try it with the example data**: a **demonstration** with made-up contracts, tenders and people. You can change anything; nothing is saved anywhere, and reloading the page starts again from the example. A banner says so, with a link to leave it. The address of the demonstration ends in `?demo`.
 
 To use another folder, open **Settings** and press **Close the folder** (or **Leave the demonstration**).
@@ -47,7 +47,7 @@ Your **role** is shown beside your name and decides which controls you see:
 | Editor | Add and change contracts, tenders, journal entries, todos, suppliers, people and titles |
 | Viewer | Read everything |
 
-With nobody chosen, or a person without a role, you read like a viewer. A new folder, where nobody has a role yet, makes **everyone an administrator** until roles are given in Settings, so that the first person can set them up.
+With nobody chosen, or a person without a role, you read like a viewer. While `settings.toml` has a problem (see [Problems of the folder](#problems-of-the-folder)), the roles can't be fully known: the roles it could read still apply, a person it gives none reads only (the menubar says *roles unknown* instead of *no role*), and the pages that change a record tell them that `settings.toml` must be fixed first. A new folder, where nobody has a role yet, makes **everyone an administrator** until roles are given in Settings, so that the first person can set them up.
 
 ## Settings
 
@@ -219,7 +219,8 @@ The Contracts and Tenders lists have a switch, *Open as: Page / Side panel*, at 
 The files of the folder may be changed by other programs or by hand, so the application checks everything it reads. What it can't use is reported, not hidden: when there are problems, the menubar shows **⚠ N problems** (red when one is an error). Click it for the list: each problem with its level, its file, the place in the file and what is wrong.
 
 - An **error** means something was left out (a file that is not valid, a line the application does not understand, a copy left by a synchronisation client such as `suppliers (conflicted copy).toml`). The application does not write that file until it is fixed, and it does not delete a record that such a file might use.
-- A **warning** is a rule the file breaks (a name used twice, a reference to a record that does not exist): the value is kept as written.
+- An **empty** record file (no text at all, as a save interrupted half-way can leave) is an error too: it is not counted as a record. Remove it, or put back its content from a copy.
+- A **warning** is a rule the file breaks (a name used twice, a reference to a record that does not exist): the value is kept as written. In the record's form, such a reference is offered chosen and marked *(not found)*: saving without changing it keeps it, so that it works again when the missing record comes back; choose another (or none) to change it. A text the form can't show exactly as written (a control character written `\u0000` in the file) is kept as written too, unless you change it.
 
 Fix the file in a text editor and come back to the page: it reads the folder again by itself.
 
@@ -227,7 +228,18 @@ Fix the file in a text editor and come back to the page: it reads the folder aga
 
 Several people can use the same folder through a synchronisation service. Each time you come back to the window, the page reads again what changed in the folder and, if anything did, shows it with a short message. If you were typing in a form, the folder is not read again until you save or leave the form: your form keeps what it was drawn from, so that saving it notices a change someone else made to the same record meanwhile and asks you what to do.
 
-When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; make it again), **Overwrite** saves yours over it, **Cancel** does neither.
+When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; make it again), **Overwrite** saves yours over it, **Cancel** does neither. If the record was **deleted** elsewhere, the question says so: **Overwrite** writes it again.
+
+Every save first reads again what changed in the folder: a supplier, person, scope, tender or contract you pick that someone deleted meanwhile is refused under its field, and a generated contract number is never one that a contract made elsewhere already took.
+
+If a save wrote some files and failed on another (the drive filled up, a file was locked), the message says what was written and what was not, and the form keeps what you typed: press **Reload** to see the folder as it is, then save again.
+
+If the data folder itself is **no longer there** (moved, renamed or deleted, or the drive or network share that holds it is not connected), the page never shows it as empty: a red message says so, nothing is saved, and the page keeps showing what it read before. Put the folder back, or press **Choose the folder again…** in the message to pick it where it is now.
+
+What a folder without a server can't do, and you should know when you share one:
+
+- **The check and the write are two steps.** A change that a colleague's save or a synchronisation client writes in the instant between the check and the write (a few milliseconds) is overwritten without a question, and a record deleted in that instant is written again. It is rare, but keep separate people on separate records where you can, and look at the journal of a record if something seems to have gone back.
+- **A file cut exactly between two blocks** (a synchronisation client caught half-way through a file, at a line that starts a `[[journal]]` or `[[charges]]` block) is still a valid file: nothing tells it from a complete one, and the record simply shows fewer lines. A cut anywhere else is reported as a problem. If lines of a journal seem to be missing, compare the file with the copy of the synchronisation service before saving that record again.
 
 ## Forms and questions
 

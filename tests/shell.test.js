@@ -86,3 +86,32 @@ test('the page has the menubar of the original and the places the shell fills', 
   for (const id of ['tenant', 'who', 'problems-link', 'banner', 'messages', 'view', 'nav-todos']) assert.match(html, new RegExp('id="' + id + '"'), id);
   assert.match(html, /data-theme-select/);
 });
+
+// Chrome reads a manifest named on a file:// page and prints two errors in the console (it may not fetch it there):
+// the page names it only when it is served over http or https, where it can be installed.
+// @relation(UI-0015, scope=function)
+test('the manifest is named only on http and https, not on file://', () => {
+  const vm = require('node:vm');
+  assert.doesNotMatch(html, /rel="manifest"/);
+  assert.ok(cached.includes('manifest.webmanifest'));
+  const run = (protocol, sw) => {
+    const added = [], registered = [];
+    const document = {
+      createElement: (tag) => ({ tag }),
+      head: { appendChild: (el) => added.push(el) }
+    };
+    const navigator = sw ? { serviceWorker: { register: (u) => { registered.push(u); return Promise.resolve(); } } } : {};
+    vm.runInNewContext(read('app/js/sw-register.js'), { document, navigator, location: { protocol } });
+    return { links: added.map((el) => el.tag + ' ' + el.rel + ' ' + el.href), registered };
+  };
+  assert.deepEqual(run('file:', true), { links: [], registered: [] });
+  assert.deepEqual(run('http:', true), { links: ['link manifest manifest.webmanifest'], registered: ['sw.js'] });
+  assert.deepEqual(run('https:', false), { links: ['link manifest manifest.webmanifest'], registered: [] }, 'installable without a worker too');
+});
+
+// A browser that can't write a folder reads the files once, when they are chosen (M9 audit, F10.5): the banner says so.
+// @relation(STO-0004, scope=function)
+test('the read-only banner says the folder is shown as it was when chosen, and that a reload asks for it again', () => {
+  const main = read('app/js/main.js').replace(/\s+/g, ' ');
+  assert.match(main, /The pages show the folder as it was when it was chosen: a change made to it since shows once it is chosen again, and reloading the page asks for it again\./);
+});

@@ -6,14 +6,16 @@
 //   lookup.contract(number)  the contract with that number, case ignored: {id, title, archived} or null
 //   lookup.person(ref)       the person with that reference, case ignored: {label} or null
 //   lookup.tender(id), lookup.supplier(id), lookup.scope(id): {title, archived} / {name} / {name} or null
-// Tenders, suppliers and scopes are named by their number (01 is 1), at most 9 digits, as in the original.
+// Tenders, suppliers and scopes are named by their id: a number of at most 9 digits as in the original (01 is 1), or
+// any other id of the Data Format, as written (the picker offers "[[tender:n0mbx2k4w1a7f3q]]" for a record made here).
 // @relation(CTR-0019, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
-  var api = factory(node ? require('./richtext.js') : root.CM.richtext, node ? require('./days.js') : root.CM.days);
+  var api = factory(node ? require('./richtext.js') : root.CM.richtext, node ? require('./days.js') : root.CM.days,
+    node ? require('../util.js') : root.CM.util);
   if (node) module.exports = api;
   else (root.CM = root.CM || {}).journalLinks = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (RT, D) {
+})(typeof self !== 'undefined' ? self : globalThis, function (RT, D, U) {
   'use strict';
 
   var KINDS = ['contract', 'tender', 'supplier', 'person', 'scope', 'report'];
@@ -47,10 +49,14 @@
       obj = lookup.person(key);
       return obj ? ['#/contracts/people', obj.label, false] : null;
     }
-    // tender, supplier and scope are named by their id. The original reads any digit that Python's isdigit()
-    // accepts and fails on a superscript; here only decimal digits name something.
-    if (!DIGITS.test(key) || Array.from(key).length > 9) return null;
-    var id = String(D.digits(key));
+    // tender, supplier and scope are named by their id. A number of at most 9 decimal digits names the migrated
+    // record of that database key (01 is 1), as in the original, which reads any digit that Python's isdigit()
+    // accepts and fails on a superscript; any other id of the Data Format (U.isId: "n0mbx2k4w1a7f3q", "t2") names
+    // the record of that id, as written. Nothing else is looked up.
+    var id;
+    if (DIGITS.test(key) && Array.from(key).length <= 9) id = String(D.digits(key));
+    else if (U.isId(key)) id = key;
+    else return null;
     if (kind === 'tender') {
       obj = lookup.tender(id);
       return obj ? ['#/tenders/' + id, obj.title, !!obj.archived] : null;

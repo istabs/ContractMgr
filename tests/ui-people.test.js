@@ -318,3 +318,12 @@ test('the example folder: People, Titles and every form draw for every role', ()
     for (const t of m.titles) s(P.titleEdit.render(H.ctx(m, { who, hash: '#/contracts/titles/' + t.id + '/edit' })));
   }
 });
+
+// M9: a title the person has that is not in the folder is offered, chosen (STO-0040)
+// @relation(STO-0040, scope=function)
+test('person form: a title that is not in the folder is offered, chosen, as not found; none added otherwise', () => {
+  const m = fold({ titles: [title('t1', 'Eng.')], people: [person('p1', 'PP', { title: 't9' }), person('p2', 'QQ', { title: 't1' })] });
+  assert.match(s(P.personEdit.render(H.ctx(m, { hash: '#/contracts/people/p1/edit' }))), /<option value="t1">Eng\.<\/option>\n  <option value="t9" selected>t9 \(not found\)<\/option>\n<\/select>/);
+  assert.doesNotMatch(s(P.personEdit.render(H.ctx(m, { hash: '#/contracts/people/p2/edit' }))), /not found/);
+  assert.doesNotMatch(s(P.personNew.render(H.ctx(m, { hash: '#/contracts/people/new' }))), /not found/);
+});

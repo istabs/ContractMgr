@@ -119,3 +119,43 @@ test('a page the role may not open is the original\'s 403', () => {
   assert.match(out, /Who am I\?/);
   assert.equal(P.forbidden.title(), '403 Forbidden');
 });
+
+// M9 (storage F6): one bad line in settings.toml leaves the roles unknown; the pages say that settings.toml is why
+// @relation(STO-0041, scope=function)
+test('403, Settings and the role shown: settings.toml with a problem is named with its problem; a read-only folder is said; the role otherwise', () => {
+  const all = require('./example.js').texts();
+  const broken = Object.assign({}, all, { 'settings.toml': all['settings.toml'].replace(/\[counters\]\n/, '[counters]\n2027 = 9007199254740993\n') });
+  const m = M.build(Object.entries(broken).map(([p, t]) => io.parseFile(p, t)));
+  assert.ok(m.unread.has('settings.toml'));
+  for (const who of [null, '1', '2', '3']) {
+    const c = ctx(m, { who });
+    assert.equal(c.can.edit, false, 'nobody edits: the roles are unknown (STO-0031)');
+    assert.equal(W.why(m, c.actor, false), 'settings');
+    assert.equal(W.roleText(m, c.actor), 'roles unknown');
+    const out = s(P.forbidden.render(c));
+    assert.match(out, /The roles of this folder can't be known while settings\.toml has a problem: line \d+ is not valid TOML: [^<]*\. Until it is fixed, a person whose role it does not give reads only\./);
+    assert.match(out, /<a href="#\/problems">the problems of the folder<\/a>/);
+    assert.doesNotMatch(out, /Your role can't open this page/);
+    assert.match(s(SETTINGS.render(c)), /<p class="msg error">settings\.toml has a problem: line \d+ is not valid TOML/);
+  }
+  // the problem's text comes from the file: shown as text
+  const hostile = M.build([io.parseFile('settings.toml', 'schema = 1\norganisation = 5\n'), io.parseFile('people.toml', 'schema = 1\n[[people]]\nid = "1"\nref = "A"\n')]);
+  assert.equal(W.settingsProblem(hostile), 'organisation is 5, not text');
+  // a read-only folder: the browser, not the role, whatever the role
+  const ok = M.build(files());
+  for (const who of [null, '1', '3']) {
+    const out = s(P.forbidden.render(ctx(ok, { who, readOnly: true })));
+    assert.match(out, /This browser can't write a folder, so the data folder is open for reading only/);
+    assert.doesNotMatch(out, /Your role/);
+  }
+  // the role: nobody chosen or a viewer, with settings.toml fine
+  for (const who of [null, '3']) {
+    const c = ctx(ok, { who });
+    assert.equal(W.why(ok, c.actor, false), 'role');
+    assert.match(s(P.forbidden.render(c)), /Your role can't open this page/);
+    assert.doesNotMatch(s(SETTINGS.render(c)), /settings\.toml has a problem/);
+  }
+  assert.equal(W.why(ok, W.actor(ok, '1'), false), null);
+  assert.equal(W.roleText(ok, W.actor(ok, '1')), 'Administrator');
+  assert.equal(W.roleText(ok, W.actor(ok, null)), 'no role');
+});

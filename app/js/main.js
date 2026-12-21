@@ -32,17 +32,20 @@
 
   /* ---------------- messages (UI-0003): confirmations become toasts (toast.js), errors stay ---------------- */
 
-  function clearMessages() { messages.textContent = ''; }
+  function clearMessages() { messages.textContent = ''; refreshError = null; }
 
-  // `tag`: success or info (a toast) or error (stays in the page until the next action); `links`: [{href, label}]
-  function say(text, tag, links) {
+  // `tag`: success or info (a toast) or error (stays in the page until the next action); `links`: [{href, label}];
+  // `choose`: a button to choose the data folder again (it is gone, STO-0037). Returns the message's element.
+  function say(text, tag, links, choose) {
     var el = document.createElement('div');
     H.put(el, html`<p class="msg ${tag || 'success'}" role="status">${text}${links && links.length ? html` Change it in: ${H.join(links.map(function (l) {
       return html`<a href="${l.href}">${l.label}</a>`;
-    }), ', ')}` : ''}</p>`);
-    messages.appendChild(el.firstChild);
+    }), ', ')}` : ''}${choose && CM.storage.canPick ? html` <button type="button" data-action="choose-folder">Choose the folder again…</button>` : ''}</p>`);
+    var node = el.firstChild;
+    messages.appendChild(node);
     // toast.js turns the confirmations it finds after a swap into toasts (it is the original's, unchanged)
     messages.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
+    return node;
   }
 
   /* ---------------- the menubar ---------------- */
@@ -54,6 +57,7 @@
 // @relation(STO-0033, scope=file)
 // @relation(STO-0034, scope=file)
 // @relation(STO-0035, scope=file)
+// @relation(STO-0037, scope=file)
 // @relation(UI-0019, scope=file)
 // @relation(UI-0020, scope=file)
 // @relation(UI-0021, scope=file)
@@ -83,7 +87,7 @@
     H.put(who, html`<select data-who aria-label="Who am I?" title="Who you are: signs journal entries and changes of state; your role decides what the page shows. Kept in this browser only: it is not a sign-in.">
 <option value=""${H.attr('selected', !actor.person)}>Who am I?</option>
 ${options.map(function (o) { return html`<option value="${o.id}"${H.attr('selected', o.id === actor.person)}>${o.label}</option>`; })}
-</select> · ${W.label(actor.role)}${shell.readOnly ? ' · read only' : ''}`);
+</select> · ${W.roleText(m, actor)}${shell.readOnly ? ' · read only' : ''}`);
   }
 
   function paintBanner() {
@@ -93,7 +97,9 @@ ${options.map(function (o) { return html`<option value="${o.id}"${H.attr('select
 them, nothing is saved anywhere, and reloading the page starts again from the example. <a href="${location.pathname}">Leave the demonstration</a></p>`);
     } else if (shell.readOnly) {
       H.put(banner, html`<p class="banner read-only" role="note"><strong>Read only.</strong> This browser can't write a folder, so
-"${shell.storage.name}" is open for reading only and no control changes a record. To edit, open it in Chrome or Edge.</p>`);
+"${shell.storage.name}" is open for reading only and no control changes a record. The pages show the folder as it was when it
+was chosen: a change made to it since shows once it is chosen again, and reloading the page asks for it again. To edit, open it in
+Chrome or Edge.</p>`);
     } else banner.textContent = '';
   }
 
@@ -230,7 +236,7 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
   function forcing(repo) {
     var p = Object.create(repo);
     p.save = function (changes, opts) { return repo.save(changes, Object.assign({}, opts, { force: true })); };
-    p.refresh = function () { return repo.refresh(); };
+    p.refresh = function (opts) { return repo.refresh(opts); };
     p.load = function () { return repo.load(); };
     return p;
   }
@@ -276,14 +282,17 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
       }
       return false;
     }
-    say(d.text, 'error', d.links);
+    say(d.text, 'error', d.links, d.gone);
+    // written in part: a form keeps what was typed, as its record was not written (STO-0020)
+    // @relation(STO-0020, scope=line)
+    if (d.keep && opts.form) shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: {}, fields: opts.fields || [], shown: true };
     if (d.reload) { paintBar(); rerender(); } // the folder was read again, or written in part: show it as it is
     return false;
   }
 
   /* ---------------- refresh when the window gets the focus (STO-0006) ---------------- */
 
-  var refreshing = false;
+  var refreshing = false, refreshError = null; // the message of a reading that failed, removed once one succeeds
   // @relation(STO-0006, scope=function)
   async function refreshNow() {
     if (!shell.repo || refreshing || shell.busy || document.querySelector('dialog[open]')) return;
@@ -295,12 +304,16 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
     var before = shell.repo.model;
     try {
       await shell.repo.refresh();
+      if (refreshError) { refreshError.remove(); refreshError = null; } // the folder can be read again (F10)
       if (shell.repo.model === before) return;
       paintBar();
       if (shell.dirty) say('Files of the data folder changed outside the application. The page shows them once this form is saved or left.', 'info');
       else { rerender(); say('The data folder changed outside the application; the page shows it now.', 'info'); }
     } catch (e) {
-      say('The data folder could not be read again (' + (e && e.message ? e.message : String(e)) + '). The page shows what it read before.', 'error');
+      // @relation(STO-0037, scope=line)
+      var failure = E.readFailed(e, shell.storage.name, 'refresh');
+      if (refreshError) refreshError.remove();
+      refreshError = say(failure.text, 'error', null, failure.gone);
     } finally {
       refreshing = false;
     }
@@ -340,7 +353,7 @@ ${CM.storage.canPick
     try {
       await repo.load();
     } catch (e) {
-      showStart('The folder "' + storage.name + '" could not be read: ' + (e && e.message ? e.message : String(e)));
+      showStart(E.readFailed(e, storage.name, 'load').text); // a folder gone is said so, with Reopen and Choose (STO-0037)
       return;
     }
     shell.repo = repo; shell.storage = storage; shell.folder = folderKey; shell.demo = !!opts.demo; shell.readOnly = !!storage.readOnly;

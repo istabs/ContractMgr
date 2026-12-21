@@ -139,11 +139,25 @@
   }
 
   // A text field of a form; null when it fails (the error is added).
+  // opts.stored: the text the record holds. A text the browser can't show as written (a NUL becomes U+FFFD, a CR a new
+  // line in a text area, a line break nothing in a one-line field) comes back changed though nobody touched it; sent
+  // back so, it is kept as written (STO-0040).
+  // @relation(STO-0040, scope=function)
   function text(add, k, raw, opts) {
-    var r = charField(raw, opts || {});
+    opts = opts || {};
+    if (typeof opts.stored === 'string' && typeof raw === 'string' && raw !== opts.stored &&
+        (raw === asShown(opts.stored) || raw === asShownLine(opts.stored))) {
+      return opts.stored;
+    }
+    var r = charField(raw, opts);
     add(k, r.errors);
     return r.errors ? null : r.value;
   }
+
+  // A text as a form field shows it: the HTML parser makes a NUL U+FFFD, and a text area keeps no CR.
+  function asShown(t) { return t.replace(/\u0000/g, '\uFFFD').replace(/\r\n?/g, '\n'); }
+  // ... and as a one-line field shows it: an <input> drops every line break.
+  function asShownLine(t) { return t.replace(/\u0000/g, '\uFFFD').replace(/[\r\n]/g, ''); }
 
   // The original's EuroField: "1.250,50 €" as integer cents, null when empty; negative refused.
   function euro(add, k, raw) {
@@ -217,6 +231,35 @@
 
   // "Today" in the organisation's time zone (STO-0016), by the repository's clock.
   function today(repo) { return D.parts(new Date(repo.clock()), repo.model.timeZone).date; }
+
+  // ---- the folder as it is now (STO-0030, STO-0039)
+
+  // A save that checks the records it links to reads the folder again first, as a delete does (STO-0030), so that a
+  // record deleted meanwhile in another tab or by a synchronisation client is refused, and a contract that arrived
+  // with the next generated number is seen. The files it writes (`paths`) are held as they were read: their save
+  // still compares them with the text the form was drawn from and asks about a change made elsewhere (STO-0035).
+  // Returns the model after it; nothing may be awaited between this and repo.save (a save made meanwhile makes it
+  // 'stale'). A folder that can't be read again rejects, and nothing is written.
+  // @relation(STO-0039, scope=function)
+  async function current(repo, paths) {
+    await reread(repo, { hold: (paths || []).filter(Boolean) });
+    return repo.model;
+  }
+
+  // repo.refresh for a save or a delete that decides on the folder as it is now (STO-0030, STO-0039). A folder that
+  // can't be read again (the permission taken back, a disk error) is a refusal, ReadFailed, that says nothing was
+  // saved; the repository's own refusals (gone, stale, lock) go through as they are.
+  // @relation(STO-0030, scope=function)
+  // @relation(STO-0039, scope=function)
+  async function reread(repo, opts) {
+    try {
+      return await repo.refresh(opts);
+    } catch (e) {
+      if (e && e.name === 'RepoError') throw e;
+      var reason = String(e && e.message ? e.message : e && e.name ? e.name : e).replace(/\.$/, '');
+      throw ServiceError('The data folder could not be read again, so nothing was saved: ' + reason + '.', { name: 'ReadFailed' });
+    }
+  }
 
   // ---- files the model knows only in part (STO-0022, STO-0023, STO-0025)
 
@@ -307,27 +350,38 @@
     return m.blocked.has(holderOf(kind, id));
   }
 
-  // A ModelChoiceField that keeps the stored link while it can't be checked (STO-0023): the form can't offer it, so
-  // sending none keeps it and sending it back is accepted. Any other id goes through `ok`, as choice; with the file
-  // readable, clearing clears and an id that does not exist is refused, as before.
+  var none = function (raw) { return raw === null || raw === undefined || raw === ''; };
+
+  // A ModelChoiceField over a stored link. The link the record holds, sent back unchanged, is kept as written whatever
+  // it names: a record that does not exist (a warning, STO-0014: the file that holds it may arrive later through
+  // synchronisation) or one the form would not offer (a scope with sub-scopes); the forms offer it, chosen, so that a
+  // save that does not touch it keeps it (STO-0040). While it can't be checked (not in the model and its file blocked,
+  // STO-0023) sending none keeps it too, as the form can't offer it then. `opts.keepMissing`: a stored link to a
+  // record not in the model is kept when none is sent (the author and owner of a journal entry: such a person reads
+  // as nobody, as the form shows it). Any other id goes through `ok`, as choice; clearing a link the record does have
+  // clears it, and an id that does not exist is refused, as before.
   // @relation(STO-0023, scope=function)
-  function link(add, k, raw, ok, m, kind, stored) {
-    if (stored && unknown(m, kind, stored) && (raw === null || raw === undefined || raw === '' || raw === stored)) return stored;
+  // @relation(STO-0040, scope=function)
+  function link(add, k, raw, ok, m, kind, stored, opts) {
+    if (stored && raw === stored) return stored;
+    if (stored && none(raw) && (unknown(m, kind, stored) || (opts && opts.keepMissing && U.isId(stored) && !m[kind].has(stored)))) return stored;
     return choice(add, k, raw, ok);
   }
 
-  // The same for a ModelMultipleChoiceField (inherited contracts, lots): the stored ids that can't be checked stay,
-  // and may be sent back.
+  // The same for a ModelMultipleChoiceField (inherited contracts, lots): the stored ids may be sent back, whatever
+  // they name (STO-0040), and those that can't be checked stay even when they are not (STO-0023).
   // @relation(STO-0023, scope=function)
+  // @relation(STO-0040, scope=function)
   function links(add, k, raw, ok, m, kind, stored) {
-    var kept = (stored || []).filter(function (x) { return unknown(m, kind, x); });
-    var chosen = choices(add, k, raw, function (x) { return ok(x) || kept.indexOf(x) >= 0; });
+    stored = stored || [];
+    var kept = stored.filter(function (x) { return unknown(m, kind, x); });
+    var chosen = choices(add, k, raw, function (x) { return ok(x) || stored.indexOf(x) >= 0; });
     return Array.from(new Set(chosen.concat(kept))).sort(U.compareIds);
   }
 
   return { ServiceError: ServiceError, need: need, charField: charField, cleanName: cleanName, sameName: sameName,
     pyInt: pyInt, intField: intField, formError: formError, DJANGO: DJANGO, plural: plural, needReadable: needReadable, waitFor: waitFor,
-    blockedFiles: blockedFiles, unknown: unknown, link: link, links: links,
+    blockedFiles: blockedFiles, unknown: unknown, link: link, links: links, current: current, reread: reread,
     has: has, field: field, existing: existing, form: form, text: text, euro: euro, pyDate: pyDate, date: date, time: time,
     bool: bool, choice: choice, choices: choices, INVALID_CHOICE: INVALID_CHOICE, actorName: actorName, today: today };
 });

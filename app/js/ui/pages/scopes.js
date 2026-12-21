@@ -10,6 +10,7 @@
  *   moveOptions(model, id)       _move_options.html: the choices of "Move under" for one scope
  *   detailData(model, id, today) {scope, location, hasChildren, lead, cols, won, chart} (SCP-0015), or null
  *   setStore(store)              where the collapsed ids are kept ({get(key), set(key, ids)}; localStorage in a page)
+ *   lazyFold(details)            a fold of a row opened: its form, kept in a <template> until then, put in place (SCP-0017)
  *   tree, detail                 the two pages (scopes:tree, scopes:detail)
  *
  * Every value read from the folder goes through html`` (escaped).
@@ -22,6 +23,7 @@
 // @relation(SCP-0010, scope=file)
 // @relation(SCP-0013, scope=file)
 // @relation(SCP-0015, scope=file)
+// @relation(SCP-0017, scope=file)
 // @relation(UI-0014, scope=file)
 // @relation(UI-0023, scope=file)
 // @relation(SEC-0004, scope=file)
@@ -151,45 +153,55 @@ ${SC.tree_rows(m, { skip_subtree_of: scope.id }).map(function (r) {
     return html`<span class="dates">${scope.started || '…'}${scope.ended ? ' → ' + scope.ended : ''}</span>`;
   }
 
-  // the controls of a row, administrators only (_tree.html)
+  // the controls of a row, administrators only (_tree.html). The form of each fold waits in a <template> until the fold
+  // is opened (lazyFold): a browser lays the page out again for every form with a field in a closed <details> (SCP-0017).
   // @relation(SCP-0002, scope=function)
+  // @relation(SCP-0017, scope=function)
   function rowActions(scope, row) {
     return html`<span class="actions">
       <details>
         <summary title="Add a sub-scope">Add</summary>
+        <template data-lazy>
         <form method="post" data-form="add" class="row">
           <input type="hidden" name="parent" value="${scope.id}">
           <input name="name" required maxlength="200" placeholder="Sub-scope name" aria-label="Sub-scope name">
           <button type="submit">Add</button>
         </form>
+        </template>
       </details>
 
       <details>
         <summary title="Rename">Rename</summary>
+        <template data-lazy>
         <form method="post" data-form="rename" class="row">
           <input type="hidden" name="id" value="${scope.id}">
           <input name="name" required maxlength="200" value="${scope.name}" aria-label="New name">
           <button type="submit">Rename</button>
         </form>
+        </template>
       </details>
 
       <details>
         <summary title="Start and end dates">Dates</summary>
+        <template data-lazy>
         <form method="post" data-form="dates" class="row">
           <input type="hidden" name="id" value="${scope.id}">
           <input type="date" name="started" value="${scope.started || ''}" aria-label="Start date">
           <input type="date" name="ended" value="${scope.ended || ''}" aria-label="End date">
           <button type="submit">Save</button>
         </form>
+        </template>
       </details>
 
       <details data-move-for="${scope.id}">
         <summary title="Move under another scope">Move</summary>
+        <template data-lazy>
         <form method="post" data-form="move" class="row">
           <input type="hidden" name="id" value="${scope.id}">
           <select name="parent" aria-label="Move under"><option value="">Loading…</option></select>
           <button type="submit">Move</button>
         </form>
+        </template>
       </details>
 
       <form method="post" data-form="delete" data-confirm="Delete '${scope.name}'?" class="inline">
@@ -366,12 +378,26 @@ ${S.byYearTable(ctx, d.won, { show_supplier: true, show_scope: d.hasChildren, le
     render: renderDetail
   };
 
-  // The page in a browser: "Move" fills its choices when it is opened, as the original's hx-get "toggle once" does.
+  // A fold of a row opened for the first time: the form waiting in its template is put in place. true when it was.
+  // @relation(SCP-0017, scope=function)
+  function lazyFold(d) {
+    if (!d || !d.open || !d.querySelector) return false;
+    var tpl = d.querySelector(':scope > template[data-lazy]');
+    if (!tpl) return false;
+    d.appendChild(tpl.content.cloneNode(true));
+    tpl.remove();
+    return true;
+  }
+
+  // The page in a browser: a fold makes its form when it is first opened (lazyFold), and "Move" fills its choices then,
+  // as the original's hx-get "toggle once" does.
   function wire(doc) {
     if (!doc || !doc.addEventListener) return;
     doc.addEventListener('toggle', function (ev) {
       var d = ev.target;
-      if (!d || !d.matches || !d.matches('details[data-move-for]') || !d.open || d.getAttribute('data-loaded')) return;
+      if (!d || !d.matches || !d.matches('details')) return;
+      if (d.closest && d.closest('#tree')) lazyFold(d);
+      if (!d.matches('details[data-move-for]') || !d.open || d.getAttribute('data-loaded')) return;
       var shell = (doc.defaultView && doc.defaultView.CM || {}).shell, select = d.querySelector('select');
       if (!shell || !shell.repo || !select) return;
       d.setAttribute('data-loaded', 'true');
@@ -380,5 +406,5 @@ ${S.byYearTable(ctx, d.won, { show_supplier: true, show_scope: d.hasChildren, le
   }
 
   return { treeData: treeData, foldView: foldView, moveOptions: moveOptions, detailData: detailData, endOf: endOf, setStore: setStore,
-    wire: wire, tree: tree, detail: detail };
+    lazyFold: lazyFold, wire: wire, tree: tree, detail: detail };
 });

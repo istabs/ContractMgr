@@ -177,6 +177,35 @@ test('linkSearch: each kind, case and accents of the query, newest first, at mos
   assert.equal(s(J.linkResults([['[[x:"<]]', HOSTILE]])), '<button type="button" class="link" data-link-token="[[x:&quot;&lt;]]">' + ESCAPED + '</button>');
 });
 
+// Every link the picker offers is a link when the entry is shown: the ids of records made here ("n0mbx…"), of other
+// folders ("t2", "constructor"), and of migrated ones ("7", "007" for "7"), each to its own address, its name escaped.
+// @relation(CTR-0019, scope=function)
+test('linkSearch and journalLookup: every token the picker offers is a link to its record, whatever its id', () => {
+  const NEW = 'n0mbx2k4w1a7f3q';
+  const m = H.model(folder({}, { [NEW]: 'internal_id = "DGA-9"\nstate = "lead"\n', constructor: 'internal_id = ' + T(HOSTILE) + '\nstate = "lead"\n', '7': 'internal_id = "T-7"\nstate = "lead"\n' },
+    { suppliers: [{ id: NEW, name: 'Novo' }, { id: 'constructor', name: HOSTILE }], scopes: [{ id: NEW, name: 'Nova' }, { id: 'none', name: 'Nenhum' }, { id: '__x', name: 'never read' }] }));
+  const lookup = J.journalLookup(m);
+  const shown = (token) => s(J.linkedText(token, lookup));
+  for (const kind of ['tender', 'supplier', 'scope']) {
+    const offered = J.linkSearch(m, kind, '');
+    assert.ok(offered.length >= 2, kind);
+    for (const [token] of offered) assert.match(shown(token), /^<a class="jlink jlink-/, token);
+  }
+  assert.equal(shown('[[tender:' + NEW + ']]'), '<a class="jlink jlink-tender" href="#/tenders/' + NEW + '">DGA-9</a>');
+  const RTX = require('../app/js/domain/richtext.js');
+  assert.equal(shown('[[tender:constructor]]'), '<a class="jlink jlink-tender" href="#/tenders/constructor">' + RTX.escape(HOSTILE) + '</a>');
+  assert.equal(shown('[[supplier:constructor]]'), '<a class="jlink jlink-supplier" href="#/contracts/suppliers">' + RTX.escape(HOSTILE) + '</a>');
+  assert.equal(shown('[[scope:none]]'), '<a class="jlink jlink-scope" href="#/scopes">Nenhum</a>');
+  assert.equal(shown('[[tender:007]]'), '<a class="jlink jlink-tender" href="#/tenders/7">T-7</a>', 'a number names the migrated record, as before');
+  assert.equal(shown('[[tender: ' + NEW + ' ]]').includes('href="#/tenders/' + NEW + '"'), true, 'spaces around the key are not part of it');
+  const missing = (k) => '<span class="jlink jlink-missing" title="Not found">' + k + '</span>';
+  // what is no id of the Data Format names nothing, and is never looked up as a property
+  for (const k of [NEW.toUpperCase(), '-a', 'a_b', '__proto__', 'tostring', 'a'.repeat(41), 'n0mbx2k4w1a7f3r', 'x"><b>']) {
+    assert.equal(shown('[[tender:' + k + ']]'), missing(RTX.escape('tender:' + k)), k);
+  }
+  assert.equal(shown('[[scope:' + 'a'.repeat(40) + ']]'), missing('scope:' + 'a'.repeat(40)), 'the longest id is looked up');
+});
+
 // ---- the Log modal
 
 test('modal: dated today, the date hidden, the author the person of "Who am I?", the link picker; a tender with lots offers "Common to all the lots"', () => {

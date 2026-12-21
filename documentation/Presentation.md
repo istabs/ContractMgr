@@ -36,7 +36,7 @@ No sign-in. Roles decide what is shown; they do not protect the folder.
 
 ## What changes: working together
 
-Through a synchronised folder; a save asks before overwriting another person's change, or that of another tab. The copies a synchronisation client leaves are reported, not ignored. A deletion looks at the folder as it is at that moment, and waits while a file that may use the record can't be read yet.
+Through a synchronised folder; a save asks before overwriting another person's change, or that of another tab. The copies a synchronisation client leaves are reported, not ignored. A deletion looks at the folder as it is at that moment, and waits while a file that may use the record can't be read yet. A save reads the folder again first, so it never picks a record deleted meanwhile nor gives a contract number twice; a folder that disappears (an unplugged drive, a share not connected) is said so and never shown empty; a reference to a missing record is kept until someone changes it. Two limits remain, said in the User Manual: a change landing in the milliseconds between the check and the write, and a file cut exactly between two blocks.
 
 ---
 
@@ -53,6 +53,8 @@ Vectors and report outputs produced by the original code, page pictures side by 
 ---
 
 ## Status
+
+Milestone M9 (audit of parity and of the folder): the fixes of the audit: a folder that is gone, a save that fails half-way or leaves an empty file, references to missing records kept, saves that read the folder first, `settings.toml` problems named as the reason, ids such as `constructor` in the reports, journal links to records made here, the manifest only when served.
 
 Milestone M8b: the **Dashboard and the seven report pages** (Contracts Gantt, Procurement Workflow, Procurement Priority, Budget, Fulfilment Plan, Duration by procedure type, Activity report with its slides, Present mode and highlights), drawn from the folder by the original's own scripts over the M8a data, side by side with the original in both themes; the Activity summary is limited to 120 bars for periods of centuries.
 

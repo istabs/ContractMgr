@@ -32,6 +32,7 @@
 // @relation(SEC-0001, scope=file)
 // @relation(SEC-0003, scope=file)
 // @relation(SEC-0004, scope=file)
+// @relation(STO-0042, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var CM = root.CM || {};
@@ -218,13 +219,40 @@
 
   var drawn = null; // what render computed for mount: {name, data}
 
+  // The data as the copied cores take them (STO-0042). gantt-core.js and budget-core.js are the original's, where ids
+  // are numbers: they file scopes in plain objects by id or by path of ids, and the key "none" is "No scope". A folder's
+  // ids are text, and "constructor" is one (a property every object has), and "none" another; so the scope ids of the
+  // Gantt and the keys of the Budget's levels are handed over as "#<id>", which no object has and which never equals
+  // "none". Only keys change: what is shown and every address are the builder's. Other pages' data are given as they are.
+  // @relation(STO-0042, scope=function)
+  function forCore(name, data, m) {
+    var key = function (id) { return id === null || id === undefined ? id : '#' + id; };
+    if (name === 'gantt') {
+      return Object.assign({}, data, {
+        scopes: data.scopes.map(function (s) { return Object.assign({}, s, { id: key(s.id) }); }),
+        contracts: data.contracts.map(function (c) { return Object.assign({}, c, { scope: key(c.scope) }); }),
+        tenders: data.tenders.map(function (t) { return Object.assign({}, t, { scope: key(t.scope) }); })
+      });
+    }
+    if (name === 'budget') {
+      return Object.assign({}, data, { contracts: data.contracts.map(function (c) {
+        var rec = m && m.contract ? m.contract.get(c.id) : null, scoped = !!(rec && C.scopeOf(m, rec));
+        // a contract without a scope keeps "none", the core's "No scope"; every scope's key is "#<path of ids>"
+        return Object.assign({}, c, { levels: c.levels.map(function (l) { return scoped ? Object.assign({}, l, { key: key(l.key) }) : l; }) });
+      }) });
+    }
+    return data;
+  }
+  function ganttData(m, day) { return GANTT.build(m, day); }
+  function budgetData(m, day, year, source) { return BUDGET.build(m, day, year, source); }
+
   var NOSCRIPT = function (what) { return html`<noscript><p class="msg error">The ${what} needs JavaScript.</p></noscript>`; };
 
   // gantt.html
   // @relation(GNT-0001, scope=function)
   // @relation(UI-0005, scope=function)
   function renderGantt(ctx) {
-    drawn = { name: 'gantt', data: GANTT.build(ctx.model, today(ctx)) };
+    drawn = { name: 'gantt', data: forCore('gantt', ganttData(ctx.model, today(ctx)), ctx.model) };
     return html`<div class="page-head">
   <h1>Contracts Gantt</h1>
   <span class="actions-row">
@@ -240,8 +268,8 @@ ${DP.layout(html`<div id="gantt-root">${NOSCRIPT('Gantt')}</div>`)}`;
   // @relation(FUL-0001, scope=function)
   // @relation(UI-0005, scope=function)
   function renderBudget(ctx, source, title) {
-    var data = BUDGET.build(ctx.model, today(ctx), BUDGET.year_param(R.get(ctx.route.query, 'year')), source);
-    drawn = { name: 'budget', data: data };
+    var data = budgetData(ctx.model, today(ctx), BUDGET.year_param(R.get(ctx.route.query, 'year')), source);
+    drawn = { name: 'budget', data: forCore('budget', data, ctx.model) };
     return html`<div class="page-head">
   <h1>${title} · ${data.year}</h1>
   <span class="actions-row">
@@ -712,5 +740,6 @@ ${F.actions({ canDelete: ctx.can.admin, deleteMessage: 'Delete this highlight?' 
 
   return { MAX_BARS: MAX_BARS, styled: styled, coarsen: coarsen, dashboardData: dashboardData, activityData: activityData,
     highlightsData: highlightsData, slides: slides, home: home, gantt: gantt, workflow: workflow, priority: priority, budget: budget,
-    fulfilment: fulfilment, durations: durations, activity: activity, highlights: highlights, highlightEdit: highlightEdit };
+    fulfilment: fulfilment, durations: durations, activity: activity, highlights: highlights, highlightEdit: highlightEdit,
+    forCore: forCore, ganttData: ganttData, budgetData: budgetData };
 });

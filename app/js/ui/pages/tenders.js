@@ -450,25 +450,30 @@ ${detailBody(ctx, d)}`;
   // to what is in the folder: the scopes without sub-scopes by their whole location (SCP-0014), the types by code,
   // the people by reference, the other tenders in the order of the model; the state only when creating.
   // @relation(TND-0009, scope=function)
+  // A link the tender holds that is not among the choices is offered too, chosen (STO-0040).
+  // @relation(STO-0040, scope=function)
   function formFields(m, t) {
     var option = function (id, label) { return { value: id, label: label }; };
     var people = m.people.slice().sort(function (a, b) { return N.compare_lower_database(a.ref, b.ref) || byId(a, b); })
       .map(function (p) { return option(p.id, J.person_label(p)); });
     var others = LO.order('tenders', m.tenders.filter(function (x) { return !t || x.id !== t.id; }), []);
+    var keep = function (options, k, labelOf) { return t ? F.keepStored(options, t[k], labelOf) : options; };
+    var scopeLabel = function (id) { return m.tree.has(id) ? SC.name_path(m, id) + ' (has sub-scopes)' : null; };
+    var tenderLabel = function (id) { var x = m.tender.get(id); return x ? titleOf(x) : null; };
     var fields = [
       { name: 'internal_id', label: 'Internal id', max: 60, help: 'Our own identifier, e.g. DSCI-2026-015' },
       { name: 'reference', label: 'Reference', max: 80, help: 'Official reference, e.g. 159/UMC/2018; empty until numbered' },
       { name: 'aka', label: 'Short name', max: 300 },
       { name: 'description', label: 'Description', type: 'textarea', rows: 2 },
-      { name: 'scope', label: 'Scope', type: 'select', options: SC.leaf_choices(m).map(function (x) { return option(x[0], x[1]); }) },
-      { name: 'tender_type', label: 'Procedure type', type: 'select', options: types(m).map(function (x) { return option(x.id, typeLabel(x)); }) },
+      { name: 'scope', label: 'Scope', type: 'select', options: keep(SC.leaf_choices(m).map(function (x) { return option(x[0], x[1]); }), 'scope', scopeLabel) },
+      { name: 'tender_type', label: 'Procedure type', type: 'select', options: keep(types(m).map(function (x) { return option(x.id, typeLabel(x)); }), 'tender_type') },
       { name: 'price_base', label: 'Base price (EUR)', help: 'e.g. 10.000,50' },
       { name: 'state', label: 'State', type: 'select', required: true, options: STATE_CHOICES.map(function (s) { return option(s[0], s[1]); }) },
       { name: 'state_due', label: 'Completion due', type: 'dateinput' },
-      { name: 'focal_np', label: 'Focal point NP', type: 'select', options: people },
-      { name: 'focal_nac', label: 'Focal point NAC', type: 'select', options: people },
-      { name: 'focal_umc', label: 'Focal point UMC', type: 'select', options: people },
-      { name: 'lots', label: 'Lots of the same procedure', type: 'multiselect', options: others.map(function (x) { return option(x.id, titleOf(x)); }) },
+      { name: 'focal_np', label: 'Focal point NP', type: 'select', options: keep(people, 'focal_np') },
+      { name: 'focal_nac', label: 'Focal point NAC', type: 'select', options: keep(people, 'focal_nac') },
+      { name: 'focal_umc', label: 'Focal point UMC', type: 'select', options: keep(people, 'focal_umc') },
+      { name: 'lots', label: 'Lots of the same procedure', type: 'multiselect', options: keep(others.map(function (x) { return option(x.id, titleOf(x)); }), 'lots', tenderLabel) },
       { name: 'notes', label: 'Notes', type: 'textarea', rows: 3 },
       { name: 'archived', label: 'Archived', type: 'checkbox' }
     ].filter(function (f) { return !t || f.name !== 'state'; }); // the state of a tender changes only through the workflow
@@ -489,11 +494,14 @@ ${detailBody(ctx, d)}`;
   // What the form opens with: the tender as stored (the base price as euros, the links as ids, the lots of both
   // files), or, for a new one, the initial state Lead.
   // @relation(TND-0026, scope=function)
+  // @relation(STO-0040, scope=function)
   function formValues(m, t) {
     if (!t) return { state: W.INITIAL_STATE };
     var v = { internal_id: t.internal_id, reference: t.reference, aka: t.aka, description: t.description, scope: t.scope || '',
       tender_type: t.tender_type || '', price_base: euro(t.price_base), state_due: t.state_due || '', focal_np: t.focal_np || '',
-      focal_nac: t.focal_nac || '', focal_umc: t.focal_umc || '', lots: m.refs.lots.list(t.id).slice(), notes: t.notes, archived: t.archived };
+      focal_nac: t.focal_nac || '', focal_umc: t.focal_umc || '', notes: t.notes, archived: t.archived,
+      // and those its own file stores that are not in the folder, offered as not found (STO-0040)
+      lots: m.refs.lots.list(t.id).concat((t.lots || []).filter(function (x) { return !m.tender.has(x); })) };
     TS.PHASE_KEYS.forEach(function (k) { var p = (t.phases || {})[k] || {}; v['due_' + k] = p.due_on || ''; v['real_' + k] = p.real_on || ''; });
     return v;
   }
