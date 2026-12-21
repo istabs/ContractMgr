@@ -22,7 +22,7 @@ ContractMgr (`../ContractMgr`) without an application server or a database: a st
 
 ## Commands
 
-- `npm start` — local server at http://localhost:8437 (`NO_OPEN=1` does not open the browser)
+- `npm start` — local server at http://localhost:8437 (`NO_OPEN=1` does not open the browser). The page runs its worker's cached copy: after an edit, `npm run stamp` and Reload, or Shift-reload
 - `npm test` — all tests (Node's built-in runner, Node ≥ 20, no dependencies)
 - `npm run bump -- patch|minor|major` — raise the version (it also stamps)
 - `npm run stamp` — write the fingerprint of the application's files into `sw.js` and `app/js/build.js`

@@ -89,6 +89,17 @@ test('only classic scripts, all local and present', () => {
   }
 });
 
+// @relation(UI-0029, scope=function)
+test('the scripts of the body are deferred, so fetched at once and run in order; the theme runs first, not deferred', () => {
+  const [head, body] = html.split('<body>');
+  const tags = (part) => [...part.matchAll(/<script\b([^>]*)><\/script>/g)].map((m) => m[1]);
+  assert.deepEqual(tags(head), [' src="app/js/theme.js"'], 'the theme, before the page is drawn');
+  const inBody = tags(body);
+  assert.equal(inBody.length, scripts.length - 1);
+  for (const attrs of inBody) assert.match(attrs, /^ src="[^"]+" defer$/, attrs);
+  assert.doesNotMatch(html, /\basync\b/, 'async would not keep the order');
+});
+
 test('the service worker keeps every file of the page and only files that exist', () => {
   for (const ref of refs.filter((r) => r !== './')) assert.ok(cached.includes(ref), ref + ' is not in sw.js');
   for (const file of cached) assert.ok(fs.existsSync(path.join(ROOT, file)), file);

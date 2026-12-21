@@ -1,10 +1,12 @@
 // @relation(UI-0015, scope=file)
 // @relation(UI-0028, scope=file)
-/* Service worker: network first, the cache when the network is down. It keeps only the application's own files,
- * listed below (tests/shell.test.js checks the list against index.html); never anything of the data folder.
+// @relation(UI-0029, scope=file)
+/* Service worker: the application's own files from the cache of this version, the network only for one it does not
+ * have, so that the page starts without waiting for the network (UI-0029). It keeps only those files, listed below
+ * (tests/shell.test.js checks the list against index.html); never anything of the data folder.
  * BUILD is the fingerprint of those files (npm run stamp, tools/stamp.js; tests/pwa.test.js fails while it is stale):
  * a change to any file changes this file, so the browser installs the new worker, which replaces the old cache. */
-var BUILD = '57db8fd8b5a9069e';
+var BUILD = '50cc0964a9f14477';
 var CACHE = 'contractmgr-' + BUILD;
 var FILES = [
   './',
@@ -142,10 +144,16 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   var path = url.pathname.slice(new URL('./', location.href).pathname.length);
   if (FILES.indexOf(path || './') < 0) return;
-  e.respondWith(fetch(fresh(req.url, 'no-cache')).then(function (res) {
-    if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-    return res;
-  }).catch(function () { return caches.match(req, { ignoreSearch: true }); }));
+  // the cache of this version only: never a file of another version, so the page runs one version whole (UI-0028)
+  // @relation(UI-0029, scope=function)
+  e.respondWith(caches.open(CACHE).then(function (c) {
+    return c.match(req, { ignoreSearch: true }).then(function (hit) {
+      return hit || fetch(fresh(req.url, 'no-cache')).then(function (res) {
+        if (res.ok) c.put(req, res.clone());
+        return res;
+      });
+    });
+  }));
 });
 // The page asks which version this worker brings (app/js/sw-register.js): the answer is BUILD, nothing else.
 // @relation(UI-0028, scope=function)
