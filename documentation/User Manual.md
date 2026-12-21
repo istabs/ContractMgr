@@ -1,20 +1,20 @@
 # User manual
 
-ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is the original's, revised chapter by chapter as the pages arrive (the chapters below are those of M5, M6a, M6b, M6c and M7); what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
+ContractMgr2 is ContractMgr (the application that needed a server and a database) as a page that keeps your organisation's records as text files in a folder you choose. Everything the original did, you do here, with the same pages; what differs is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md). To learn it by doing, follow the [Training](Training.md) in the demonstration; to install it, see [Installation](Installation.md). This manual is for version 1.0.0.
 
-| Chapters | Milestone |
+| Chapter | About |
 |---|---|
-| Choosing the folder, Who am I, roles, messages, dates, theme, installing as an app, suppliers | M5 |
-| Scopes, people, titles, procedure types | M6a |
-| Contracts and opening a record in a page or side panel | M6b |
-| The journal, notes and pictures, todos | M6c |
-| Tenders (Replan due dates and editing the plan on the Gantt in M7) | M6c |
-| Budgeting a contract; Replan due dates and editing a tender's plan | M7 |
-| Dashboard and reports | M8b (below) |
+| Opening a data folder, The menubar, Who am I? and roles, Settings | starting and your place in it |
+| Suppliers, Scopes, People, Titles, Procedure types | the lists everything else chooses from |
+| Contracts, Budgeting a contract | the contract pages and their budget |
+| Tenders, The journal, Notes and pictures, Todos | procurement procedures and what is written about them |
+| The Dashboard and the reports | the dashboard and its seven reports |
+| Opening a record: page or side panel, Problems of the folder, Working with others | how the pages and the folder behave |
+| Forms and questions, Messages, Dates, Theme, Install it as an app | small things |
 
 ## Opening a data folder
 
-ContractMgr2 has no sign-in and no server: your organisation's records are text files in a **data folder** on your computer (or in a folder that OneDrive, Dropbox or a similar service keeps in step with other computers). The first page asks which folder to use.
+ContractMgr2 has no sign-in and no server to log in to: your organisation's records are text files in a **data folder** on your computer (or in a folder that OneDrive, Dropbox or a similar service keeps in step with other computers). The first page asks which folder to use.
 
 - **Choose a folder…** (Chrome and Edge): pick the data folder and allow the browser to *view and edit* it. An empty folder starts a new organisation.
 - **Reopen folder "name"**: the next time, the last folder you used is offered with one click. If the browser still has your permission it opens by itself; otherwise the click asks for the permission again. **Choose another folder…** picks a different one; the browser remembers each folder you chose, and what you chose in *Who am I?* for each of them.
@@ -29,7 +29,7 @@ Whoever can open the data folder can change anything in it, with this applicatio
 
 ## The menubar
 
-At the top of every page, and always visible while the page scrolls: **ContractMgr** (back to the Dashboard), the name of your organisation, then **Dashboard**, **Contracts**, **Tenders**, **Todos** (with the number of open todos) and **Settings**. Pages that are not ready in this version say *This page arrives in a later version*: keep using ContractMgr for them.
+At the top of every page, and always visible while the page scrolls: **ContractMgr** (back to the Dashboard), the name of your organisation, then **Dashboard**, **Contracts**, **Tenders**, **Todos** (with the number of open todos) and **Settings**.
 
 At the right: the number of **problems** found in the folder, if there are any (see below), the **theme**, and **Who am I?** with your role.
 
@@ -63,7 +63,7 @@ With nobody chosen, or a person without a role, you read like a viewer. While `s
 
 **Sorting.** The list starts in the order of the names (capitals and accents ignored). Click a column header to sort by it (▲ ascending); click it again to reverse it (▼). The small arrows ▴ and ▾ beside each header pick ascending or descending for that column directly; a column already in the sort keeps its place and only changes direction, a new one is added as the next criterion, up to three. With several criteria each header shows its order as a small number; **×** removes one criterion and **Clear sort** removes them all. Empty groups come last whichever way you sort, and the counts sort as numbers. The sort is part of the address, so a reload or **‹ Back** keeps it.
 
-**A supplier's page** shows its name and group and the contracts it won (planned contracts are not included): a table with one block per year, newest first and contracts without a date last, each with the contract number (a link to the contract; an archived one is marked), a short description, the scope, the value and the period, a total for each year and a grand total with the number of contracts. A supplier with none says *No contracts.* Above the table a **chart** shows the average price per month of those contracts over time: each contract is a step from the start to the end of its term (its height is the value divided by the months, so the area is the value; with a plan of execution the step follows the periods), where several are in force together a red line adds their prices, and a dashed line marks today. Hover a step for the details, click it to open the contract. Under the chart: the years covered, the total value and the mean price per month. Contracts without a value or without start and end are not drawn. The contract pages arrive in a later version: until then a contract's link says so.
+**A supplier's page** shows its name and group and the contracts it won (planned contracts are not included): a table with one block per year, newest first and contracts without a date last, each with the contract number (a link to the contract; an archived one is marked), a short description, the scope, the value and the period, a total for each year and a grand total with the number of contracts. A supplier with none says *No contracts.* Above the table a **chart** shows the average price per month of those contracts over time: each contract is a step from the start to the end of its term (its height is the value divided by the months, so the area is the value; with a plan of execution the step follows the periods), where several are in force together a red line adds their prices, and a dashed line marks today. Hover a step for the details, click it to open the contract. Under the chart: the years covered, the total value and the mean price per month. Contracts without a value or without start and end are not drawn.
 
 **Adding and changing** (administrators and editors): **New supplier** on the list, or **Edit** on a row or on the supplier's page. The **name** can't be empty or longer than 200 characters, and must not be the name of another supplier ignoring capitals, extra spaces and the way accents are written; the **group** is optional, up to 100 characters. **Save** shows *Saved 'name'.* and goes back to the list as you left it (its sort and where you were in it). A name that is refused comes back with what you typed and the reason under the field.
 
@@ -157,11 +157,11 @@ Click the reference (or the identifier, when there is no reference) to open a te
 
 **Changing the state** (administrators and editors): in the workflow box choose one of the states the tender can go to and press **Change**; only the allowed moves are offered (Lead → Go → Start → Modelação → ISMN → Preparação → Tramitação → Contrato → Sucesso, with Cancelado, Perdido, BASE and TdC at the points where they apply); hover a choice for what it means. *Sucesso*, *Cancelado* and *Perdido* are final: the box then says the tender is closed. A toast says *'…' is now Go.*; leaving a state fills the **real date** of its phase with today, if empty, and the journal records the change with your name. From the side panel the change takes you to the tender's page.
 
-**Replan due dates** (M7) sets the due date of each phase to the real *Go* date plus the days the procedure type prescribes, after you confirm, and says *Replanned: N due dates set.* It needs a type with days and a real Go date (a red message says which is missing); real dates are not touched. It acts in place, also in the side panel, with the Go date and the type as they are in the folder at that moment (changed in another window or by another person, they count).
+**Replan due dates** sets the due date of each phase to the real *Go* date plus the days the procedure type prescribes, after you confirm, and says *Replanned: N due dates set.* It needs a type with days and a real Go date (a red message says which is missing); real dates are not touched. It acts in place, also in the side panel, with the Go date and the type as they are in the folder at that moment (changed in another window or by another person, they count).
 
 **Workflow chart.** One row per phase; the thin bar is the plan and the thick one what happened: green if the phase ended on time, red if late (with the days, `+5 d`), blue while it runs, orange when it runs past its due date. The red vertical line is today; the diamonds are Go and the end (outline = planned, filled = real). Hover a row for the dates and durations. Tick **Forecast** (at the right of the summary pills, only while a phase is unfinished) to see the missing phases as dashed bars with their planned length, laid out from the today line, with a **Forecast end** pill. The chart needs the real date of Go; without it a note says so.
 
-**Editing the plan on the chart** (administrators and editors, M7). Press **Edit plan** above the chart: it shows **Push** (chosen) and **Squeeze**, a hint, a small handle at the end of each planned bar that can still change (not those of finished phases), and becomes **Done**.
+**Editing the plan on the chart** (administrators and editors). Press **Edit plan** above the chart: it shows **Push** (chosen) and **Squeeze**, a hint, a small handle at the end of each planned bar that can still change (not those of finished phases), and becomes **Done**.
 
 - **Push**: drag the handle at the end of a bar to its new due day; a tip shows the day and the difference (`2026-02-26 (+7 d)`) and the bars after it move along, keeping their length. Or click a handle (or reach it with Tab) and use the arrow keys, a day at a time (Shift: a week), and Enter.
 - **Squeeze**: click a bar to select it (*Selected: …. Now drag the end of the plan.*), then drag the handle at the end of the plan: the selected bar and every bar after it are shortened or lengthened in proportion, in whole days, so that the plan ends on the day you chose.

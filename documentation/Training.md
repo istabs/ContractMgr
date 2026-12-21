@@ -1,20 +1,23 @@
 # Training
 
-The course is written in M10, when the application is complete. Its modules follow the roles, which in ContractMgr2 decide what is shown and are not access control.
+The course for ContractMgr2 1.0.0. Its modules follow the roles, which in ContractMgr2 decide what is shown and are not access control. Every module from 2 on is practised in the demonstration (`index.html?demo`, nothing is saved, reloading the page starts again), so nobody can spoil real data while learning; the *result to expect* after each step is what the example data shows. Do Module 0 and Module 1 first, then the modules for your role in any order. The [User Manual](User%20Manual.md) has the full description of each page.
 
 | Module for | Will teach |
 |---|---|
 | Reader (viewer) | finding scopes, contracts and tenders; reading the dashboard and reports |
 | Editor | creating and changing contracts, tenders, journal entries and todos; budgeting; a tender's plan |
-| Administrator | managing the scope tree, people, deletions and the data folder |
+| Administrator | managing the scope tree, people, titles, procedure types, roles, deletions and the data folder |
 
 ## Module 0: check that the computer can do it
+
+First follow [Installation](Installation.md) as far as *Open the application*: a browser (Chrome or Edge to edit) and, for the local server, Node 20 or later.
 
 1. Open `index.html` in Chrome or Edge.
 2. Press **Choose a folder…**, pick an empty folder and allow the browser to view and edit it.
 3. Result to expect: the menubar (Dashboard, Contracts, Tenders, Todos, Settings) and no message about problems.
 4. Open **Settings**, type the name of your organisation and press **Save**: a toast says *Saved the settings.*, the name appears in the menubar and `settings.toml` appears in the folder.
 5. To practise without a folder, open `index.html?demo` (the demonstration: nothing is saved).
+6. To work with your organisation's records, choose the data folder that holds them (**Choose a folder…**, or **Reopen folder** next time). A folder made from ContractMgr's database is prepared as in [Migration from ContractMgr](Migration%20from%20ContractMgr.md). Result to expect: the menubar with the organisation's name, the Dashboard with its numbers, and no **⚠ problems**; if the browser says it cannot edit, you are in a browser that reads only.
 
 ## Module 1: who am I, roles and problems
 
@@ -34,7 +37,33 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 4. Press **Delete** in the row of the supplier you added and accept. Result to expect: *Deleted '…'.* Open the Edit page of a supplier with contracts and press **Delete**: the refusal names its contracts as links.
 5. Choose a viewer in **Who am I?**. Result to expect: no New, Edit or Delete; the New supplier address shows *403 Forbidden*.
 
-## Module 3: contracts (editor, administrator)
+## Module 3: scopes, the tree (administrator; editors and viewers only read)
+
+Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?** (the example gives the first person that role).
+
+1. Open **Settings → Scopes**. Result to expect: the tree *Comunicações*, *DGA*, *DSCI* (siblings alphabetically, ignoring capitals and accents); the small number beside *DGA* is 2 (*Apps* and *Formação*); *Comunicações* shows its dates `2021-03-01 → 2025-12-31`.
+2. Click the **▾** beside *DGA*. Result to expect: everything under it is hidden and the button turns to **▸**. Reload the page: it is still collapsed (the browser remembers it for this data folder). Press **Expand all**, then **Collapse all**, then **Expand all** again.
+3. In the box *New top-level scope* type `Training` and press **Add**. Result to expect: *Created 'Training'.* and the scope in the tree. Type `  training` (capitals and extra spaces) and press **Add** again: refused, a red message says the name is taken. Press **Add** on *Training*, type `Room 1`: *Created 'Room 1'.* under it.
+4. Press **Dates** on *Room 1*, give the end `2026-01-01` and the start `2026-02-01`, save. Result to expect: refused, the end can't be before the start; swap them and save: *Dates of 'Room 1' saved.* and the dates beside the name. Press **Rename**, change it to `Room A`: *Renamed.*
+5. Press **Move** on *Room A* and choose *DGA*. Result to expect: *Moved 'Room A'.*, the scope under *DGA*. Choose **Move** again and try *Room A* itself or one of its own sub-scopes, or a parent that already has a *Room A*: refused, nothing moves.
+6. Drag the **⠿** handle of *Room A* onto *Training*, then onto **Drop here to make top-level**. Result to expect: after each drop the target opens and the message says where it went. Tick the boxes of *Room A* and *Training* (*2 selected*), drag one onto *DSCI*: they go together. Press **Undo**: *Undid: …* and the last move is reverted; press it again for the one before, until it is greyed out.
+7. Press **Delete** on *Training* while it holds a sub-scope: refused, *'Training' still has 1 sub-scope.* Undo or move the sub-scope away, delete both empty scopes and accept: *Deleted '…'.* Try *Adobe*: refused, *'Adobe' is still used by …* (the contracts).
+8. Click the name *Adobe*. Result to expect: the scope's page with its contracts by year. Choose an editor or a viewer in **Who am I?**: the tree has no handles and none of the buttons above; the tree still collapses.
+
+## Module 4: people, titles and procedure types (administrator and editor)
+
+Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
+
+1. Open **Settings → People**. Result to expect: the people *CSA*, *JPM*, *RMS* with their title, organisation and role in the organisation, and the column **Backlinks**. Click a number: the list of the contracts and tenders that point at the person; click a link to go there. Click a header, then the small ▾ of another: the sort composes as in Suppliers.
+2. Click the reference *JPM*. Result to expect: the person's page with Save (and, for administrators, Delete). Change the *Organisation*, press **Save**: *Saved '…'.* and the list as you left it.
+3. In the grid double-click the *Organisation* cell of a row, type a new text and press Enter. Result to expect: saved at once. Press Esc in another cell: nothing changes. Select two cells of the same column (drag or Shift-click), paste a value (Ctrl/Cmd-V): both change, or a red message says what was refused and nothing changes.
+4. Press **New person**, write the reference `csa` (lower case) and press **Save**. Result to expect: the form comes back with *There is already a person with the reference 'CSA'.* under the reference. Write `ZZZ`, a name and save.
+5. Press **Delete** in the row of *ZZZ* and accept: *Deleted '…'.* Try it on *CSA*: refused, with the role it has in **Settings → Roles** or the contracts that name it as links; a person with backlinks can't be deleted either.
+6. Open **Titles** (from Settings). Result to expect: *Director*, *Eng.*, *Dr.* with how many people hold each. **New title** `Prof.`: *Saved 'Prof.'.* Rename *Dr.* to `Doctor`: the people who hold it show the new name. Try to add `director`: refused, there is already a title. Delete *Director*: refused with links to the people who hold it; delete *Prof.*: *Deleted 'Prof.'.*
+7. Open **Tenders → Types**. Result to expect: *cPub* (Concurso público) and *AD* (Ajuste direto, largest base price 20 000) with their days. Press **New procedure type**, leave the code empty and save: *The code can't be empty.* Write `TEST`, a description and save; delete it. Try to delete *cPub*: refused, tenders use it (links).
+8. As an editor: People and Titles can be added to and changed, nothing can be deleted, and the Types list has no New or Edit (the addresses show *403 Forbidden*). As a viewer nothing can be changed anywhere.
+
+## Module 5: contracts (editor, administrator)
 
 Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
 
@@ -44,7 +73,7 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 4. On that page tick a todo of the journal, if it has one: it turns to done and the journal stays open. Press **Edit**, write a real number and save: the contract is now *active*.
 5. Press **Delete** and accept. Result to expect: *Deleted '…'.* and the list. Choose a viewer: no Edit, Archive or Delete, and the New contract address shows *403 Forbidden*.
 
-## Module 4: the journal, notes and todos (editor, administrator)
+## Module 6: the journal, notes and todos (editor, administrator)
 
 Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
 
@@ -54,17 +83,17 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 4. Open **Todos**. Result to expect: your todo under *Open* and *Overdue*, about the contract (a link). Press **Done**: it leaves the list and the number in the menubar goes down; *Done* shows it with **Reopen**.
 5. Archive and restore the contract, then press **Edit** on the *Archived* line of its journal, change the time and save. Press **Delete** on a line and accept. Result to expect: *Change of state saved.*, *Journal entry deleted.* Choose an editor: no Delete and no Edit on the changes of state; choose a viewer: no +, the boxes greyed and the Notes address shows *403 Forbidden*.
 
-## Module 5: tenders (editor, administrator)
+## Module 7: tenders (editor, administrator)
 
 Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
 
 1. Open **Tenders**. Result to expect: the open tenders, the earliest completion due first, with their count and the total of their base prices. Choose *All* in the group list, a type in *Any type* and press **Filter**: the list narrows and the choices are in the address. Click the header **State**: the tenders in workflow order.
 2. Press **New tender**, give an identifier, a short name, a scope and, as base price, `abc`; in **Workflow** give a due date to *Go*. Press **Save**. Result to expect: the form comes back with what you typed and a message under the base price. Write `10.000,50`, choose another tender under **Lots of the same procedure** and save: *Saved '…'.* and the new tender's page, *Lead*, with that tender under *Lots*; open the lot: it lists the new tender too.
 3. In the workflow box choose **Go** and press **Change**. Result to expect: *'…' is now Go.*, the badge *Go*, the journal line *Lead → Go* with your name. Press **Edit**, give a real date to *Go* and save: the **Workflow** chart appears. Hover a row: its dates and durations.
-4. Press **Replan due dates** (M7) and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
+4. Press **Replan due dates** and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
 5. Press **Archive**, then **Restore**: the page stays, the badge and the button change, and the journal has both lines. Open a tender that a contract comes from and press **Delete**: the refusal links to the contract. Delete the new tender: *Deleted '…'.* and the list. Choose a viewer: no workflow box, Edit, Archive or Delete, and the New tender address shows *403 Forbidden*.
 
-## Module 6: budgeting a contract (editor, administrator)
+## Module 8: budgeting a contract (editor, administrator)
 
 Practise in the demonstration (`index.html?demo`), choosing an editor in **Who am I?**.
 
@@ -74,7 +103,7 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 4. In the last row of *Quarters, months and effort* type `2026-q2` and a plan, and press **Save periods**. Result to expect: *Saved the periods.* and the row `2026-Q2`. Add `2026-M4-e`, then press **Delete** on `2026-Q2`; try `2026-Q5`: refused, nothing saved.
 5. Choose a viewer. Result to expect: the amounts as text, the mode as a line, no boxes or buttons.
 
-## Module 7: editing a tender's plan (editor, administrator)
+## Module 9: editing a tender's plan (editor, administrator)
 
 Practise in the demonstration (`index.html?demo`), choosing an editor in **Who am I?**.
 
@@ -84,7 +113,7 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 4. Press **Edit plan**, then **Squeeze**, click the *Requisitos* bar (*Selected: Requisitos. Now drag the end of the plan.*) and drag the end of the plan two weeks to the left; **Apply**. Result to expect: *Início* unchanged, the plan ends on the day chosen, every bar in whole days and in order. Drag the end of the plan to just after *Início*: the hint turns red, *The plan can't end so early: …*, and nothing is asked.
 5. Click a handle and press the right arrow, Shift + right arrow, the left arrow, then Enter. Result to expect: the tip says `(+7 d)` and the window asks; press Escape. Choose a viewer: the chart has no **Edit plan** and no handles.
 
-## Module 8: the dashboard and the reports (everyone)
+## Module 10: the dashboard and the reports (everyone)
 
 Practise in the demonstration (`index.html?demo`).
 
@@ -94,3 +123,11 @@ Practise in the demonstration (`index.html?demo`).
 4. Open **Procurement Priority**, click the bubble, then *Planned dates*. Open **Duration by procedure type** and click another type: the averages are written as the original's, `141,0`.
 5. Open **Activity report**, choose *Custom* and the dates 0001-01-01 to 9999-12-31. Result to expect: the page answers at once and the summary has at most 120 bars, under *Entries per 84 years*. Press *Present*, move with the arrows, press Esc.
 6. As an editor press **Highlights**, add a note, change it with *Edit*. Choose a viewer: no form. As an administrator delete it.
+
+## After the course
+
+1. Open the real data folder (**Reopen folder** or **Choose a folder…**) and look at the menubar: your organisation's name, the number of open todos, and no **⚠ problems** (if there are, the list names the file; see Module 1).
+2. In **Who am I?** choose yourself. Read the Dashboard and one report.
+3. Make one real change that you can undo by hand (a todo in a journal, marked done) and check in the folder that one file changed.
+
+Questions the course does not answer are in the [User Manual](User%20Manual.md); what is different from ContractMgr is in [Differences from ContractMgr](Differences%20from%20ContractMgr.md).

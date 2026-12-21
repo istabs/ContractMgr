@@ -1,10 +1,13 @@
 # Installation
 
+For version 1.0.0. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
+
 ## What you need
 
 - Chrome or Edge to edit. No installation is needed to open the page.
 - Node 20 or later only for the local server and the tests.
 - StrictDoc (0.30 or later) only to build the requirements site.
+- Java 17 or later and OWASP ZAP only for the security baseline (below).
 - The original ContractMgr, its virtual environment and its PostgreSQL server only for the oracle and the migration.
 
 ## Open the application
@@ -16,9 +19,27 @@ The folders a browser remembers, and the permission to edit them, belong to the 
 
 The first page asks for the data folder: **Choose a folder…** (an empty folder starts a new organisation), **Reopen folder** for the last one, or **Try it with the example data** (`index.html?demo`, nothing saved). Safari and Firefox open a folder for reading only. See the [User Manual](User%20Manual.md).
 
+**Browsers.** Chrome and Edge on a computer can write a folder, so they edit. Safari, Firefox, iOS and Android can't: they open the folder read only. Installing as an app (below) does not change this.
+
+**First use.** Follow [Training](Training.md), Module 0: open the page, choose an empty folder, save the settings. To work on the organisation's real records, convert them first ([Migration from ContractMgr](Migration%20from%20ContractMgr.md)) and choose the converted folder.
+
+## Install it as an app
+
+Opened from a web address (`npm start` or the published site), Chrome and Edge offer **Install ContractMgr** in the address bar (or menu); Safari on a Mac has *File → Add to Dock* and on an iPhone *Share → Add to Home Screen*. The service worker (`sw.js`) keeps the application's own files for offline use, network first; it never keeps anything of the data folder, and it is not registered when the page is opened by double click.
+
+## Publish it on GitHub Pages
+
+The site is the static files of the application: `index.html`, `manifest.webmanifest`, `sw.js` and the folders `app`, `vendor`, `assets` and `example` (what `serve.js` serves). Every address in them is relative, so the site works from a sub-path such as `https://<owner>.github.io/<repository>/`. The workflow `.github/workflows/pages.yml` runs `npm test` and then publishes them. Once the repository has a remote on GitHub:
+
+1. Push `main`.
+2. In the repository, **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Push to `main` again (or run the *Pages* workflow from the **Actions** tab). The address is shown in the workflow run and in Settings → Pages.
+
+The data are never on the site: each person chooses a folder on their own computer. Anyone who can open the site can use it, but with the data folder they choose. The site's address also holds the folders the browser remembers (see above), so use a repository of its own. A change to the list of public files needs the same change in `serve.js`, `sw.js` and the workflow: `tests/pages.test.js` checks that the workflow and `serve.js` agree.
+
 ## Run the tests
 
-`npm test` runs every test with Node alone; there is nothing to install.
+`npm test` runs every test with Node alone (20 or later); there is nothing to install. It includes the docs test, which fails on a broken link, a document missing from [the index](README.md), or a requirement or acceptance test that is named but does not exist. The acceptance tests that a person walks are in `uat/uat-checklist.html`.
 
 ## The oracle
 
@@ -40,7 +61,25 @@ It connects with the original's database settings (`DB_HOST`, `DB_USER`...) and 
 
 ## Requirements and traceability
 
-`strictdoc export . --output-dir /tmp/strictdoc-out` builds the site; open its Traceability screen.
+`strictdoc export . --output-dir <a folder outside the project>` builds the site; open its Traceability screen.
+
+## The visual comparison
+
+`npm run visual -- --all` photographs the original's pages and ours side by side, light and dark (needs the original and its database; it uses ports of its own and never 8000). See [Visual Comparison](Visual%20Comparison.md).
+
+## Security check with OWASP ZAP
+
+The M9 baseline ([Parity Audit](Parity%20Audit.md)) used ZAP 2.17.1 and the automation plan `tools/zap/baseline.yaml`. Repeat it after a change that touches untrusted input or the server.
+
+1. Unpack the ZAP 2.17.1 *Core* zip (zaproxy.org/download) into a folder of its own, outside the project. ZAP needs Java 17 or later. With Homebrew's keg-only `openjdk`, point to it first: `export JAVA_HOME=/opt/homebrew/opt/openjdk` (the folder that holds `bin/java`).
+2. Choose a free port (not 8000, which belongs to another tool, and not 8437 if you use the application there) and start the server on it: `NO_OPEN=1 node serve.js 8785`.
+3. Fill the two placeholders of the plan, `__PORT__` and `__REPORT_DIR__` (an existing folder outside the project):
+   `sed -e 's/__PORT__/8785/g' -e 's|__REPORT_DIR__|/tmp/zap-report|g' tools/zap/baseline.yaml > /tmp/zap-plan.yaml`
+4. Run ZAP with a home folder of its own; the first run downloads the add-ons the plan uses and needs the network and Chrome:
+   `<zap folder>/zap.sh -dir /tmp/zap-home -cmd -addoninstall automation -addoninstall spiderAjax -addoninstall pscanrules -addoninstall selenium -autorun /tmp/zap-plan.yaml`
+5. Read `zap-report.md`. Stop the server. The result accepted at 1.0.0: no high and no low alert; the informational *Suspicious Comments* is accepted.
+
+The scan only reads; it targets the port you gave and nothing else.
 
 ## Troubleshooting
 
@@ -51,4 +90,6 @@ It connects with the original's database settings (`DB_HOST`, `DB_USER`...) and 
 | `Port 8437 is in use` | Stop the other program or give another port. |
 | The page looks old after an update | Reload once while the server is running. |
 
-Publishing on GitHub Pages is described here when M10 adds it.
+## Licences
+
+The only library, [smol-toml](../vendor/smol-toml/LICENSE) 1.9.1 (BSD-3-Clause), is in `vendor/`, pinned with its licence. ZAP, StrictDoc and the original are tools you install yourself and are not part of the application.
