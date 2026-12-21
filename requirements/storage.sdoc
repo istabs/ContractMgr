@@ -102,7 +102,8 @@ STATEMENT: >>>
 The local server shall listen on the loopback address only, answer only GET and
 HEAD requests addressed to the local host, serve only the files of the
 application (never tests, tools, documentation or hidden files), and forbid
-content-type sniffing, referrers and framing.
+content-type sniffing, referrers and framing. An error answer (400, 403, 404, 405,
+421) shall be its status as plain text in UTF-8, with the same headers.
 <<<
 
 [REQUIREMENT]
@@ -557,4 +558,17 @@ and every name, such as "__proto__", shall be shown by every page,
 the Gantt and the Budget included, as any other: the code that keeps records by
 id shall not mistake such an id for something of its own, nor for the budget's
 line of contracts without a scope.
+<<<
+
+[REQUIREMENT]
+UID: STO-0043
+TITLE: What the browser keeps about a folder is kept for that folder
+STATEMENT: >>>
+What a page keeps in the browser that names records of the data folder (the scopes
+collapsed in the scope tree, the folds and choices of the Contracts Gantt, the
+scopes left out of the Budget and of the Fulfilment Plan) shall be kept under the
+key that identifies the folder chosen, as "Who am I?" is (STO-0033), never under
+its name, so that another folder, also one of the same name, starts from nothing.
+The choices that name no record (the theme, page or side panel, the view and
+detail of the Budget) are kept for the browser, as in the original.
 <<<

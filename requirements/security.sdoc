@@ -7,7 +7,8 @@ TITLE: Content Security Policy
 STATEMENT: >>>
 Every page shall carry, in a meta element, a Content-Security-Policy that lets it
 run only scripts of the application itself (no inline script, no eval), load
-styles from the application and inline style attributes, load images from the
+styles from the application's files and allow inline style attributes but no
+inline style element, load images from the
 application or as blob: (the pictures of the data folder), no plug-ins, and send
 no form anywhere. It shall also allow the page to work when opened from a file.
 The local server shall forbid the page to be framed (STO-0009).

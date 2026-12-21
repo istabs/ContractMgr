@@ -89,8 +89,8 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 Practise in the demonstration (`index.html?demo`).
 
 1. Open **Dashboard**. Result to expect: *as of 2026-12-10 (w50)*, five cards (*2 in force · 2 active tenders*, *4.500,00 € in 2027*, *1 open · 0 overdue*), the funnel with 2 in *Tramitação*, one contract ending without continuity.
-2. Click **Contracts Gantt**. Click the scope *Adobe*, then press *Expand*. Choose *Side panel* and click the bar of *12/DGA/2025*. Result to expect: the contract opens beside the chart, which marks it; *Page* again replaces the chart.
-3. Open **Budget**, choose *View: Month*, untick a scope, type *adobe* in the search. Result to expect: the chart and totals follow; *Include all* brings the scope back. Choose another *Year*: the address changes and *‹ Back* returns.
-4. Open **Procurement Priority**, click the bubble, then *Planned dates*. Open **Duration by procedure type** and click another type.
-5. Open **Activity report**, choose *Custom* and the dates 0001-01-01 to 9999-12-31. Result to expect: the page answers at once and the summary has at most 120 bars. Press *Present*, move with the arrows, press Esc.
+2. Click **Contracts Gantt**. Click the scope *Adobe*, then press *Expand*. Choose *Side panel* and click the bar of *12/DGA/2025*. Result to expect: the contract opens beside the chart, which marks it. Press **Archive** in the panel, then **Restore**: the chart stays where it was scrolled and the panel open; switch to another window and back: the same. *Page* again replaces the chart.
+3. Open **Budget**, choose *View: Month*, untick a scope, type *adobe* in the search. Result to expect: the chart and totals follow; *Include all* brings the scope back. Switch to another window and back: the search and the scopes stay. Choose another *Year*: the address changes and *‹ Back* returns.
+4. Open **Procurement Priority**, click the bubble, then *Planned dates*. Open **Duration by procedure type** and click another type: the averages are written as the original's, `141,0`.
+5. Open **Activity report**, choose *Custom* and the dates 0001-01-01 to 9999-12-31. Result to expect: the page answers at once and the summary has at most 120 bars, under *Entries per 84 years*. Press *Present*, move with the arrows, press Esc.
 6. As an editor press **Highlights**, add a note, change it with *Edit*. Choose a viewer: no form. As an administrator delete it.

@@ -124,8 +124,9 @@ The summary slide of the activity report shall draw at most 120 bars. A period
 that would need more (a custom period of years: a bar per month, up to 120 000 for
 0001 to 9999) shall be drawn by year and, if still more than 120, by runs of years
 labelled "first–last", each bar the sum of the entries it covers and its width in
-proportion to the largest. A period that needs 120 bars or fewer is drawn as the
-original draws it.
+proportion to the largest. The heading of the chart shall say what a bar covers:
+"Entries per year", or "Entries per <n> years" for runs of n years. A period that
+needs 120 bars or fewer is drawn as the original draws it.
 <<<
 
 [REQUIREMENT]

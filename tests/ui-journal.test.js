@@ -108,7 +108,7 @@ test('section: todos with and without owner and due, overdue by the organisation
   // done at 23:30 UTC on 31 May is 1 June 00:30 in Lisbon (summer time)
   assert.match(out, /Feito\s*<br><span class="todo-meta muted todo-done">Todo · done · owner: ana · due 2026-01-01 · done 2026-06-01<\/span>/);
   assert.match(out, /<input type="hidden" name="entry" value="t4"><input type="hidden" name="done" value="0"><input type="checkbox" data-todo-check id="todo-t4" checked aria-label="Done">/);
-  assert.match(section(m, 'contract', 'c1', { who: 'v' }), /<input type="checkbox" disabled checked aria-label="Done">Feito/);
+  assert.match(section(m, 'contract', 'c1', { who: 'v' }), /<input type="checkbox" disabled checked aria-label="Done">\nFeito/);
 });
 
 test('section of a tender: an entry shared by three tenders shows in each with "(also …)"; one unreadable is left out', () => {

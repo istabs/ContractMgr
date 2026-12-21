@@ -51,7 +51,7 @@
 
   var listHref = function () { return R.href(LIST); };
 
-  /* ---------------- what is collapsed (scope-tree.js keeps it in localStorage, per organisation) ---------------- */
+  /* ---------------- what is collapsed (scope-tree.js keeps it in localStorage, per organisation: here per folder) ---------------- */
 
   var memory = {};
   var store = {
@@ -64,7 +64,11 @@
     }
   };
   function setStore(s) { store = s; }
-  var storeKey = function (ctx) { return 'scopeTree:' + (ctx.folderName || ''); };
+  // The shell's key of the folder (as "Who am I?": `demo`, `files:<name>`, `folder:<key of the handle>`), not its name:
+  // two folders called "data" are two organisations (SCP-0005, STO-0043).
+  // @relation(SCP-0005, scope=function)
+  // @relation(STO-0043, scope=function)
+  var storeKey = function (ctx) { return 'scopeTree:' + String(ctx.folderKey || ctx.folderName || ''); };
   function readFolded(ctx) {
     var ids = store.get(storeKey(ctx));
     return new Set(Array.isArray(ids) ? ids.filter(function (id) { return typeof id === 'string'; }) : []);
@@ -130,7 +134,8 @@
     var won = BY.by_year(contractsIn(m, scope));
     var shown = [].concat.apply([], won.groups.map(function (g) { return g.rows; }));
     return { scope: scope, location: SC.name_path(m, scope.id), hasChildren: hasChildren, lead: lead, cols: lead + 2, won: won,
-      chart: PC.build(shown, today || null, endOf(m, scope)) };
+      // the supplier in each step's tooltip, as on a supplier's page (CTR-0030: the original's builder names it)
+      chart: PC.build(shown, today || null, endOf(m, scope), function (c) { var s = typeof c.supplier === 'string' ? m.supplier.get(c.supplier) : undefined; return s ? s.name : ''; }) };
   }
 
   /* ---------------- markup ---------------- */

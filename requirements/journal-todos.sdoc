@@ -62,7 +62,7 @@ TITLE: A todo in the journal view
 STATEMENT: >>>
 A todo shall be presented in the journal with its date (the creation date of the
 entry), its owner and its description, the completion box before the
-description, and under it its status, due date and the date it was completed.
+description and a space between them, and under it its status, due date and the date it was completed.
 Viewers see the box disabled and can't use it.
 <<<
 

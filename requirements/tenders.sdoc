@@ -156,7 +156,8 @@ TITLE: Journal of a tender
 STATEMENT: >>>
 The page of a tender shall show its journal under the main properties and before
 the phases, titled Journal, collapsible and collapsed by default, showing how many lines
-it has, and, when opened, newest first: for each line the date, the author and
+it has, and, when opened, newest first (of two changes of state of the same second,
+such as an Archive and a Restore, the one made later first): for each line the date, the author and
 the description, and, when there is one, the longer text on request. The journal
 shall contain the entries written for the tender, including those shared with
 other lots of the same procedure (which say so), and its changes of state. The

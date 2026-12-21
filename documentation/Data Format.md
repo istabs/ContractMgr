@@ -321,7 +321,7 @@ The state of a contract is not stored: it is archived when `archived`, planned w
 | Field of `[[events]]` | Type | Rules |
 |---|---|---|
 | `id` | id | required |
-| `at` | moment | required |
+| `at` | moment | required. Two changes of the same second are shown in the order they were made, newest first, which the order of their ids gives (CTR-0017) |
 | `author` | text | at most 150 |
 | `from_state`, `to_state` | text | at most 12; `active`, `planned` or `archived` (CTR-0028) |
 | `text` | text | at most 300 |

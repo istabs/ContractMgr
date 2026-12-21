@@ -428,7 +428,7 @@ test('detail: the journal: lines newest first with their links, a todo with its 
   assert.match(admin, /<img data-folder-src="images\/1\.png" alt="Q">/, 'a picture of the folder, not asked of the server');
   assert.match(admin, /<a class="jlink jlink-report" href="#\/gantt">Gantt<\/a>/);
   // the todo box: a form for editors, a disabled box for the others
-  assert.match(admin, /<form method="post" class="inline todo-check" data-form="todo-done"><input type="hidden" name="entry" value="j2"><input type="hidden" name="done" value="1"><input type="checkbox" data-todo-check id="todo-j2" aria-label="Done"><\/form>Fazer/);
+  assert.match(admin, /<form method="post" class="inline todo-check" data-form="todo-done"><input type="hidden" name="entry" value="j2"><input type="hidden" name="done" value="1"><input type="checkbox" data-todo-check id="todo-j2" aria-label="Done"><\/form>\nFazer/, 'a line break between the box and the text, as _journal_todo.html ends (M9, visual F2, JTD-0006)');
   assert.match(admin, /<input type="hidden" name="entry" value="j3"><input type="hidden" name="done" value="0"><input type="checkbox" data-todo-check id="todo-j3" checked aria-label="Done">/);
   assert.match(admin, /Todo · overdue · owner: JPM · due 2025-03-01<\/span>/);
   assert.match(admin, /Todo · done · owner: JPM · due 2026-12-31 · done 2025-07-04<\/span>/, 'the day of completion in the organisation\'s zone');
@@ -441,8 +441,8 @@ test('detail: the journal: lines newest first with their links, a todo with its 
   for (const opts of [{ who: 'v' }, { who: null }, { who: 'a', readOnly: true }]) {
     const out = detailOf(m, 'c1', opts);
     assert.doesNotMatch(out, /data-form=|data-todo-check|journal\/j1|data-journal-log/, JSON.stringify(opts));
-    assert.match(out, /<input type="checkbox" disabled aria-label="Done">Fazer/);
-    assert.match(out, /<input type="checkbox" disabled checked aria-label="Done">Feito/);
+    assert.match(out, /<input type="checkbox" disabled aria-label="Done">\nFazer/);
+    assert.match(out, /<input type="checkbox" disabled checked aria-label="Done">\nFeito/);
     assert.match(out, /<summary>Notes<\/summary>/);
   }
 });

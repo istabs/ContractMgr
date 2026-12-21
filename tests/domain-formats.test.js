@@ -60,3 +60,14 @@ test('svg and add: one decimal at most, ties to the even digit as Python, add cu
   assert.equal(F.add(833.9496, -4), 829);
   assert.equal(F.add(68, -8), 60);
 });
+
+// A Python float in a template of the original (LANGUAGE_CODE pt-pt): the expected texts were printed by Django 5.2
+// rendering `{{ v }}` with the original's settings (M9, visual F1: the Durations report)
+// @relation(DUR-0004, scope=function)
+test('floatText: a float as Django writes it in Portuguese, ",0" kept, -0.0 signed, exponents written in full', () => {
+  const cases = [[141.0, '141,0'], [213.1, '213,1'], [30.0, '30,0'], [2.0, '2,0'], [-3.0, '-3,0'], [0.0, '0,0'], [-0.0, '-0,0'],
+    [66.5, '66,5'], [1e16, '10000000000000000'], [1.5e16, '15000000000000000'], [1e-05, '0,00001'], [123456789.25, '123456789,25'],
+    [0.1, '0,1'], [-0.04, '-0,04'], [1e22, '10000000000000000000000'], [2.5e-7, '0,00000025'], [9999999999999998.0, '9999999999999998,0'],
+    [NaN, 'nan'], [Infinity, 'inf'], [-Infinity, '-inf'], [1234.5, '1234,5'], [0.0001, '0,0001']];
+  for (const [x, text] of cases) assert.equal(F.floatText(x), text, String(x));
+});

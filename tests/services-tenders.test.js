@@ -382,6 +382,25 @@ test('journal: refusals write nothing; entries and changes of state together, ne
     [['2026-06-15', '11:00', 'Lead → Go'], ['2026-06-15', '', 'today'], ['2026-06-14', '', 'yesterday']]);
 });
 
+// M9 (uat-b F1): moments are kept to the second; two changes of the same second are listed as they were made, the
+// later first, as the original (whose clock has microseconds) lists them; ids of new records sort in the order made
+// @relation(TND-0013, scope=function)
+// @relation(CTR-0017, scope=function)
+test('journal: Archive and Restore in the same second are listed newest first, whatever their texts', async () => {
+  const repo = await world();
+  const t = await create(repo, {});
+  const now = repo.instant.bind(repo), frozen = now();
+  repo.instant = () => frozen;
+  for (const step of [true, false, true, false]) await S.set_archived(repo, ADMIN, t.id, step);
+  repo.instant = now;
+  assert.deepEqual(S.journal_rows(repo.model, t.id, TODAY).map((r) => r.text), ['Restored', 'Archived', 'Restored', 'Archived']);
+  // migrated ids (numbers) of the same second: by value, the larger first; an entry of the day after them (no clock)
+  const ev = (id, text) => ({ id, at: '2026-06-15T10:00:00Z', author: 'X', from_state: '', to_state: '', text });
+  const J = require('../app/js/services/journal.js');
+  const rows = J.rows(repo.model, [{ id: 'e', date: '2026-06-15', description: 'note' }], [ev('9', 'B'), ev('10', 'A'), ev('2', 'C')], TODAY);
+  assert.deepEqual(rows.map((r) => r.text), ['A', 'B', 'C', 'note']);
+});
+
 // ---- security review of M4b
 // @relation(STO-0022, scope=file)
 // @relation(STO-0023, scope=file)

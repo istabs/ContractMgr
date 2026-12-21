@@ -20,8 +20,11 @@ const HEADERS = {
   'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'"
 };
 
+// An error answer is its status as plain text (UTF-8), so that no browser guesses its type (M9, ZAP baseline).
+// @relation(STO-0009, scope=function)
 function answer(res, status, extra, body) {
-  res.writeHead(status, Object.assign({}, HEADERS, extra));
+  const plain = body === undefined ? { 'Content-Type': 'text/plain; charset=utf-8' } : {};
+  res.writeHead(status, Object.assign({}, HEADERS, plain, extra));
   res.end(body === undefined ? String(status) : body);
 }
 

@@ -177,14 +177,22 @@
       return Object.assign({ date: e.date, time: '', clock: '', author: author ? author.ref : e.author_name, text: e.description,
         body: e.body, entry: e, event: null }, extra ? extra(e) : {}, T.row_fields(e, today, owner));
     });
-    events.slice().sort(function (a, b) { return D.compare(b.at, a.at) || U.compareIds(b.id, a.id); }).forEach(function (ev) {
+    // the changes of state newest first; of the same second (moments are kept to the second, Data Format), the one made
+    // later first: the ids of new records sort in the order they were made, migrated ones by value (`order`)
+    var order = new Map();
+    events.slice().sort(function (a, b) { return D.compare(b.at, a.at) || U.compareIds(b.id, a.id); }).forEach(function (ev, i) {
       var local = D.parts(ev.at, m.timeZone);
+      order.set(ev, i);
       out.push(Object.assign({ date: local.date, time: local.time.slice(0, 5), clock: local.time + '.000000', author: ev.author,
         text: ev.text, body: '', entry: null, event: ev }, extra ? { shared: [] } : {}));
     });
-    // two stable sorts, as the original's: by text, then by day and time, newest first (equal ones keep their order)
+    // two stable sorts, as the original's: by text, then by day and time, newest first (equal ones keep their order);
+    // two changes of the same second, which the original's microseconds tell apart, by `order` (M9, uat-b F1)
+    // @relation(CTR-0017, scope=line)
     out.sort(function (a, b) { return D.compare(a.text, b.text); });
-    return out.sort(function (a, b) { return D.compare(b.date, a.date) || D.compare(b.clock, a.clock); });
+    return out.sort(function (a, b) {
+      return D.compare(b.date, a.date) || D.compare(b.clock, a.clock) || (a.event && b.event ? order.get(a.event) - order.get(b.event) : 0);
+    });
   }
 
   return { DESCRIPTION_MAX: DESCRIPTION_MAX, MAX_BYTES: MAX_BYTES, entryForm: entryForm, applyTodo: applyTodo, notes: notes,

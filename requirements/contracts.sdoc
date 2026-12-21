@@ -268,7 +268,7 @@ STATEMENT: >>>
 The page of a contract (and its side panel) shall show its journal under the main
 properties and before the budgeting area, titled Journal, collapsible and
 collapsed by default, showing how many lines it has, and, when opened, newest
-first: for each line the date, the author and the description, and, when there is
+first (of two lines of the same second, the one made later first): for each line the date, the author and the description, and, when there is
 one, the longer text on request. Everyone who can see the contract sees its
 journal. The entries of a contract are deleted with it.
 <<<

@@ -40,3 +40,14 @@ one for the current records, each with a segment per state in proportion to its 
 The dashboard shall offer, after the button "Fulfilment Plan", a small button
 "Duration by procedure type" that opens the report.
 <<<
+
+[REQUIREMENT]
+UID: DUR-0004
+TITLE: Numbers written as the original writes them
+STATEMENT: >>>
+The averages, the deviations, the days of the timeframe in months and the total of
+the current records shall be written as the original's page writes a decimal
+number in its language: with a decimal comma and always with its decimal
+("141,0", "+2,0", "≈ 213,1 d"); the estimated days, the months and the counts are
+whole numbers and written without it.
+<<<

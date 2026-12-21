@@ -39,6 +39,17 @@ test('the policy allows no inline script and no eval', () => {
   assert.doesNotMatch(html, /<[^>]+\son\w+=/);
 });
 
+// M9 (OWASP ZAP baseline): styles come from the application's files only; the page writes style attributes (bar
+// widths, positions) but never a <style> element, so only attributes may be inline (style-src-attr)
+// @relation(SEC-0001, scope=function)
+test('the policy allows no inline style element, only style attributes', () => {
+  const dir = (name) => { const m = new RegExp('(?:^|;\\s*)' + name + ' ([^;]+)').exec(csp); return m ? m[1].trim() : null; };
+  assert.equal(dir('style-src'), "'self' file:");
+  assert.equal(dir('style-src-attr'), "'unsafe-inline'");
+  assert.equal(dir('style-src-elem'), null, 'elements fall back to style-src');
+  assert.doesNotMatch(html, /<style[\s>]/i);
+});
+
 test('only classic scripts, all local and present', () => {
   assert.doesNotMatch(html, /type="module"/);
   for (const ref of refs) {

@@ -5,11 +5,15 @@
 // @relation(FUL-0001, scope=file)
 // @relation(FUL-0002, scope=file)
 // @relation(FUL-0003, scope=file)
+// @relation(UI-0026, scope=file)
+// @relation(STO-0043, scope=file)
 // The Budget report and the Fulfilment Plan (the same page, with the source of the charge in `data.source`), drawn in
 // the browser from the data of CM.reports.budget.build (the original's dashboard/budget.py). The original's
 // static/js/budget.js, changed only where it touched the server or had to run again after a navigation:
 // CM.draw.budget(holder, data, host) instead of reading the page's JSON; the Year box goes to host.year(value)
-// (the page's address, ?year=) instead of reloading; it returns what disconnects its observer. The decisions are in
+// (the page's address, ?year=) instead of reloading; it returns what disconnects its observer; the scopes left out are
+// kept per data folder (`host.store`: they name its scopes); drawn again where it stands (`host.redraw`: a change in the
+// side panel, a refresh), the search and the folds stay as they were, as the original's page is not drawn again. The decisions are in
 // budget-core.js (tested under Node); this file is the wiring and needs a manual check against the UAT suite (WEB-BUD-*).
 (function () {
   "use strict";
@@ -18,6 +22,7 @@
   var SVG_NS = "http://www.w3.org/2000/svg";
   var HEIGHT = 260, MARGIN = { top: 24, right: 16, bottom: 26, left: 68 }, MIN_W = 280, Y_TICKS = 4;
   var BAR_FILL = 0.7, BAR_MAX_W = 140, LABEL_CHAR_W = 6.4, ALL = "all";
+  var kept = null; // {url, query, toggled}: the search and the folds when the page was left or drawn again
   var TEXTS = {
     budget: {
       store: "budget", name: "Budget", none: "budget", missing: "no plan or forecast for that year: not in the budget.",
@@ -52,11 +57,13 @@
   function mount(holder, data, host) {
     var YEAR = data.year;
     var T = TEXTS[data.source] || TEXTS.budget;
-    var STORE = { view: T.store + "-view", detail: T.store + "-detail", excluded: T.store + "-excluded" };
+    var STORE = { view: T.store + "-view", detail: T.store + "-detail", excluded: T.store + "-excluded" + (host.store ? ":" + host.store : "") };
+    var again = !!(host.redraw && kept && kept.url === host.url);
     // the plan is shown to compare, only when some contract has the real filled in (FUL-0002)
     var withPlan = data.source === "tracking" && data.contracts.some(function (c) { return c.real !== null; });
     var excluded = new Set(read(STORE.excluded, []));
-    var ui = { view: core.viewOf(read(STORE.view, core.DEFAULT_VIEW)), detail: read(STORE.detail, ALL), query: "", toggled: {} };
+    var ui = { view: core.viewOf(read(STORE.view, core.DEFAULT_VIEW)), detail: read(STORE.detail, ALL), query: again ? kept.query : "",
+      toggled: again ? Object.assign(Object.create(null), kept.toggled) : Object.create(null) };
     var state = { tree: null, list: [], labels: [] };
 
     var root = el(holder, "div", "bd");
@@ -86,11 +93,12 @@
       ui.view = core.viewOf(v); write(STORE.view, v); draw();
     });
     var detailSelect = control("Detail", [], "", function (v) {
-      ui.detail = v === ALL ? ALL : Number(v); write(STORE.detail, ui.detail); ui.toggled = {}; draw();
+      ui.detail = v === ALL ? ALL : Number(v); write(STORE.detail, ui.detail); ui.toggled = Object.create(null); draw();
     });
     var box = el(toolbar, "div", "bd-search");
     var search = el(box, "input", null, null, { type: "search", placeholder: "Search…", "aria-label": "Search contracts" });
     var clear = el(box, "button", null, "✕", { type: "button", "aria-label": "Clear the search" });
+    search.value = ui.query;
     search.addEventListener("input", function () { ui.query = search.value; draw(); });
     search.addEventListener("keydown", function (e) { if (e.key === "Escape") { search.value = ""; ui.query = ""; draw(); } });
     clear.addEventListener("click", function () { search.value = ""; ui.query = ""; draw(); search.focus(); });
@@ -313,7 +321,10 @@
       observer.observe(figure);
     }
     draw();
-    return function unmount() { if (observer) observer.disconnect(); };
+    return function unmount() {
+      if (observer) observer.disconnect();
+      kept = { url: host.url, query: ui.query, toggled: ui.toggled };
+    };
   }
 
   (window.CM = window.CM || {}).draw = Object.assign(window.CM.draw || {}, { budget: mount });

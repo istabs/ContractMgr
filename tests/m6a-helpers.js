@@ -37,7 +37,8 @@ const model = (texts) => M.build(Object.entries(texts).map(([p, t]) => io.parseF
 function ctx(m, opts = {}) {
   const actor = W.actor(m, opts.who === undefined ? 'a' : opts.who);
   return { model: m, route: R.parse(opts.hash || '#/'), actor, can: W.permissions(actor, !!opts.readOnly), readOnly: !!opts.readOnly,
-    form: opts.form || null, folderName: opts.folder || 'test', today: () => opts.today || '2026-06-01' };
+    form: opts.form || null, folderName: opts.folder || 'test', folderKey: opts.folderKey || opts.folder || 'test', redraw: !!opts.redraw,
+    today: () => opts.today || '2026-06-01' };
 }
 
 // A shell over a folder in memory: `make(hash)` gives a context whose run/done/say/render do what main.js does, and

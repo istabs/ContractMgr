@@ -129,12 +129,14 @@ Chrome or Edge.</p>`);
     var stack = loadStack(), back = RT.arrive(stack, route.url);
     if (back.scroll !== null) {
       saveStack(back.stack);
+      // the panel first, as the original's return-to.js: the page with it is as tall as it was when it was left, so
+      // the scroll is not cut (it puts the view back: the item is marked, not scrolled to)
+      if (back.panel && shell.panel) shell.panel.reopen(back.panel, { restore: true });
       window.scrollTo(0, back.scroll);
       view.querySelectorAll('[data-keep-scroll]').forEach(function (box) {
         var at = back.inner[box.getAttribute('data-keep-scroll')];
         if (at) { box.scrollLeft = at[0]; box.scrollTop = at[1]; }
       });
-      if (back.panel && shell.panel) shell.panel.reopen(back.panel);
       stack = back.stack;
     } else if (isNew) window.scrollTo(0, 0);
     view.querySelectorAll('a[data-back], a[data-back-own]').forEach(function (a) {
@@ -151,11 +153,13 @@ Chrome or Edge.</p>`);
   }
 
   // What a page is given (Architecture.md, "How a page is built").
-  function context(route, inPanel) {
+  // `redraw`: the view is drawn again where it stands (a refresh, an action, "Who am I?"), not reached by navigation.
+  function context(route, inPanel, redraw) {
     var m = shell.repo.model, actor = W.actor(m, shell.who);
     return {
       repo: shell.repo, model: m, route: route, actor: actor, can: W.permissions(actor, shell.readOnly),
-      readOnly: shell.readOnly, demo: shell.demo, folderName: shell.storage.name, version: CM.version, panel: !!inPanel,
+      readOnly: shell.readOnly, demo: shell.demo, folderName: shell.storage.name, folderKey: shell.folder, version: CM.version,
+      panel: !!inPanel, redraw: !!redraw,
       form: shell.formState && shell.formState.url === route.url ? shell.formState : null,
       today: today, href: R.href, withQuery: function (changes, keepPage) { return R.withQuery(route, changes, keepPage); },
       back: function (fallback) { var t = RT.backTarget(loadStack(), route.url); return t ? '#' + t : fallback; },
@@ -174,8 +178,8 @@ Chrome or Edge.</p>`);
     if (fn) { try { fn(); } catch (e) { console.error(e); } }
   }
 
-  function draw(target, route, inPanel) {
-    var page = pageOf(route), ctx = context(route, inPanel), body;
+  function draw(target, route, inPanel, redraw) {
+    var page = pageOf(route), ctx = context(route, inPanel, redraw), body;
     try {
       body = page.render(ctx);
       document.title = (page.title ? page.title(ctx) : 'ContractMgr') + ' · ' + (shell.repo.model.settings.organisation || shell.storage.name);
@@ -197,12 +201,16 @@ Chrome or Edge.</p>`);
   }
 
   // Draw the current route; `isNew`: reached by navigation (scroll to the top, or back to where it was left).
+  // The same view drawn again keeps its side panel open on the item it shows (UI-0026); otherwise the panel is closed.
+  // @relation(UI-0026, scope=function)
   function render(isNew) {
     if (!shell.repo) return;
     var route = R.parse(location.hash);
+    var before = !isNew && shell.panel && shell.route && shell.route.url === route.url ? shell.panel.state() : null;
     shell.route = route;
+    document.body.classList.remove('has-panel'); // the view is drawn with its panel closed; wire() opens it again
     unmount();
-    var drawn = draw(view, route, false);
+    var drawn = draw(view, route, false, !isNew);
     shell.page = drawn.page;
     // errors of a refused form that none of its fields shows (errors.leftOver)
     if (shell.formState && shell.formState.url === route.url && !shell.formState.shown) {
@@ -210,7 +218,7 @@ Chrome or Edge.</p>`);
       var left = E.leftOver(shell.formState.errors, shell.formState.fields || []);
       if (left) say(left, 'error');
     }
-    shell.panel = DP.wire(view, function (panel, hash) { draw(panel, R.parse(hash), true); });
+    shell.panel = DP.wire(view, function (panel, hash) { draw(panel, R.parse(hash), true); }, before);
     shell.dirty = false;
     arrived(route, isNew);
   }

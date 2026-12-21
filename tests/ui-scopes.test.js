@@ -14,6 +14,7 @@
 // @relation(STO-0007, scope=file)
 // @relation(STO-0022, scope=file)
 // @relation(SEC-0004, scope=file)
+// @relation(STO-0043, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('./m6a-helpers.js');
@@ -130,6 +131,13 @@ test('fold: the ids collapsed hide every row below them, are kept per folder, an
   assert.doesNotMatch(out, /data-id="2"[^>]* hidden>/);
   // another folder keeps its own
   assert.doesNotMatch(tree(m, { folder: 'other' }), /aria-expanded="false"/);
+  // two folders of the same name are two folders: the key is the shell's key of the folder, as "Who am I?" (M9, uat-a F1)
+  store.set('scopeTree:folder:A1', ['4']);
+  assert.match(tree(m, { folder: 'data', folderKey: 'folder:A1' }), /aria-expanded="false"/);
+  assert.doesNotMatch(tree(m, { folder: 'data', folderKey: 'folder:B2' }), /aria-expanded="false"/, 'another folder called data');
+  assert.doesNotMatch(tree(m, { folder: 'data', folderKey: 'files:data' }), /aria-expanded="false"/, 'the same name opened read-only');
+  assert.doesNotMatch(tree(m, { folder: 'data', folderKey: 'demo' }), /aria-expanded="false"/);
+  assert.equal(store.get('scopeTree:data').length, 0, 'never under the name');
   // a store with junk (not a list, numbers) is as empty
   for (const junk of ['x', 7, [1, null, {}], null]) { store.set('scopeTree:test', junk); assert.doesNotMatch(tree(m), /class="node scope-node"[^>]* hidden>/); }
   // collapsing is the view of anyone: a viewer's tree hides rows too
@@ -226,6 +234,23 @@ test('detail: the end of the chart is the scope\'s own end date, else that of th
   assert.equal(P.endOf(m, m.scope.get('5')), null);
   const c = H.model(H.folder({ scopes: [sc('1', 'G', undefined, { ended: '2026-12-31' })], contracts: { c1: contract({ number: '1/2024', scope: '1', value: '120.00', starts_on: '2026-01-01', ends_on: '2027-12-31' }) } }));
   assert.match(s(P.detail.render(H.ctx(c, { hash: '#/scopes/1' }))), /<line class="sp-ended"/);
+});
+
+// M9 (reqs F2): the tooltip of a step names the supplier, as on a supplier's page and in the original
+// (price_chart.build: c.supplier.name if c.supplier_id else ""); none, or one that is no record: no line
+// @relation(SCP-0015, scope=function)
+// @relation(CTR-0030, scope=function)
+test('detail: the price chart names the supplier of each contract in its tooltip', () => {
+  const m = H.model(H.folder({ scopes: [sc('1', 'Apps')], suppliers: [{ id: 's1', name: 'Acme <b>Lda</b>' }],
+    contracts: { c1: contract({ number: '1/2024', scope: '1', supplier: 's1', value: '1200.00', starts_on: '2024-01-01', ends_on: '2024-12-31' }),
+      c2: contract({ number: '2/2025', scope: '1', value: '1200.00', starts_on: '2025-01-01', ends_on: '2025-12-31' }),
+      c3: contract({ number: '3/2026', scope: '1', supplier: 'gone', value: '1200.00', starts_on: '2026-01-01', ends_on: '2026-12-31' }) } }));
+  const titles = (out) => [...s(out).matchAll(/<a class="sp-step"[^>]*>\s*<title>([^<]*)<\/title>/g)].map((x) => x[1]);
+  const t = titles(P.detail.render(H.ctx(m, { hash: '#/scopes/1', today: '2024-06-01' })));
+  assert.equal(t.length, 3);
+  assert.match(t[0], /^Contract 1\/2024\nAcme &lt;b&gt;Lda&lt;\/b&gt;\n2024-01-01 → 2024-12-31/);
+  assert.match(t[1], /^Contract 2\/2025\n2025-01-01/, 'no supplier: no line');
+  assert.match(t[2], /^Contract 3\/2026\n2026-01-01/, 'a supplier that is no record: no line');
 });
 
 test('detail: an id that is no scope is Not Found, for every role', () => {

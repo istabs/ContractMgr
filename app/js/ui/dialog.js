@@ -25,18 +25,26 @@
         return html`<button type="button" data-i="${i}"${H.attr('class', b.cls)}>${b.label}</button>`;
       })}</div></form>`);
       dlg.setAttribute('aria-labelledby', 'cm-dialog-text');
-      var value = null;
-      dlg.addEventListener('click', function (ev) {
-        var b = ev.target.closest && ev.target.closest('button[data-i]');
-        if (!b) return;
-        value = buttons[Number(b.getAttribute('data-i'))].value;
-        dlg.close();
-      });
-      dlg.addEventListener('close', function () {
+      // @relation(UI-0022, scope=function)
+      // The answer is given when the button is pressed or Escape is (`cancel`), not in the `close` event, which Chrome
+      // sends with the next frame: a tab that is not painted never sends it (M9). `close` alone is a dialog closed some
+      // other way: no answer. Given once.
+      var answered = false;
+      function finish(value) {
+        if (answered) return;
+        answered = true;
+        if (dlg.open) dlg.close();
         dlg.remove();
         if (back && typeof back.focus === 'function' && root.document.contains(back)) back.focus();
         resolve(value);
+      }
+      dlg.addEventListener('click', function (ev) {
+        var b = ev.target.closest && ev.target.closest('button[data-i]');
+        if (!b) return;
+        finish(buttons[Number(b.getAttribute('data-i'))].value);
       });
+      dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); finish(null); });
+      dlg.addEventListener('close', function () { finish(null); });
       root.document.body.appendChild(dlg);
       dlg.showModal();
       var first = dlg.querySelector('button.default') || dlg.querySelector('button');

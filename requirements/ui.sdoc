@@ -221,7 +221,8 @@ The Archive/Restore button of a contract or tender and the Replan due dates butt
 panel that shows the item stays where it is and its detail is replaced by the updated one
 (button, state, journal and a confirmation toast). When the item is shown in the side panel
 of the Contracts Gantt, the chart shall be redrawn with the change (archived items appear or
-disappear according to its Archive toggle), keeping its folds, filters and scroll. Without
+disappear according to its Archive toggle), keeping its folds, filters, search and scroll; the
+item stays marked and the chart is not scrolled to it (UI-0026). Without
 JavaScript the button works as before and returns to the item.
 <<<
 
@@ -293,7 +294,9 @@ A question the application asks before it acts (a deletion, reload or overwrite)
 shall be a dialog over the page that keeps the keyboard inside it, answers Cancel
 to Escape, and gives the focus back to where it was when it closes. The wording of
 a deletion's question shall be the original's ("Delete this record?", "Delete
-<name>?"); nothing is done unless the person agrees.
+<name>?"); nothing is done unless the person agrees. The answer shall be taken
+when the button is pressed or Escape is, without waiting for the browser to draw
+the page again (a window in the background is not drawn).
 <<<
 
 [REQUIREMENT]
@@ -333,4 +336,19 @@ Durations and the selectors of the Activity report are in the address, so that
 reloading and "‹ Back" keep them; a parameter that is no valid choice is the
 original's default. Nothing a page draws can run code: every value is escaped, and
 the only style written is a number or a colour.
+<<<
+
+[REQUIREMENT]
+UID: UI-0026
+TITLE: A view drawn again where it stands keeps what the person was looking at
+STATEMENT: >>>
+When the page draws the same view again without the person leaving it (the folder
+read again when the window gets the focus, a change made in the side panel or in
+place, another person chosen in "Who am I?", Reload after a conflict), the side
+panel shall stay open on the same item, scrolled as it was, with its row still
+selected and the view still beside it; the Contracts Gantt shall keep its search,
+the Budget and the Fulfilment Plan their search and the scopes folded by a click,
+and the Procurement Priority its scenario, scale, priorities shown, filter, sort
+and the tender pinned. A view reached by navigation starts as the original's page
+does.
 <<<

@@ -57,8 +57,14 @@
   }
 
   // Browser: the wiring of a view drawn into `view`. `show(panelElement, hash)` draws the item of `hash` into the
-  // panel (the shell renders its route with ctx.panel). Returns {open(hash), close()}; called after each render.
-  function wire(view, show) {
+  // panel (the shell renders its route with ctx.panel). Called after each render. `previous` ({url, scroll}, from
+  // state() of the wiring it replaces): the same view drawn again (a refresh, a change made in the panel, "Who am I?")
+  // keeps its panel open on the same item, scrolled as it was, as the original swaps only the panel's content; the
+  // event says `restore`, so the Gantt marks the item without scrolling to it (UI-0026, GNT-0008).
+  // Returns {reopen(url, opts), close(), state()}.
+  // @relation(UI-0026, scope=function)
+  // @relation(GNT-0008, scope=function)
+  function wire(view, show, previous) {
     var layoutEl = view.querySelector('#split-layout'), panel = view.querySelector('#detail-panel');
     if (!layoutEl || !panel) return null;
     var buttons = view.querySelectorAll('[data-detail-mode]'), current = mode();
@@ -82,13 +88,22 @@
       if (current === 'page') close();
       if (remember) { try { root.localStorage.setItem(KEY, current); } catch (e) { /* not kept */ } }
     }
-    function open(link, hash) {
+    function open(link, hash, restore) {
       panel.hidden = false;
       panel.setAttribute('data-panel-url', hash.replace(/^#/, '')); // return-to remembers it when a link leaves the view
       root.document.body.classList.add('has-panel');
       selected(link);
-      root.document.dispatchEvent(new CustomEvent('detail-panel:change', { detail: { href: hash } }));
+      root.document.dispatchEvent(new CustomEvent('detail-panel:change', { detail: { href: hash, restore: !!restore } }));
       show(panel, hash);
+    }
+    // Coming back to a view that was left with the panel open (return-to), or the view drawn again: open it again, if
+    // panels are in use. `opts.restore`: the view is put back as it was (no scrolling to the item).
+    function reopen(url, opts) {
+      if (current !== 'panel' || root.innerWidth < MIN_WIDTH || typeof url !== 'string' || url.charAt(0) !== '/' || url.charAt(1) === '/') return false;
+      var hash = '#' + url;
+      var link = Array.prototype.filter.call(layoutEl.querySelectorAll('a[data-detail]'), function (a) { return a.getAttribute('href') === hash; })[0];
+      open(link || null, hash, !!(opts && opts.restore));
+      return true;
     }
     buttons.forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-detail-mode'), true); }); });
     layoutEl.addEventListener('click', function (ev) {
@@ -99,15 +114,15 @@
       open(link, link.getAttribute('href'));
     });
     setMode(current, false);
+    if (previous && previous.url && reopen(previous.url, { restore: true })) panel.scrollTop = previous.scroll || 0;
     return {
-      // Coming back to a view that was left with the panel open (return-to): open it again, if panels are in use.
-      reopen: function (url) {
-        if (current !== 'panel' || root.innerWidth < MIN_WIDTH || typeof url !== 'string' || url.charAt(0) !== '/' || url.charAt(1) === '/') return;
-        var hash = '#' + url;
-        var link = Array.prototype.filter.call(layoutEl.querySelectorAll('a[data-detail]'), function (a) { return a.getAttribute('href') === hash; })[0];
-        open(link || null, hash);
-      },
-      close: close
+      reopen: reopen,
+      close: close,
+      // what is open in the panel, for the wiring of the same view drawn again: {url, scroll}, or null
+      state: function () {
+        var url = panel.hidden ? null : panel.getAttribute('data-panel-url');
+        return url ? { url: url, scroll: panel.scrollTop || 0 } : null;
+      }
     };
   }
 

@@ -66,6 +66,24 @@ test('workflow: a state opens its tenders; durations: buttons in the address, se
   assert.doesNotMatch(draw('durations', example, '#/durations?type=nope'), /undefined|NaN/);
 });
 
+// M9 (visual F1): the original prints the floats of dashboard/durations.py with Django in pt-pt (141,0), its ints as
+// they are; the expected texts are those of the original's page for the same folder (tools/visual, x-durations-cpub)
+// @relation(DUR-0004, scope=function)
+test('durations: the averages, deviations and days in months written as the original writes a float', () => {
+  const d = draw('durations', example, '#/durations?type=cPub');
+  assert.match(d, /go → ismn: 30 d \(verified 66,5 d\) · ismn → done: 120 d \(verified 141,0 d\) · total: 210 d \(verified 207,5 d\) · 7 months ≈ 213,1 d/);
+  assert.match(d, /<span class="cd-total">150 d · 7 m<\/span>[\s\S]*<span class="cd-total">210 d<\/span>[\s\S]*<span class="cd-total">214,5 d<\/span>/);
+  assert.match(d, /<td>28<\/td>\s*<td>30,0<\/td>\s*<td class="cd-over">\+2,0<\/td>/);
+  assert.match(d, /<td>15,0<\/td>\s*<td class="cd-under">0,0<\/td>/);
+  assert.match(d, /<td class="cd-under">-3,0<\/td>/);
+  assert.match(draw('durations', example, '#/durations'), /2 months ≈ 60,9 d/);
+  // no tender with dates: the records' bar is the int 0, no average is a float
+  const m = H.model(H.folder({ types: [{ id: 'x', code: 'X', phase_offsets: { start: 10 } }] }));
+  const z = draw('durations', m, '#/durations');
+  assert.match(z, /<span class="cd-total">0 d<\/span>/);
+  assert.doesNotMatch(z, /,0/);
+});
+
 test('styled: numbers and a colour only', () => {
   assert.equal(s(P.styled({ width: '33.33' })), ' style="width: 33.33%"');
   assert.equal(s(P.styled({ height: 4, background: '#abc' })), ' style="height: 4px; background: #abc"');
@@ -100,9 +118,16 @@ test('activity: a custom period of 0001 to 9999 draws at most MAX_BARS bars, wit
   const t0 = Date.now();
   const out = draw('activity', m, '#/activity?user=X&period=custom&from=0001-01-01&to=9999-12-31');
   assert.ok(Date.now() - t0 < 5000);
-  const summary = out.split('Entries per month')[1].split('</section>')[0];
+  // the heading says what a bar covers (M9, uat-c F6): 9999 years in runs of 84 (ACT-0009)
+  const summary = out.split('Entries per 84 years')[1].split('</section>')[0];
   assert.ok((summary.match(/class="ar-bar-row/g) || []).length <= P.MAX_BARS);
-  assert.match(out, /Entries per month/);
+  assert.doesNotMatch(out, /Entries per month/);
+  const per = (from, to) => draw('activity', m, '#/activity?user=X&period=custom&from=' + from + '&to=' + to).match(/Entries per ([^<]*)</)[1];
+  assert.equal(per('2016-01-01', '2025-12-31'), 'month', '120 months: as the original');
+  assert.equal(per('2016-01-01', '2026-01-31'), 'year', '121 months: by year');
+  assert.equal(per('1906-01-01', '2026-12-31'), '2 years', '121 years: runs of two');
+  assert.equal(per('2026-12-01', '2026-12-10'), 'day');
+  assert.equal(P.coarsened([{ label: 'Mon 01/01', value: 1 }], 'day').grain, 'day');
   const bars = [];
   for (let i = 0; i < 300; i++) bars.push({ label: 'Jan ' + String(2000 + Math.floor(i / 12)).padStart(4, '0'), value: i === 7 ? 5 : 0, weekend: false, width: 0 });
   assert.equal(P.coarsen(bars.slice(0, 120), 'month').length, 120, 'at the limit nothing changes');
@@ -194,6 +219,30 @@ test('mount: a page that is drawn by a script gives the shell what undoes it', (
     const undo = P.gantt.mount(view, H.ctx(example, { hash: '#/gantt' }));
     assert.equal(undo(), 'undone');
     assert.equal(P.gantt.mount({ querySelector: () => null }, H.ctx(example, { hash: '#/gantt' })), null);
+  } finally { delete global.CM; }
+});
+
+// M9 (uat-c F2, F4; uat-a F1): a view drawn again where it stands tells the script so, which keeps its search, folds
+// and choices; what names the folder's records is kept under the folder's key, never its name (UI-0026, STO-0043)
+// @relation(UI-0026, scope=function)
+// @relation(STO-0043, scope=function)
+test('mount: the scripts are told whether the view is drawn again, and the key of the data folder', () => {
+  const seen = [];
+  global.CM = { draw: {} };
+  for (const name of ['gantt', 'budget', 'priority']) global.CM.draw[name] = (holder, data, host) => { seen.push([name, host.url, host.redraw, host.store]); };
+  try {
+    for (const [page, hash, name] of [['gantt', '#/gantt', 'gantt'], ['budget', '#/budget?year=2027', 'budget'], ['fulfilment', '#/fulfilment', 'budget'], ['priority', '#/priority', 'priority']]) {
+      const view = { querySelector: (q) => (q === '#' + name + '-root' ? {} : null) };
+      for (const [redraw, key] of [[false, 'folder:A1'], [true, 'folder:B2'], [true, 'demo'], [false, 'files:data']]) {
+        draw(page, example, hash);
+        P[page].mount(view, H.ctx(example, { hash, folder: 'data', folderKey: key, redraw }));
+        assert.deepEqual(seen.pop(), [name, hash.slice(1), redraw, key], page + ' ' + key);
+      }
+      draw(page, example, hash);
+      const bare = H.ctx(example, { hash }); delete bare.folderKey; delete bare.redraw;
+      P[page].mount(view, bare);
+      assert.deepEqual(seen.pop(), [name, hash.slice(1), false, ''], 'no key: the browser-wide one');
+    }
   } finally { delete global.CM; }
 });
 
