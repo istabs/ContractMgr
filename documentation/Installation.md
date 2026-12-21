@@ -95,4 +95,4 @@ The scan only reads; it targets the port you gave and nothing else.
 
 ## Licences
 
-The only library, [smol-toml](../vendor/smol-toml/LICENSE) 1.9.1 (BSD-3-Clause), is in `vendor/`, pinned with its licence. ZAP, StrictDoc and the original are tools you install yourself and are not part of the application.
+The software is under the EUPL-1.2 ([LICENSE](../LICENSE)); this documentation and the requirements are under CC BY 4.0 ([text](LICENSE-CC-BY-4.0.txt)). The only library, [smol-toml](../vendor/smol-toml/LICENSE) 1.9.1 (BSD-3-Clause), is in `vendor/`, pinned with its licence. ZAP, StrictDoc and the original are tools you install yourself and are not part of the application.

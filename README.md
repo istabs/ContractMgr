@@ -47,6 +47,12 @@ The oracle, the visual comparison and the ZAP baseline need the original and oth
 - The local server listens on this computer only and serves only the application's files.
 - Never put the real data or database dumps in git: `data/` is ignored.
 
+## Licence
+
+- **The software** (`app/`, `sw.js`, `serve.js`, `tools/`, `tests/`, `uat/`, `example/` and the other files that run or test the application) is licensed under the [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).
+- **The documentation** (`README.md`, `documentation/` and the requirements in `requirements/`) is licensed under [Creative Commons Attribution 4.0 International](documentation/LICENSE-CC-BY-4.0.txt) (CC BY 4.0): use and adapt it freely, with credit.
+- The library in `vendor/` keeps its own licence, below.
+
 ## Third-party software
 
 [smol-toml](vendor/smol-toml/LICENSE) 1.9.1, BSD-3-Clause, in `vendor/smol-toml/`: the only library. The pages' scripts and styles are the original ContractMgr's, adapted where they touched the server ([Architecture](documentation/Architecture.md)).
