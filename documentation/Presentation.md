@@ -42,7 +42,7 @@ Through a synchronised folder; a save asks before overwriting another person's c
 
 ## Moving the data
 
-One export of the database, converted and checked (milestone M2).
+One export of the database, converted by `npm run convert` and checked by counts and references (milestone M2). The cut-over (a final export, the checks, a day of use in parallel with the original, then the original archived) is done once, with the people who use it.
 
 ---
 
@@ -52,7 +52,19 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ---
 
-## Status
+## Status: version 1.0.0
+
+ContractMgr2 1.0.0 does what ContractMgr does, page for page: every page of the original, in both themes, was photographed beside the original's (55 pages and 11 further states), the 228 acceptance tests were walked in headless Chrome, and each of the 230 requirements was walked and recorded (206 met, 5 met with a clause that only a browser shows, 19 withdrawn with their reason, none missing). 1 042 automated tests pass. The documentation is complete: [User Manual](User%20Manual.md), [Training](Training.md) (eleven modules with exercises on the example data), [Installation](Installation.md) and the technical documents. It is published as a static site (GitHub Pages workflow ready; no remote yet).
+
+What is left is the cut-over with the real data (Migration) and what only a person can check: saving to a real disk folder, opening from `file://`, Safari, Firefox and Edge, a real synchronisation client, installing the app, printing, and the load time of the real folder.
+
+### Release 1.0.0
+
+- The version is 1.0.0 in `package.json`, `app/js/version.js` (shown in Settings) and the service worker's cache name.
+- Added in M10: the GitHub Pages workflow (`.github/workflows/pages.yml`: runs `npm test`, publishes the files of the application and the example), the ZAP automation plan (`tools/zap/baseline.yaml`), the final README and Installation, the Training modules for scopes, people, titles and procedure types, the manual without its "later version" notes.
+- Before it: M0 skeleton and proofs; M1 data format; M2 oracle, example and migration; M3 the rules ported and checked against the original's own results; M4 repository and services; M5 shell and Suppliers; M6 the pages; M7 budgeting and the tender plan; M8 dashboard and reports; M9 audit and hardening (below).
+
+---
 
 Milestone M9 (audit of parity and of the folder): the fixes of the audit: a folder that is gone, a save that fails half-way or leaves an empty file, references to missing records kept, saves that read the folder first, `settings.toml` problems named as the reason, ids such as `constructor` in the reports, journal links to records made here, the manifest only when served. Then the behaviour of the pages: the side panel and the reports' search, folds and choices kept when a page is drawn again (a refresh on focus, an action in the panel), the scope tree and the reports' folds kept per data folder, the Priority map's highlight, the Durations' numbers written as the original, the Activity heading per year, the supplier in the scope's price chart, the space after a todo's box, two changes of the same second in order, the Content-Security-Policy narrowed to inline style attributes. The record of the audit is the [Parity Audit](Parity%20Audit.md): of 230 requirements, 206 met, 5 met with a clause that only a browser shows (each walked by an acceptance test), 19 withdrawn, none missing; the acceptance tests revised (the administration site's withdrawn, no sign-in or tenants left), and 1 042 automated tests, among them the original's tests of its stylesheets, theme, manifest and menubar.
 
@@ -68,20 +80,16 @@ Milestone M6c (second part): the **tender pages**: the list (group, state, scope
 
 Milestone M6c (first part): **both journals** (the *+* window dated today, the entry form, todos with their box, corrections of a change of state, deletion by role, entries shared by the lots of a tender), the **notes editor** with its toolbar, links and pictures written to the folder's `images/` and shown from it, and the **Todos** page with the number in the menubar.
 
+Milestone M6a: **Scopes** (the tree with collapsing, dragging, moving several, Undo, dates and the scope's page), **People** (the inline grid and backlinks), **Titles** and **Procedure types**, with the roles and refusals of the original.
+
 Milestone M6b: the **contract pages**: the list (search, filters, sorts, paging, count and total, side panel), the contract's page with its journal and budget summary, the form with the number suggested, Archive and Restore in place, Delete by role.
 
 Milestone M5: the shell and the first page. Opening a folder (read-write, read only, or the demonstration), the original's menubar, Who am I and roles, Settings, the problems of the folder, refresh when the window comes back, the helpers every page is built with, and **Suppliers**: the list sorted by its headers, the supplier's page with its contracts by year and the price chart, the form, and deletion refused with links to what uses the supplier. The other pages say which milestone brings them.
 
 ---
 
-## Next
+## Decisions taken
 
-Milestone M6a: **Scopes** (the tree with collapsing, dragging, moving several, undo, the Move form and the scope page), **People** (inline grid), **Titles** and **Procedure types**, with the roles and refusals of the original.
-
-M6 builds scopes, people, titles, procedure types, contracts and tenders on the pattern of the Suppliers pages (Architecture, "How a page is built").
-
----
-
-## Decisions to confirm before M1
-
-The choices D1 to D9 of the plan, above all D2: is losing editing in Safari and on phones acceptable?
+- D1 records are TOML files in a folder; D2 editing only in Chrome and Edge, other browsers read only; D3 one folder is one organisation; D4 no sign-in (roles decide what is shown, not who may write the folder); D5 no administration site; D6 the Obsidian importers are not ported; D7 several people through a synchronised folder, a save asks before overwriting; D8 interface in English, Django's form messages in Portuguese as in the original. Reasons: [Differences from ContractMgr](Differences%20from%20ContractMgr.md).
+- Open for the people who decide: who needs Safari or a phone today (D2); where the shared folder lives and who may write it (D4, D7).
+- Next, with the people who use it: the cut-over, then archiving ContractMgr.

@@ -1,0 +1,48 @@
+# OWASP ZAP 2.17.1 automation plan: the baseline of M9 (passive scan after a spider and an AJAX spider over the demonstration).
+# It is a template: replace the two placeholders before running it, for instance
+#   sed -e 's/__PORT__/8785/g' -e 's|__REPORT_DIR__|/tmp/zap-report|g' tools/zap/baseline.yaml > /tmp/zap-plan.yaml
+#   __PORT__        a FREE port that `NO_OPEN=1 node serve.js <port>` listens on (never 8000, never the port of another tool)
+#   __REPORT_DIR__  an existing folder outside the project, where zap-report.json and zap-report.md are written
+# See documentation/Installation.md, "Security check with OWASP ZAP".
+env:
+  contexts:
+    - name: contractmgr2
+      urls: ["http://localhost:__PORT__"]
+      includePaths: ["http://localhost:__PORT__.*"]
+  parameters:
+    failOnError: true
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 20
+      scanOnlyInScope: true
+  - type: spider
+    parameters:
+      context: contractmgr2
+      url: "http://localhost:__PORT__/"
+      maxDuration: 3
+  - type: spider
+    parameters:
+      context: contractmgr2
+      url: "http://localhost:__PORT__/?demo"
+      maxDuration: 3
+  - type: spiderAjax
+    parameters:
+      context: contractmgr2
+      url: "http://localhost:__PORT__/?demo"
+      maxDuration: 4
+      browserId: chrome-headless
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: "__REPORT_DIR__"
+      reportFile: zap-report.json
+  - type: report
+    parameters:
+      template: traditional-md
+      reportDir: "__REPORT_DIR__"
+      reportFile: zap-report.md
