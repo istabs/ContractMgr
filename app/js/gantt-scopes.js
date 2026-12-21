@@ -582,7 +582,7 @@
         var details = el(out, "details", "gs-undated");
         details.open = undatedOpen;
         details.addEventListener("toggle", function () { undatedOpen = details.open; });
-        // the original passes the text as the class (an empty summary): a defect of the original, mended (GNT-0005)
+        // the original passes the text as the class (an empty summary): a defect of the original, mended (GNT-0006)
         el(el(details, "summary"), "strong", null, "No dates (not in the chart): " + undated.length);
         var p = el(details, "p");
         undated.forEach(function (item, i) {

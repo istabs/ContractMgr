@@ -43,6 +43,6 @@ Open `tools/visual/out/index.html`: for each page and theme, the original on the
 
 ## Reading the result
 
-A difference is one of three things: a bug of ContractMgr2, a deliberate difference (recorded in [Differences from ContractMgr](Differences%20from%20ContractMgr.md)), or a difference of the data (none so far: the demo is the fixture). Known on every page: the demonstration banner, the *Who am I?* box in place of the original's user and *Sign out*, the menubar 2 px taller, and on every form the original's template comment printed above the buttons.
+A difference is one of three things: a bug of ContractMgr2, a deliberate difference (recorded in [Differences from ContractMgr](Differences%20from%20ContractMgr.md)), or a difference of the data (none so far: the demo is the fixture). Known on every page: the demonstration banner, the *Who am I?* box in place of the original's user and *Sign out*, the menubar 2 px taller, and on every form the original's template comment printed above the buttons. On the Gantt, the list of items without dates is titled *No dates (not in the chart): N* where the original's title is an empty line (GNT-0006).
 
 The fixture's suppliers 2 and 3 each have only a planned contract, which a supplier's page leaves out of the contracts won: both pages show *Contracts won — No contracts.* So the page of a supplier without contracts won is photographed (twice), and that of a supplier with exactly one contract won is not.

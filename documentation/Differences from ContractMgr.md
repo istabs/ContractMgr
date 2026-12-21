@@ -102,7 +102,7 @@ The data of every report is the original's for the same records (checked against
 
 ## Reports (M8b, the pages)
 
-The Dashboard and the seven report pages look and behave as the original's (compared side by side in both themes with `npm run visual`: only the demonstration banner, the who-am-I box in the menubar and a 2 px taller menubar differ). What differs:
+The Dashboard and the seven report pages look and behave as the original's (compared side by side in both themes with `npm run visual`: only the demonstration banner, the who-am-I box in the menubar, a 2 px taller menubar and, on the Gantt, the title of the list of items without dates, *No dates (not in the chart): N*, empty in the original ([Page behaviour](#page-behaviour-m9)), differ). What differs:
 
 - **Activity bars.** A period of more than 120 bars (the original draws one per month for a period over 120 days) is drawn with at most 120: by year, or by runs of years labelled `0001–0084`, each bar the sum of the entries it covers. A custom period of 0001 to 9999 gave about 120 000 bars (ACT-0009).
 - **Addresses.** The Year of the Budget, Fulfilment Plan and Priority map, the Type of the Durations and every selector of the Activity report are in the page's hash address; changing one goes to that address instead of reloading the page. The Highlights link and the form after a save go to `#/activity/highlights?user=…`.
