@@ -37,6 +37,12 @@ Some inputs make the original raise an exception (a server error page). The port
 | A budget field named with digits that are not decimal, such as `forecast-²` (only a hand-made request sends one) | `int()` fails | ignored, as any other name that is not a field |
 | Undo a move after someone moved the old parent inside the moved scope | the scopes are put back and their paths no longer agree | refused, and the move is removed from the history (SCP-0010) |
 | A contract created after another was renumbered by hand to the next generated number (`ctr-2026-002` while the counter is at 1) | the database refuses the repeat (`IntegrityError`, `uniq_generated_number`) | the next free number is given, `ctr-2026-003`, and the counter moves to it (CTR-0010) |
+| Duration by procedure type: a type whose estimated or average days add up to 0 with some not 0 (negative offsets) | divides by zero | the bar is drawn without the days written in it (DUR-0003) |
+| Dashboard: a contract in force ending in the last 30 days of the year 9999, looked at for continuity | `OverflowError` | the limit is held to 9999-12-31 (DSH-0004) |
+| Dashboard and Gantt: a "today", contract or tender whose months or next day pass the years 1 to 9999 | `OverflowError` | held to 0001-01-01 or 9999-12-31 (DSH-0004, GNT-0002) |
+| Activity: a custom period that ends on 9999-12-31 | `OverflowError` stepping past the last bar | the last bar is the one of 9999-12-31 (ACT-0003) |
+| Priority map: a "go by" day before the year 1 (a need early in the year 1 and a long procedure) | `OverflowError` | 0001-01-01 (PRI-0003) |
+| `?year=` of the Budget, Fulfilment Plan or Priority map with digits that are not decimal, such as `²` | `int()` fails | ignored, as a year that is not given (BUD-0001) |
 
 ## Stricter than the original
 
@@ -81,6 +87,14 @@ The area is the original's and gives the same amounts, messages and boxes after 
 - After the **Log window** saves, the journal is shown open with the new line (the original reloaded the page at `#journal`); after the entry form, the notes page or the correction of a change of state, the record's journal is open as well.
 - **Tenders** (second part): the workflow Gantt of a tender is drawn as the original's (editing it on the page arrived with M7: see [Editing a tender's plan](#editing-a-tenders-plan-m7)); the chart's axis keeps the room after the end of the plan that the original leaves for editors, so that the bars stand where the original draws them. The positions of the bars are written by the page from the numbers it computed (`place()`), the only `style` attribute a page writes. A tender's *Lots* lists the tenders of the pairs stored in either file, as the original's symmetrical relation did; a lot whose file is missing or can't be read is not listed, and the form keeps it (STO-0023, TND-0026). **Filter** on the tender list keeps the sort, as on contracts.
 - The **Todos** list links to the contract or tender page; the original's link also scrolled to its journal (`#journal`), which a hash address can't hold.
+
+## Reports (M8a, the data)
+
+The data of every report is the original's for the same records (checked against the original over the example and a generated set of about 450 cases: [Reports](Reports.md)). What a database could not hold and a folder can:
+
+- A reference to a record that does not exist or whose file could not be read (a scope, supplier, person, procedure type or tender) counts as no reference in every report: the contract is under no scope, has no supplier, and so on.
+- In the Activity report's list of people, two names that differ only in letter case are one person; the original keeps either, in an order Python does not fix, ContractMgr2 the first in code point order (`Ana` before `ana`).
+- Amounts are added in integer cents, exact up to 90 071 992 547 409,91 € in all; the original's decimal sum has no such limit (the value of the contracts in force on the dashboard).
 
 ## The shell
 

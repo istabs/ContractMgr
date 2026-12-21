@@ -156,6 +156,7 @@ Each milestone ends with its documents written or updated **in the same branch**
 | `documentation/Differences from ContractMgr.md` | what changed for people and why (D1–D9), requirement by requirement where withdrawn | M0, completed M9 | M9 |
 | `documentation/Migration from ContractMgr.md` | how to export the database and convert it, and how to check the result | M2 | M10 |
 | `documentation/Contracts.md`, `Tenders.md`, `Todos.md`, `Scope Tree.md` | the technical notes of the original, rewritten for the new model | with M4 | M6–M8 |
+| `documentation/Reports.md` | what the dashboard and each report compute and what the pages receive; how they are checked against the original | M8a | M8b, any change of a report |
 | `documentation/Installation.md` | opening by double click, `npm start`, publishing on GitHub Pages, installing as an app, running the tests and the oracle | M0, completed M10 | any change of setup |
 | `documentation/User Manual.md` | the original's manual, revised page by page | with M5–M8 | every user-visible change |
 | `documentation/Training.md`, `Presentation.md` | modules and exercises with the result to expect; slides, status, decisions | M10 | every user-visible change |

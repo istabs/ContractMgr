@@ -93,21 +93,26 @@
 
   // The database's collation (strcoll): four forward levels. At each level the weights of a string's characters
   // (a character without weights adds none) compare as a sequence, one that is the start of the other first; the
-  // next level decides only a tie.
+  // next level decides only a tie. The weights of a level are kept as a string, one UTF-16 unit each (they are below
+  // 0xD800): strings compare unit by unit, a prefix first, as the sequences do, and take a fraction of the memory of
+  // arrays (M8a: long journal descriptions are sorted by it).
   var WEIGHTS = new Map();
   data.weights.split(' ').forEach(function (entry) {
     var p = entry.split(':');
-    WEIGHTS.set(int(p[0]), p.slice(1).map(function (level) { return level ? level.split('.').map(int) : []; }));
+    WEIGHTS.set(int(p[0]), p.slice(1).map(function (level) {
+      return level ? level.split('.').map(function (w) { return String.fromCharCode(int(w)); }).join('') : '';
+    }));
   });
   var keys = new Map();
   function database_key(s) {
     var key = keys.get(s);
     if (key) return key;
-    key = [[], [], [], []];
+    var levels = [[], [], [], []];
     for (var ch of s) {
       var w = WEIGHTS.get(ch.codePointAt(0));
-      if (w) for (var level = 0; level < 4; level++) Array.prototype.push.apply(key[level], w[level]);
+      if (w) for (var level = 0; level < 4; level++) if (w[level]) levels[level].push(w[level]);
     }
+    key = levels.map(function (parts) { return parts.join(''); });
     if (keys.size > 10000) keys.clear();
     keys.set(s, key);
     return key;
@@ -119,11 +124,7 @@
     a = String(a); b = String(b);
     if (a === b) return 0;
     var ka = database_key(a), kb = database_key(b);
-    for (var level = 0; level < 4; level++) {
-      var x = ka[level], y = kb[level], n = Math.min(x.length, y.length);
-      for (var i = 0; i < n; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
-      if (x.length !== y.length) return x.length < y.length ? -1 : 1;
-    }
+    for (var level = 0; level < 4; level++) if (ka[level] !== kb[level]) return ka[level] < kb[level] ? -1 : 1;
     return D.compare(a, b);
   }
 

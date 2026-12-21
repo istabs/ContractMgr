@@ -14,6 +14,7 @@ Start here. A document marked with a milestone is a skeleton that the milestone 
 | [Migration from ContractMgr](Migration%20from%20ContractMgr.md) | move the data out of the database (M2) |
 | [Contracts](Contracts.md) | know how a contract, its number, budget and journal are kept and changed (its pages: M6, the budgeting area: M7) |
 | [Tenders](Tenders.md) | know how a tender, its workflow, lots, plan and shared journal are kept and changed (its pages: M6, M7) |
+| [Reports](Reports.md) | know what the dashboard and each report compute, from which records, and what the pages receive (M8a; the pages: M8b) |
 | [Todos](Todos.md) | know how a todo works (its page: M8) |
 | [Scope Tree](Scope%20Tree.md) | know how the scope tree is stored, changed and ordered (its page: M5) |
 | [Visual Comparison](Visual%20Comparison.md) | photograph the original's pages and ContractMgr2's side by side, light and dark |

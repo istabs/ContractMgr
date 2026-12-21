@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const DIR = path.join(__dirname, 'vectors');
 const ORACLE = ['workflow', 'replanning', 'forecast', 'tender-gantt', 'execution', 'money', 'journal', 'todo-sorting', 'list-sorting',
-  'richtext', 'dashboard-rules', 'names', 'journal-links', 'reports', 'list-orders', 'by-year'];
+  'richtext', 'dashboard-rules', 'names', 'journal-links', 'reports', 'list-orders', 'by-year', 'reports-synthetic'];
 const read = (name) => JSON.parse(fs.readFileSync(path.join(DIR, name + '.json'), 'utf8'));
 
 test('the oracle wrote every file of vectors, for the same day', () => {
@@ -58,8 +58,12 @@ test('the vectors hold no data of a person: they are made from the fixture and f
   const fixture = fs.readFileSync(path.join(__dirname, '..', 'tools', 'oracle', 'fixture.json'), 'utf8');
   const slugs = new Set(JSON.parse(fixture).filter((r) => r.model === 'tenants.tenant').map((r) => r.fields.slug));
   assert.deepEqual([...slugs], ['exemplo']);
-  for (const name of ['reports', 'journal-links', 'by-year']) {
+  for (const name of ['reports', 'journal-links', 'by-year', 'reports-synthetic']) {
     const text = fs.readFileSync(path.join(DIR, name + '.json'), 'utf8');
-    for (const slug of text.matchAll(/\/t\/([a-z0-9-]+)\//g)) assert.ok(['exemplo', 'oracle'].includes(slug[1]), name + ': ' + slug[0]);
+    for (const slug of text.matchAll(/\/t\/([a-z0-9-]+)\//g)) assert.ok(['exemplo', 'oracle', 'synthetic'].includes(slug[1]), name + ': ' + slug[0]);
   }
+  // the dump of the synthetic tenant of the reports (M8a) holds that tenant only, made by the oracle's generator
+  const dump = JSON.parse(fs.readFileSync(path.join(DIR, 'reports-synthetic-dump.json'), 'utf8'));
+  assert.deepEqual(dump.filter((r) => r.model === 'tenants.tenant').map((r) => r.fields.slug), ['synthetic']);
+  assert.ok(!dump.some((r) => r.model === 'auth.user' || r.model === 'tenants.membership'));
 });

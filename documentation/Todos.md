@@ -17,7 +17,7 @@ When the owner is deleted, the todo stays, without an owner (the original's `SET
 | `domain/todos.js` (M3a) | status, the fields a journal row shows, the order of the list (`todos/sorting.py`) |
 | `services/journal.js` | the entry form with its todo fields, ticking and unticking, shared by both journals |
 | `services/contracts.js`, `services/tenders.js` | creating, changing, completing and deleting a todo, as any entry |
-| `services/todos.js` | reading only: `todo_rows(model, today, show)` lists every todo of both journals, filtered by `open` (overdue ones included), `overdue`, `done` or `all` (TOD-0009); `counts(model, today)` gives open and overdue (TOD-0013) |
+| `services/todos.js` | reading only: `todo_rows(model, today, show)` lists every todo of both journals, filtered by `open` (overdue ones included), `overdue`, `done` or `all` (TOD-0009), in the original's order: the contracts' todos, then the tenders', each in the entries' default order (newest day, description in the database's collation, newest id; M8a), which decides the ties of the list's sorts; `counts(model, today)` gives open and overdue (TOD-0013) |
 
 A todo common to the lots of a tender is one entry, so it is listed once, for the first of its tenders by id, as the original lists it for the tender with the smallest key.
 

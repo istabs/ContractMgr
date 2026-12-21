@@ -102,8 +102,28 @@
     return div - floor > 0.5 ? floor + 1 : floor;
   }
 
-  // f"{x:g}": six significant digits, without trailing zeros.
-  function g(x) { return String(+x.toPrecision(6)); }
+  // f"{x:g}": six significant digits, without trailing zeros; an exponent (e+06, e-05) from a million and below
+  // 0.0001; an exact tie to the even digit, as fixed().
+  function g(x) {
+    x = Number(x);
+    if (x !== x) return 'nan';
+    if (!isFinite(x)) return x > 0 ? 'inf' : '-inf';
+    if (x === 0) return Object.is(x, -0) ? '-0' : '0';
+    var p = Math.abs(x).toExponential(99).split('e'), all = p[0].replace('.', ''), exp = +p[1];
+    var digits = all.slice(0, 6), rest = all.slice(6);
+    var up = rest[0] > '5' || (rest[0] === '5' && (/[1-9]/.test(rest.slice(1)) || +digits[5] % 2 === 1));
+    if (up) {
+      var n = String(+digits + 1);
+      if (n.length > 6) { n = n.slice(0, 6); exp += 1; }
+      digits = n;
+    }
+    var trim = function (s) { return s.replace(/0+$/, '').replace(/\.$/, ''); }; // s always has a point
+    var out;
+    if (exp < -4 || exp >= 6) out = trim(digits[0] + '.' + digits.slice(1)) + 'e' + (exp < 0 ? '-' : '+') + String(Math.abs(exp)).padStart(2, '0');
+    else if (exp >= 0) out = trim(digits.slice(0, exp + 1) + '.' + digits.slice(exp + 1));
+    else out = trim('0.' + '0'.repeat(-exp - 1) + digits);
+    return (x < 0 ? '-' : '') + out;
+  }
 
   // The wall clock of an instant (a Date or "…Z" text) in a time zone.
   function parts(instant, timeZone) {

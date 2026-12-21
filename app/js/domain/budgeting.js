@@ -194,6 +194,6 @@
   }
 
   return { BUDGET_FIELDS: BUDGET_FIELDS, BALANCED_FIELDS: BALANCED_FIELDS, FORECAST_DISTS: FORECAST_DISTS, BudgetError: BudgetError,
-    vigencia: vigencia, term_years: term_years, set_budget_amount: set_budget_amount, distribute_forecast: distribute_forecast,
+    charges_of: charges_of, vigencia: vigencia, term_years: term_years, set_budget_amount: set_budget_amount, distribute_forecast: distribute_forecast,
     budget_table: budget_table, set_period: set_period, delete_period: delete_period };
 });

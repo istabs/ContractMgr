@@ -472,6 +472,197 @@ def budgeting(R):
     r.write("budgeting.json")
 
 
+SYNTHETIC_DAYS = [D(2026, 12, 10), D(2026, 6, 15), D(2025, 4, 1), D(2027, 7, 1), D(2020, 1, 1), D(2031, 1, 1)]
+
+
+def synthetic_reports(R, today):
+    """A tenant of its own, "synthetic", whose records reach the branches of the report builders that the fixture does
+    not (M8a): contracts at risk, ending with and without continuity, without scope or tender, inheriting, worth 0,
+    charges of every kind of period and outside the term; tenders in every state, archived, handed over, lots with
+    common entries, procedure types whose offsets go back; changes of state at the edges of a period; highlights and
+    todos whose descriptions tie. Built with a generator of its own and made last, so that the other vectors keep their
+    ids. Its records are written as a dump (reports-synthetic-dump.json, one record a line, as manage.py dumpdata
+    writes them) that the test converts to a data folder with tools/migrate/convert.js."""
+    from django.core import serializers
+    from contracts import services as cs
+    from contracts.models import (Contract, ContractCharge, ContractJournalEntry, ContractNumberSequence, KeyPerson, Supplier,
+                                  Title)
+    from dashboard import activity, budget, durations, gantt, priority, services, workflow_map
+    from dashboard.models import Highlight
+    from pure_cases import random_phases
+    from scopes import services as ss
+    from scopes.models import Scope
+    from tenants.context import use_tenant
+    from tenants.models import Tenant
+    from tenders import services as ts
+    from tenders import workflow
+    from tenders.models import Tender, TenderEvent, TenderJournalEntry, TenderPhase, TenderType
+    from todos import services as todos
+    from django.utils import timezone as tz
+
+    tenant = Tenant.objects.create(slug="synthetic", name="Synthetic")
+    rng = random.Random(59)
+    plus = lambda d, n: d + dt.timedelta(days=n)  # noqa: E731
+    with use_tenant(tenant):
+        tops = [ss.create_scope(name=n) for n in ["DGA", "dsci", "Água", "Solo"]]
+        mids = [ss.create_scope(name=n, parent=tops[i]) for i, n in enumerate(["Apps", "Rede", "Obras"])]
+        leaves = [ss.create_scope(name=n, parent=mids[i % 3]) for i, n in enumerate(["Adobe", "Cisco", "Éter", "Zeta", "10", "9"])]
+        leaves.append(tops[3])  # a scope at the top with no children
+        suppliers = [Supplier.objects.create(name=n) for n in ["Acme", "Ábaco", "Zebra", "Ñu, Lda."]]
+        people = [KeyPerson.objects.create(ref=n) for n in ["CSA", "JPM", "RMS", "Zé", "ana"]]
+        Title.objects.create(name="Diretor")
+        types = [
+            TenderType.objects.create(code="cPub", description="Concurso público", days_go_to_ismn=30, days_prep_to_done=120,
+                                      days_total=210, months=7, phase_offsets={"go": 0, "start": 17, "reqs": 45, "ismn": 60, "prep": 90,
+                                                                               "tramit": 150, "contr": 180, "done": 200, "handover": 210}),
+            TenderType.objects.create(code="AD", description="Ajuste direto", days_total=60, months=2,
+                                      phase_offsets={"start": 10, "contr": 45, "handover": 60}),
+            TenderType.objects.create(code="cp", description="", days_go_to_ismn=0, days_prep_to_done=45,
+                                      phase_offsets={"go": 5, "start": 50, "reqs": 30, "ismn": 80, "prep": 60}),
+            TenderType.objects.create(code="Zz", description="Sem concursos"),
+        ]
+        states = list(workflow.STATES)
+        tenders = []
+        for n in range(39):
+            t = ts.create_tender(
+                internal_id=rng.choice(["", f"INT-{n}", f"int-{n}"]), reference=rng.choice(["", "", f"{n}/UMC/2026"]),
+                aka=rng.choice(["", f"Concurso {n}", f"concurso {n}", "Água", "agua"]),
+                description=rng.choice(["", f"Descrição {n}\nsegunda linha", "x" * 150]), scope=rng.choice(leaves + [None]),
+                tender_type=rng.choice(types[:3] + [None]),
+                price_base=rng.choice([None, Decimal("0"), Decimal("15000.00"), Decimal("100000.01"), Decimal("33333.33")]),
+                state=states[n % len(states)], state_due=rng.choice([None, D(2026, 12, 31), D(2025, 6, 30), D(2027, 3, 1), today]),
+                focal_np=rng.choice(people + [None]), archived=rng.random() < 0.15)
+            go = plus(D(2025, 1, 6), rng.randint(0, 700))
+            phases = random_phases(rng, go)
+            for p in TenderPhase.objects.filter(tender=t):
+                p.due_on, p.real_on = phases[p.phase]
+                p.save()
+            tenders.append(t)
+        for a, b in [(0, 1), (2, 3), (4, 5), (6, 7), (7, 8), (12, 20)]:
+            tenders[a].lots.add(tenders[b])
+
+        starts = [None, D(2024, 1, 1), D(2025, 7, 1), D(2026, 1, 1), D(2026, 12, 20), D(2027, 1, 15), D(2027, 6, 1), D(2026, 6, 1)]
+        values = [None, Decimal("0"), Decimal("1000.00"), Decimal("36500.00"), Decimal("120000.50"), Decimal("0.01"), Decimal("999999999.99")]
+        amounts = [None, Decimal("0"), Decimal("100.00"), Decimal("1234.56"), Decimal("5000.00"), Decimal("33.33")]
+        keys = ["2024", "2025", "2026", "2027", "2028", "2026-Q1", "2026-Q4", "2027-Q2", "2026-M03", "2026-M12-e", "2027-M01", "2025-Q3-e",
+                "x", "2026-q3", "2027-M06-e"]
+        contracts = []
+        for n in range(52):
+            start = rng.choice(starts)
+            c = Contract(number=rng.choice(["", f"{n}/DGA/2025", "ctr-2026-001", "CTR-2026-002", "ctr-2025-001"]),
+                         aka=rng.choice(["", f"Contrato {n}", "Água. ", "agua", "  ", "Zebra..."]),
+                         description=rng.choice([f"Contrato {n}\nsegunda linha", "", "y" * 130 + "\nz", "ação" * 60]),
+                         value=rng.choice(values), scope=rng.choice(leaves + [None]), supplier=rng.choice(suppliers + [None]),
+                         manager=rng.choice(people + [None]), tender=rng.choice(tenders + [None, None, None]),
+                         contract_date=rng.choice([None, plus(start, -30) if start else None, D(2026, 11, 1), today]),
+                         starts_on=start,
+                         ends_on=plus(start, rng.choice([30, 180, 365, 730])) if start and rng.random() < 0.85 else None,
+                         archived=rng.random() < 0.15)
+            if start and rng.random() < 0.3:
+                c.real_starts_on = plus(start, rng.choice([-5, 10, 40]))
+            if c.ends_on and rng.random() < 0.3:
+                c.real_ends_on = plus(c.ends_on, rng.choice([-20, 15, 200]))
+            cs.settle_number(c)
+            c.save()
+            for key in rng.sample(keys, rng.randint(0, 4)):
+                ContractCharge.objects.create(contract=c, key=key, forecast=rng.choice(amounts), plan=rng.choice(amounts),
+                                              real=rng.choice(amounts))
+            contracts.append(c)
+        for c in rng.sample(contracts, 8):
+            c.inherits.add(*rng.sample(contracts, rng.randint(1, 2)))
+
+        days = [D(2026, 11, 1), D(2026, 11, 30), D(2026, 12, 4), D(2026, 12, 7), D(2026, 12, 10), D(2026, 12, 13), D(2025, 1, 1),
+                D(2026, 6, 15), D(2026, 10, 31)]
+        descriptions = ["Reunião", "reunião", "Ponto", "Ácido", "Reunião", "zeta", "Zeta"]
+
+        def entry_fields(n):
+            author = rng.choice(people + [None])
+            fields = dict(date=rng.choice(days) if rng.random() < 0.6 else plus(today, -rng.randint(0, 500)),
+                          author=author, author_name=author.ref if author else rng.choice(["Outro", "", "Visitante"]),
+                          description=rng.choice(descriptions + [f"Entrada {n}"]))
+            if rng.random() < 0.4:
+                fields.update(kind="todo", owner=rng.choice(people + [None]),
+                              due=rng.choice([None, today, plus(today, -3), plus(today, 20)]))
+                if rng.random() < 0.3:
+                    fields["done_at"] = dt.datetime(2026, 12, 1, 10, 15, tzinfo=dt.timezone.utc)
+            return fields
+
+        for n in range(80):
+            ContractJournalEntry.objects.create(contract=rng.choice(contracts), **entry_fields(n))
+        for n in range(80):
+            e = TenderJournalEntry.objects.create(**entry_fields(n))
+            e.tenders.set(rng.sample(tenders, rng.choice([1, 1, 1, 2, 3])))
+        moments = [dt.datetime(2026, 11, 30, 23, 30, tzinfo=dt.timezone.utc), dt.datetime(2026, 12, 3, 23, 59, 59, tzinfo=dt.timezone.utc),
+                   dt.datetime(2026, 12, 4, 0, 0, tzinfo=dt.timezone.utc), dt.datetime(2026, 6, 30, 23, 30, tzinfo=dt.timezone.utc),
+                   dt.datetime(2026, 3, 29, 0, 30, tzinfo=dt.timezone.utc), dt.datetime(2026, 12, 10, 23, 59, 59, tzinfo=dt.timezone.utc)]
+        for n in range(60):
+            at = rng.choice(moments) if rng.random() < 0.5 else dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc) + dt.timedelta(
+                minutes=rng.randint(0, 60 * 24 * 400))
+            TenderEvent.objects.create(tender=rng.choice(tenders), at=at, author=rng.choice(["CSA", "JPM", ""]),
+                                       from_state=rng.choice(states + [""]), to_state=rng.choice(states + ["", ""]), text=f"Evento {n}")
+        for n in range(18):
+            Highlight.objects.create(user=rng.choice(["CSA", "JPM", "Zé", "Visitante"]), text=f"Destaque {n}",
+                                     date=rng.choice(days) if rng.random() < 0.7 else plus(today, -rng.randint(0, 400)))
+
+        # a tender without a real Go date whose contracts start later: the day to give it Go by (PRI-0001); one of its
+        # contracts has no value and shares the base price
+        late = ts.create_tender(internal_id="GO-BY", aka="Sem Go", scope=leaves[0], tender_type=types[0], price_base=Decimal("50000.00"),
+                                state="go", focal_np=people[1])
+        for start, value in [(D(2027, 3, 1), None), (D(2027, 5, 1), Decimal("24000.00"))]:
+            c = Contract(number="", aka="Depende de Sem Go", scope=leaves[0], tender=late, starts_on=start, ends_on=plus(start, 364),
+                         value=value)
+            cs.settle_number(c)
+            c.save()
+
+        # the records as manage.py dumpdata writes them, with the moments the database stamped made fixed
+        dump = []
+        for model in [Tenant, Scope, Supplier, Title, KeyPerson, ContractNumberSequence, Contract, ContractCharge, ContractJournalEntry,
+                      TenderType, Tender, TenderPhase, TenderEvent, TenderJournalEntry, Highlight]:
+            qs = model.objects.filter(pk=tenant.pk) if model is Tenant else model.objects.all()
+            for record in json.loads(serializers.serialize("json", qs.order_by("pk"))):
+                if "created_at" in record["fields"]:
+                    record["fields"]["created_at"] = "2026-01-01T00:00:00Z"
+                record["fields"].pop("updated_at", None)
+                dump.append(record)
+        path = Path(__file__).resolve().parent.parent.parent / "tests" / "vectors" / "reports-synthetic-dump.json"
+        path.write_text("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":"), sort_keys=True) for x in dump) + "\n]\n",
+                        encoding="utf-8")
+        print(f"  {path.name}: {len(dump)} records")
+
+        r = R("dashboard, todos (synthetic)", "every report builder over the tenant 'synthetic' (reports-synthetic-dump.json, converted "
+              "to a data folder by the test), as the views call them, on days before, inside and after its records")
+        for day in SYNTHETIC_DAYS:
+            r.call("overview", services.overview, day)
+            r.call("gantt", gantt.build, day)
+            for year in (None, 2024, 2025, 2026, 2027, 2028, 2031):
+                r.call("budget", budget.build, day, year)
+                r.call("fulfilment", budget.build, day, year, "tracking")
+                r.call("priority", priority.build, day, year)
+            for show in ("all", "open", "overdue", "done"):
+                r.call("todo_rows", todos.todo_rows, day, show)
+            r.call("todo_counts", todos.counts, day)
+        counts = dict(Tender.objects.filter(archived=False).values_list("state").annotate(n=Count("pk")))
+        r.record("workflow_counts", [], counts)
+        r.call("workflow_map", workflow_map.build, counts)
+        for code in [None, "", "nope", "cpub", "CP"] + list(TenderType.objects.values_list("code", flat=True)):
+            r.call("durations", durations.build, code)
+        names = activity.users()
+        r.record("activity_users", [], names)
+        for login in ["csa", "CSA", "zé", "ZÉ", "ana", "ANA", "nobody", ""]:
+            r.call("default_user", activity.default_user, names, login)
+        sels = [{}, {"month": "2026-11", "quarter": "2026-Q4", "year": "2026", "from": "2026-11-01", "to": "2026-12-31"},
+                {"month": "2026-06", "quarter": "2026-Q2", "year": "2025", "from": "2026-12-10", "to": "2024-01-01"}]
+        for user in names + ["csa", "zé", "nobody", ""]:
+            for key in list(activity.PERIODS) + ["x"]:
+                for sel in sels:
+                    r.call("activity", activity.build, today, user, key, sel)
+        for key in ["last7", "week", "month"]:
+            r.call("activity", activity.build, D(2026, 3, 29), "JPM", key, {"month": "2026-03"})
+        r.record("contract_journal_authors", [], [activity.author_of(e) for e in ContractJournalEntry.objects.order_by("pk")])
+        r.record("tender_journal_authors", [], [activity.author_of(e) for e in TenderJournalEntry.objects.order_by("pk")])
+    r.write("reports-synthetic.json")
+
+
 def run(R, today):
     from tenants.models import Tenant
 
@@ -488,3 +679,4 @@ def run(R, today):
 
     view_cases.budget_views(R)
     view_cases.plan_views(R)  # editing a tender's plan and replanning, step by step (M7)
+    synthetic_reports(R, today)  # the report builders over a tenant of their own (M8a); last, so the ids above stay
