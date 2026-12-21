@@ -54,6 +54,8 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ## Status
 
+Milestone M8a: the **data of the dashboard and the reports** (Gantt, Budget, Fulfilment Plan, Priority map, Duration by procedure type, Activity, Procurement Workflow), computed from the folder in the browser and equal to the original's over its example and about 450 generated cases; a folder of 4 000 contracts takes at most a tenth of a second per report. The pages that draw them come with M8b.
+
 Milestone M7 (second part): **editing a tender's plan** on its workflow Gantt, as in the original: *Edit plan*, *Push* (drag the end of a bar, or its handle with the arrow keys; the later bars move along) and *Squeeze* (select a bar, drag the end of the plan; the bars from it are scaled), the date tip while dragging, the review window *You are updating base plan.* with Apply and Cancel, and **Replan due dates** in place from the folder as it is now; the due dates, review windows and messages checked step by step against the original's pages.
 
 Milestone M7 (first part): the **budgeting area** of a contract, editable as in the original: the years of the term with their boxes and the balance to the next year, the forecast distribution with the question before replacing a forecast, quarters, months and effort periods, refusals in the area, saves in place on the page and in the side panel; every step checked against the original's own pages.

@@ -7,10 +7,10 @@
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../util.js') : root.CM.util, node ? require('../domain/todos.js') : root.CM.todos,
-    node ? require('../domain/journal-links.js') : root.CM.journalLinks);
+    node ? require('../domain/journal-links.js') : root.CM.journalLinks, node ? require('../domain/names.js') : root.CM.names);
   if (node) module.exports = api;
   else ((root.CM = root.CM || {}).services = root.CM.services || {}).todos = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, T, J) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, T, J, N) {
   'use strict';
 
   function row(m, entry, today, contract, tender) {
@@ -20,23 +20,36 @@
       source_name: contract ? J.contract_title(contract) : J.tender_title(tender), status_rank: T.STATUS_RANK[state] };
   }
 
+  // The default order of the journal entries (Meta.ordering): the newest day first, then the description in the
+  // database's collation, then the newest id
+  function entryOrder(a, b) {
+    var x = a.e.date || '', y = b.e.date || '';
+    if (x !== y) return x < y ? 1 : -1;
+    return N.compare_database(a.e.description || '', b.e.description || '') || U.compareIds(b.e.id, a.e.id);
+  }
+
   // Every todo as a row, filtered by `show`: open (overdue ones included), overdue, done or all (TOD-0009). An entry
-  // shared by several tenders shows once, for the first of them.
+  // shared by several tenders shows once, for the first of them. The todos of contracts come first, then those of
+  // tenders, each in the default order of the entries, as the original's two queries give them (M8a); the list
+  // page sorts them afterwards, and rows that tie keep this order.
   // @relation(TOD-0009, scope=function)
   function todo_rows(m, today, show) {
-    var rows = [];
+    var found = [];
     m.contracts.forEach(function (c) {
-      c.journal.forEach(function (e) { if (e.kind === 'todo') rows.push(row(m, e, today, c, null)); });
+      c.journal.forEach(function (e) { if (e.kind === 'todo') found.push({ e: e, c: c }); });
     });
+    var rows = found.sort(entryOrder).map(function (x) { return row(m, x.e, today, x.c, null); });
+    found = [];
     m.tenders.forEach(function (t) {
       t.journal.forEach(function (e) {
         if (e.kind !== 'todo') return;
         var tenders = m.refs.tendersOfEntry.get(e.id) || [t.id];
         if (tenders[0] !== t.id) return; // a second copy of the entry, written by hand: the model ignores it
         var first = tenders.filter(function (x) { return m.tender.has(x); }).sort(U.compareIds)[0];
-        rows.push(row(m, e, today, null, m.tender.get(first)));
+        found.push({ e: e, t: m.tender.get(first) });
       });
     });
+    found.sort(entryOrder).forEach(function (x) { rows.push(row(m, x.e, today, null, x.t)); });
     show = show || 'all';
     if (show !== 'all') rows = rows.filter(function (r) { return r.status === show || (show === 'open' && r.status === 'overdue'); });
     return rows;

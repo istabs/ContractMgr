@@ -73,7 +73,8 @@ test('todos: each sort as the headers ask, "Clear sort", missing values last bot
   const m = mixed();
   assert.deepEqual(titles(page(m, '#/todos?show=all&sort=title')), ['Comum', 'Feita', 'Hoje', 'Sem data', 'Vencida']);
   assert.deepEqual(titles(page(m, '#/todos?show=all&sort=-due')), ['Comum', 'Hoje', 'Vencida', 'Feita', 'Sem data']);
-  assert.deepEqual(titles(page(m, '#/todos?show=all&sort=owner')), ['Sem data', 'Vencida', 'Hoje', 'Feita', 'Comum'], 'ana, JPM, then none in their order');
+  // ana, JPM, then those without an owner in the order of the rows: the newest first, contracts before tenders (M8a)
+  assert.deepEqual(titles(page(m, '#/todos?show=all&sort=owner')), ['Sem data', 'Vencida', 'Feita', 'Hoje', 'Comum'], 'ana, JPM, then none in their order');
   assert.deepEqual(titles(page(m, '#/todos?show=all&sort=status,date')), ['Vencida', 'Comum', 'Hoje', 'Sem data', 'Feita']);
   assert.deepEqual(titles(page(m, '#/todos?show=all&sort=source,-date')), ['Feita', 'Sem data', 'Hoje', 'Vencida', 'Comum']);
   assert.deepEqual(titles(page(m, '#/todos?show=all&sort=nope')), titles(page(m, '#/todos?show=all')));

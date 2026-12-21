@@ -1,7 +1,7 @@
 // @relation(UI-0015, scope=file)
 /* Service worker: network first, the cache when the network is down. It keeps only the application's own files,
  * listed below (tests/shell.test.js checks the list against index.html); never anything of the data folder. */
-var CACHE = 'contractmgr-m7'; // a new name when the list changes, so the old cache is dropped
+var CACHE = 'contractmgr-m8a'; // a new name when the list changes, so the old cache is dropped
 var FILES = [
   './',
   'index.html',
@@ -46,6 +46,14 @@ var FILES = [
   'app/js/domain/price-chart.js',
   'app/js/domain/tender-gantt.js',
   'app/js/domain/workflow-map.js',
+  'app/js/domain/reports/common.js',
+  'app/js/domain/reports/dashboard.js',
+  'app/js/domain/reports/gantt.js',
+  'app/js/domain/reports/budget.js',
+  'app/js/domain/reports/priority.js',
+  'app/js/domain/reports/durations.js',
+  'app/js/domain/reports/activity.js',
+  'app/js/domain/reports/workflow.js',
   'app/js/storage.js',
   'app/js/repo.js',
   'app/js/services/common.js',
