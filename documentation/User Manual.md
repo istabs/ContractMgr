@@ -10,7 +10,7 @@ ContractMgr2 is not ready for use yet: keep using ContractMgr. This manual is th
 | The journal, notes and pictures, todos | M6c |
 | Tenders (Replan due dates and editing the plan on the Gantt in M7) | M6c |
 | Budgeting a contract; Replan due dates and editing a tender's plan | M7 |
-| Dashboard and reports | M8b |
+| Dashboard and reports | M8b (below) |
 
 ## Opening a data folder
 
@@ -198,6 +198,17 @@ After saving a line you come back to where you were: the record's page or panel,
 ## Todos
 
 **Todos** in the menubar lists the todos of all contracts and tenders, with the number of open ones (overdue ones included) beside it; the number changes as soon as a todo is logged, done or reopened, and when the folder changes elsewhere. The page shows **Open** (the default), **Overdue**, **Done** or **All**; each todo with its date, description, owner, due date, the contract or tender it is about (a link to it) and its status. Click the headers to sort, as in the other lists; without a sort the earliest due date comes first and those without one last. Editors and administrators have **Done** (or **Reopen**) and **Edit** on each row. A todo common to the lots of a tender is listed once. New todos are written in a journal, with **+**.
+
+## The Dashboard and the reports
+
+The first page of the menubar is the **Dashboard**: cards that open the maps (*Contracts Gantt*, *Procurement Workflow*, *Procurement Priority*, *Budget*, *Todos*) with a live summary, small buttons to the *Activity report*, *Fulfilment Plan* and *Duration by procedure type*, the number of active tenders and of contracts in force, the funnel of tenders by state (click it for the workflow), the contracts ending within six months with no continuity and the contracts at risk from a late tender. Every report reads the folder as it is now and is drawn again when the folder changes.
+
+- **Contracts Gantt**: contracts in a row per scope, tenders below, an arrow from each tender to its contract. Click a scope or group to fold it; the buttons *Scope*, *Archive* and *No dates* filter, *From* and *To* choose the window, *−*, *Fit* and *+* zoom, *Collapse*, *Scopes* and *Expand* fold everything; the search finds text and moves between results with Enter. *Open as: Side panel* opens a contract or tender beside the chart, which marks it and unfolds what hides it.
+- **Procurement Workflow**: the states of a tender with the number of tenders in each; click a box to list them.
+- **Procurement Priority**: the tenders to treat first by their impact on next year's execution; choose the scenario, the scale and the tiers, filter, click a bubble or a row for its detail, *i* explains each figure. `?year=` in the address chooses another year.
+- **Budget** and **Fulfilment Plan**: the charges of a year by scope and period. Choose the *Year*, the *View* (year, half, quarter, month), the *Detail* level; tick or untick a scope to leave it out; search by words. Contracts open as a page or in the side panel.
+- **Duration by procedure type**: one button per type; bars and table of the estimated and the verified days of each state.
+- **Activity report**: choose the *User* and the *Period* (last 7 days, this week, last week, month, quarter, year, custom dates); the slides list the changes of state, the journal entries of tenders and contracts, the todos and the highlights. *Present* shows them full screen (arrows or space, a number and Enter, **b**/**w** for a black or white screen, Esc). A period of more than 120 bars is summed by year. *Highlights* lists the user's notes of the period; editors add and change them, administrators delete them.
 
 ## Opening a contract or a tender: page or side panel
 

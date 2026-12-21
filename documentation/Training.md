@@ -81,3 +81,14 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 3. Drag it again and press **Apply**. Result to expect: *Due dates replaced: 7 changed.*; under *Due and real dates* the due dates from *Requisitos* on are a week later, the real dates as they were.
 4. Press **Edit plan**, then **Squeeze**, click the *Requisitos* bar (*Selected: Requisitos. Now drag the end of the plan.*) and drag the end of the plan two weeks to the left; **Apply**. Result to expect: *Início* unchanged, the plan ends on the day chosen, every bar in whole days and in order. Drag the end of the plan to just after *Início*: the hint turns red, *The plan can't end so early: …*, and nothing is asked.
 5. Click a handle and press the right arrow, Shift + right arrow, the left arrow, then Enter. Result to expect: the tip says `(+7 d)` and the window asks; press Escape. Choose a viewer: the chart has no **Edit plan** and no handles.
+
+## Module 8: the dashboard and the reports (everyone)
+
+Practise in the demonstration (`index.html?demo`).
+
+1. Open **Dashboard**. Result to expect: *as of 2026-12-10 (w50)*, five cards (*2 in force · 2 active tenders*, *4.500,00 € in 2027*, *1 open · 0 overdue*), the funnel with 2 in *Tramitação*, one contract ending without continuity.
+2. Click **Contracts Gantt**. Click the scope *Adobe*, then press *Expand*. Choose *Side panel* and click the bar of *12/DGA/2025*. Result to expect: the contract opens beside the chart, which marks it; *Page* again replaces the chart.
+3. Open **Budget**, choose *View: Month*, untick a scope, type *adobe* in the search. Result to expect: the chart and totals follow; *Include all* brings the scope back. Choose another *Year*: the address changes and *‹ Back* returns.
+4. Open **Procurement Priority**, click the bubble, then *Planned dates*. Open **Duration by procedure type** and click another type.
+5. Open **Activity report**, choose *Custom* and the dates 0001-01-01 to 9999-12-31. Result to expect: the page answers at once and the summary has at most 120 bars. Press *Present*, move with the arrows, press Esc.
+6. As an editor press **Highlights**, add a note, change it with *Edit*. Choose a viewer: no form. As an administrator delete it.
