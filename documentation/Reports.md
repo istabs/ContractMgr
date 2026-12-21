@@ -1,6 +1,6 @@
 # Reports
 
-The data of the dashboard and of the reports (M8a): what each builder takes and returns. The pages that draw it are M8b. The builders are the original's `dashboard/` services ported to `app/js/domain/reports/`, one classic script per report with the original's function names, published as `CM.reports.<name>`.
+The data of the dashboard and of the reports (M8a): what each builder takes and returns. The pages that draw it are M8b (`app/js/ui/pages/reports.js`, below). The builders are the original's `dashboard/` services ported to `app/js/domain/reports/`, one classic script per report with the original's function names, published as `CM.reports.<name>`.
 
 ## Rules
 
@@ -24,6 +24,21 @@ The data of the dashboard and of the reports (M8a): what each builder takes and 
 | `workflow.js` | `dashboard/views.py` `workflow_map` | `counts(m)`, `build(m)` | the tenders not archived by state; `diagram` (`workflow-map.js`, each node with the `query` of the Tenders list it opens) and `total` (WFL-0001, WFL-0003) |
 
 The dashboard's todos are `services/todos.js` `todo_rows(m, today, show)` and `counts` (TOD-0009), already used by the Todos page; since M8a their rows come in the original's order (the contracts' todos, then the tenders', each in the entries' default order), which decides the ties of the list's sorts.
+
+## The pages (M8b)
+
+| Page (route) | Original | Data | Drawn by |
+|---|---|---|---|
+| Dashboard (`#/`) | `dashboard.html` | `dashboard.overview`, next year's `budget.total`, `todos.counts` | markup |
+| Contracts Gantt (`#/gantt`) | `gantt.html` | `gantt.build` | `gantt-scopes.js`, `gantt-core.js` |
+| Procurement Workflow (`#/workflow`) | `workflow.html` | `workflow.build` | markup (SVG); a box opens `#/tenders?state=…&group=…` |
+| Procurement Priority (`#/priority?year=`) | `priority.html` | `priority.build` | `priority-map.js`, `priority-core.js` |
+| Budget, Fulfilment Plan (`#/budget`, `#/fulfilment`, `?year=`) | `budget.html` | `budget.build` with source `budget` or `tracking` | `budget.js`, `budget-core.js` |
+| Duration by procedure type (`#/durations?type=`) | `durations.html` | `durations.build` | markup |
+| Activity report (`#/activity?user=&period=&month=&quarter=&year=&from=&to=`) | `activity.html`, `_activity_slides.html` | `activity.users`, `default_user`, `build` | markup, then `activity.js` (page numbers, Present) |
+| Highlights (`#/activity/highlights?user=&from=&to=`, `…/:id/edit`) | `highlights.html`, `highlight_form.html` | `m.highlights`; `services/highlights.js` writes | markup and forms |
+
+An address with a bad parameter is the original's default (a year outside 2000 to 2100, a user the folder does not know, a period that does not exist, a day that is none). The links the builders give are hash addresses, so a bar or a row opens a contract or tender as a page or in the side panel (UI-0005). The Activity summary draws at most 120 bars (ACT-0009): longer custom periods are summed by year, or by runs of years ([Differences](Differences%20from%20ContractMgr.md#reports-m8b-the-pages)). `tests/ui-reports.test.js` draws every page from an empty folder, the example and hostile text, for each role.
 
 ## How they are checked
 

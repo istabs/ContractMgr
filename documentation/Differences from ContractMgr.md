@@ -96,6 +96,17 @@ The data of every report is the original's for the same records (checked against
 - In the Activity report's list of people, two names that differ only in letter case are one person; the original keeps either, in an order Python does not fix, ContractMgr2 the first in code point order (`Ana` before `ana`).
 - Amounts are added in integer cents, exact up to 90 071 992 547 409,91 € in all; the original's decimal sum has no such limit (the value of the contracts in force on the dashboard).
 
+## Reports (M8b, the pages)
+
+The Dashboard and the seven report pages look and behave as the original's (compared side by side in both themes with `npm run visual`: only the demonstration banner, the who-am-I box in the menubar and a 2 px taller menubar differ). What differs:
+
+- **Activity bars.** A period of more than 120 bars (the original draws one per month for a period over 120 days) is drawn with at most 120: by year, or by runs of years labelled `0001–0084`, each bar the sum of the entries it covers. A custom period of 0001 to 9999 gave about 120 000 bars (ACT-0009).
+- **Addresses.** The Year of the Budget, Fulfilment Plan and Priority map, the Type of the Durations and every selector of the Activity report are in the page's hash address; changing one goes to that address instead of reloading the page. The Highlights link and the form after a save go to `#/activity/highlights?user=…`.
+- **The Gantt after a change in the side panel** is drawn again with the whole page (the original fetched its data again); folds, filters, zoom and scroll are kept, and the item opened stays marked.
+- **Highlights.** Messages (*Highlight added.*, *saved.*, *deleted.*) are toasts, not lines in the page; Delete in the list and in the edit form asks first and is for administrators, as in the original.
+- **The user of the Activity report** is the person chosen in *Who am I?* (the original used the login name) when the address names no user the folder knows.
+- The dashboard's budget card is the total of next year's amounts in euros, formatted from cents rounded to the cent.
+
 ## The shell
 
 The menubar is the original's, except that **Sign out** becomes **Who am I?** (a choice remembered by the browser for each folder, STO-0033) and that a **⚠ problems** link appears when the folder has files the application could not use (STO-0034). Settings also shows the organisation and its time zone (the original's tenant administration), the roles and the data folder, with **Close the folder**. When the window comes back, the page reads again what changed in the folder (STO-0035). A refused save that the original answered with a page of errors keeps the typed values and shows the reason under each field (UI-0021). Pages of later milestones say which version brings them. A New or Edit page opened by a role that can't use it is the original's *403 Forbidden*, with a line saying to choose oneself in *Who am I?* (UI-0023).

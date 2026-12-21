@@ -67,7 +67,8 @@ const PAGES = [
   { name: 'priority', title: 'Priority', milestone: 'M8b', original: 'priority/', route: '#/priority' },
   { name: 'workflow', title: 'Workflow', milestone: 'M8b', original: 'workflow/', route: '#/workflow' },
   { name: 'durations', title: 'Durations', milestone: 'M8b', original: 'durations/', route: '#/durations' },
-  { name: 'fulfilment', title: 'Fulfilment', milestone: 'M8b', original: 'fulfilment/', route: '#/fulfilment' }
+  { name: 'fulfilment', title: 'Fulfilment', milestone: 'M8b', original: 'fulfilment/', route: '#/fulfilment' },
+  { name: 'highlights', title: 'Highlights of the Activity report', milestone: 'M8b', original: 'activity/highlights/', route: '#/activity/highlights' }
 ];
 
 const BUILT = ['M5']; // the milestones whose pages exist in ContractMgr2: photographed by default

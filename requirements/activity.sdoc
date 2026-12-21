@@ -115,3 +115,27 @@ delete them; others get 403, and a wrong method or a missing note is refused or 
 found. With only highlights and no journal entries the report does not say it has
 no activity.
 <<<
+
+[REQUIREMENT]
+UID: ACT-0009
+TITLE: The bars of the summary are limited in number
+STATEMENT: >>>
+The summary slide of the activity report shall draw at most 120 bars. A period
+that would need more (a custom period of years: a bar per month, up to 120 000 for
+0001 to 9999) shall be drawn by year and, if still more than 120, by runs of years
+labelled "first–last", each bar the sum of the entries it covers and its width in
+proportion to the largest. A period that needs 120 bars or fewer is drawn as the
+original draws it.
+<<<
+
+[REQUIREMENT]
+UID: ACT-0010
+TITLE: The report's choices are in the address
+STATEMENT: >>>
+The user, the period and its month, quarter, year or dates chosen in the activity
+report shall be in the address, so that reloading, going back and sharing the
+address show the same report. A user the folder does not know is the person using
+the page if named in the folder, else the first; a period that does not exist is
+the last seven days; a month, quarter or year not offered is the current one; a
+date that is none is the default; a custom period back to front is turned round.
+<<<

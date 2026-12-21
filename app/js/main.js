@@ -159,6 +159,15 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
     };
   }
 
+  // A page that is drawn by a script (the Gantt, Budget, Priority map and Activity report, M8b) has `mount(view, ctx)`:
+  // called once its markup is in the document, it returns what undoes it, called before the view is drawn again or left.
+  var unmountPage = null;
+  function unmount() {
+    var fn = unmountPage;
+    unmountPage = null;
+    if (fn) { try { fn(); } catch (e) { console.error(e); } }
+  }
+
   function draw(target, route, inPanel) {
     var page = pageOf(route), ctx = context(route, inPanel), body;
     try {
@@ -175,6 +184,9 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
     }
     H.put(target, inPanel ? html`${DP.bar('#' + route.url)}${body}` : body);
     if (CM.pictures) CM.pictures.show(target, shell.storage); // the pictures of the notes, read from the folder (JRN-0009)
+    if (!inPanel && body && page.mount) {
+      try { unmountPage = page.mount(target, ctx) || null; } catch (e) { console.error(e); H.put(target, html`<h1>This page could not be drawn</h1><p class="msg error">${e && e.message ? e.message : String(e)}</p>`); }
+    }
     return { page: page, ctx: ctx };
   }
 
@@ -183,6 +195,7 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
     if (!shell.repo) return;
     var route = R.parse(location.hash);
     shell.route = route;
+    unmount();
     var drawn = draw(view, route, false);
     shell.page = drawn.page;
     // errors of a refused form that none of its fields shows (errors.leftOver)
@@ -298,6 +311,7 @@ them, nothing is saved anywhere, and reloading the page starts again from the ex
   /* ---------------- opening a folder (STO-0001, STO-0003, STO-0004, STO-0005) ---------------- */
 
   function showStart(error) {
+    unmount();
     shell.repo = null; shell.storage = null; shell.route = null;
     document.body.classList.remove('has-panel');
     paintBar(); paintBanner(); clearMessages();

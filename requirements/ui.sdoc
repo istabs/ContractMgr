@@ -316,3 +316,21 @@ range, a null character, a choice that is not offered) shall be the original's, 
 for word: Portuguese (pt-pt), as the original's language setting makes them, while
 the original's own messages and the rest of the interface are in English.
 <<<
+
+[REQUIREMENT]
+UID: UI-0025
+TITLE: The report pages are drawn from the data folder by the original's scripts
+STATEMENT: >>>
+The Dashboard, the Contracts Gantt, the Procurement Workflow, the Procurement
+Priority, the Budget, the Fulfilment Plan, the Duration by procedure type and the
+Activity report shall look and behave as the original's, drawn from the records of
+the data folder with no server: the Gantt, the Budget, the Priority map and the
+Activity report by the original's own scripts over the data of the report builders,
+the others as markup. A change of the folder (a refresh, a change made in the side
+panel) draws the page again keeping the folds, filters and scroll that the original
+keeps. The Year of the Budget, Fulfilment Plan and Priority map, the Type of the
+Durations and the selectors of the Activity report are in the address, so that
+reloading and "‹ Back" keep them; a parameter that is no valid choice is the
+original's default. Nothing a page draws can run code: every value is escaped, and
+the only style written is a number or a colour.
+<<<
