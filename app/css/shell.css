@@ -8,6 +8,10 @@
 .top .problems-link:hover { text-decoration: underline; }
 .top { flex-wrap: wrap; }
 
+/* Every page uses the width of the window (UI-0027): the original's app.css holds main to 72rem except on the Gantt,
+   the Budget and the Priority map. Forms keep their own width (form.narrow) and journal text its 60rem. */
+main { max-width: none; } /* @relation(UI-0027, scope=line) */
+
 .banner { padding: .45rem .75rem; border-radius: 4px; margin: .25rem 0 .75rem; border: 1px solid var(--line); background: var(--ok-bg); }
 .banner.read-only { background: var(--err-bg); }
 

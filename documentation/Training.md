@@ -14,7 +14,7 @@ First follow [Installation](Installation.md) as far as *Open the application*: a
 
 1. Open `index.html` in Chrome or Edge.
 2. Press **Choose a folder…**, pick an empty folder and allow the browser to view and edit it.
-3. Result to expect: the menubar (Dashboard, Contracts, Tenders, Todos, Settings) and no message about problems.
+3. Result to expect: the menubar (Dashboard, Contracts, Tenders, Todos, Settings) and no message about problems. Widen the window: the page widens with it, to the right edge.
 4. Open **Settings**, type the name of your organisation and press **Save**: a toast says *Saved the settings.*, the name appears in the menubar and `settings.toml` appears in the folder.
 5. To practise without a folder, open `index.html?demo` (the demonstration: nothing is saved).
 6. To work with your organisation's records, choose the data folder that holds them (**Choose a folder…**, or **Reopen folder** next time). A folder made from ContractMgr's database is prepared as in [Migration from ContractMgr](Migration%20from%20ContractMgr.md). Result to expect: the menubar with the organisation's name, the Dashboard with its numbers, and no **⚠ problems**; if the browser says it cannot edit, you are in a browser that reads only.

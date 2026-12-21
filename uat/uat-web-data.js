@@ -804,6 +804,9 @@ window.UAT_DATA = {
         { id: "WEB-UI-022", title: "A form the role may not open (from M5)",
           steps: ["Choose a viewer in Who am I? and open index.html?demo#/contracts/suppliers/new and the Edit address of a supplier", "Open the same addresses in a folder open for reading only"],
           expected: "403 Forbidden, with the menubar still there and a line saying to choose yourself in Who am I?; no form and nothing that changes a record." },
+        { id: "WEB-UI-026", title: "Every page uses the width of the window (M10)",
+          steps: ["Make the window wider than 1,400 pixels", "Open in turn Dashboard, Contracts, Tenders, Todos and Settings from the menu, then a contract and a tender", "Open a New or Edit form, and a journal entry with long notes"],
+          expected: "Each page runs to the right edge of the window, less its margin, instead of stopping at about 1,150 pixels; the forms keep their narrow width and the notes their reading width." },
       ],
     },
     {
