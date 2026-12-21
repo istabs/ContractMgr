@@ -50,16 +50,21 @@ function handle(req, res) {
 const createServer = () => http.createServer(handle);
 const DEFAULT_PORT = 8437;
 const portOf = (argv, env) => Number(argv[0] || env.PORT || DEFAULT_PORT);
-module.exports = { createServer, DEFAULT_PORT, portOf };
+// Only on the loopback address: nobody else on the network can reach the page or the files it serves.
+// @relation(STO-0009, scope=function)
+const HOST = '127.0.0.1';
+const listen = (port, ready) => createServer().listen(port, HOST, ready);
+module.exports = { createServer, listen, HOST, DEFAULT_PORT, portOf };
 
 if (require.main === module) {
   const port = portOf(process.argv.slice(2), process.env);
-  createServer().on('error', (e) => {
-    console.error(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use: try `node serve.js <another port>`' : e.message);
-    process.exit(1);
-  }).listen(port, '127.0.0.1', () => {
+  const server = listen(port, () => {
     const url = 'http://localhost:' + port + '/';
     console.log('ContractMgr at ' + url + '  (Ctrl+C to stop)');
     if (!process.env.NO_OPEN) exec((process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start ""' : 'xdg-open') + ' ' + url);
+  });
+  server.on('error', (e) => {
+    console.error(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use: try `node serve.js <another port>`' : e.message);
+    process.exit(1);
   });
 }

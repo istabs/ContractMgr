@@ -23,8 +23,8 @@ test('requirement ids and acceptance test ids are unique', () => {
   assert.ok(uids.length > 100);
   assert.deepEqual(unique(uids), []);
   assert.ok(uatIds.length > 100);
-  // inherited from ContractMgr, where two tests share each of these; no new duplicate is accepted
-  assert.deepEqual(unique(uatIds).sort(), ['WEB-CTR-011', 'WEB-CTR-020', 'WEB-UI-006', 'WEB-UI-007', 'WEB-UI-015']);
+  // the five ids the original gave to two tests each were split in M9: the second test has a new id
+  assert.deepEqual(unique(uatIds), []);
 });
 
 test('every relative link resolves', () => {

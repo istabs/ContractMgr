@@ -15,7 +15,6 @@
  * under Node (scopes/tests/js).
  */
 // @relation(SCP-0009, scope=file)
-// @relation(SCP-0011, scope=file)
 (function (root) {
   "use strict";
 

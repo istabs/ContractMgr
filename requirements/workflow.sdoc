@@ -5,12 +5,13 @@ TITLE: Procurement Workflow
 UID: WFL-0001
 TITLE: Diagram of the tender workflow with the number of tenders per state
 STATEMENT: >>>
-The system shall show every member of a tenant, read-only, a diagram of the
+The system shall show everyone who opens the data folder, read-only, a diagram of the
 workflow of a tender: one box for each of the thirteen states, grouped as Backlog
 (Lead), Funnel (Go to BASE) and Archive (Sucesso, Perdido, Cancelado), an arrow
 for each transition that TND-0003 allows, and on each box the number of tenders of
-the tenant that are in that state and are not archived (a state with none is
-shown dimmed). Only the data of the tenant is counted.
+the folder that are in that state and are not archived (a state with none is
+shown dimmed). Only the data of the folder is counted. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]

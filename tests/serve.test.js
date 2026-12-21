@@ -71,3 +71,37 @@ test('every error answer is plain text with the protective headers', async () =>
   }
   assert.equal((await get('/', { method: 'PUT' })).headers.allow, 'GET, HEAD');
 });
+
+// M9 audit (F10): the clauses of STO-0009 that no test held — the loopback address, HEAD, the two other protective
+// headers, and a hidden name inside a folder that is served
+// @relation(STO-0009, scope=function)
+test('npm start listens on the loopback address only', async () => {
+  const { listen, HOST } = require('../serve.js');
+  assert.equal(HOST, '127.0.0.1');
+  const s = await new Promise((resolve) => { const x = listen(0, () => resolve(x)); });
+  try { assert.equal(s.address().address, '127.0.0.1'); } finally { s.close(); }
+});
+
+// @relation(STO-0009, scope=function)
+test('HEAD is answered as GET, without the body; every answer forbids framing and the referrer', async () => {
+  for (const p of ['/', '/app/js/storage.js', '/manifest.webmanifest']) {
+    const g = await get(p), h = await get(p, { method: 'HEAD' });
+    assert.equal(h.status, 200, p);
+    assert.equal(h.body, '');
+    assert.equal(h.headers['content-type'], g.headers['content-type']);
+    assert.ok(g.body.length > 0);
+  }
+  for (const [p, opts] of [['/', {}], ['/package.json', {}], ['/', { method: 'POST' }], ['/', { host: 'evil.example' }], ['/app/absent.js', {}]]) {
+    const r = await get(p, opts);
+    assert.equal(r.headers['referrer-policy'], 'no-referrer', p);
+    assert.equal(r.headers['content-security-policy'], "frame-ancestors 'none'", p);
+    assert.equal(r.headers['x-frame-options'], 'DENY', p);
+  }
+});
+
+// @relation(STO-0009, scope=function)
+test('a hidden name inside a served folder is refused, whether or not it exists', async () => {
+  for (const p of ['/app/.hidden.js', '/app/js/.eslintrc', '/vendor/.git/config', '/example/.DS_Store', '/app/%2Ehidden', '/.well-known/x']) {
+    assert.equal((await get(p)).status, 403, p);
+  }
+});

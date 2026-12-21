@@ -269,6 +269,8 @@
       </span>` : ''}</td>
   </tr>`;
     };
+    // the fold's marker comes right after the title, before the count and the "+" (UI-0006; its look is app.css's)
+    // @relation(UI-0006, scope=line)
     return html`<details class="collapsible" id="journal"${attr('open', takeOpen(kind, id))}>
 <summary><h2>Journal</h2> <span class="muted">(${rows.length})</span>
   ${ctx.can.edit ? html`<a class="button" href="${routeOf(kind, 'journal-add', { id: id })}" data-journal-log data-action="journal-log" title="Log an entry" aria-label="Log an entry">+</a>` : ''}</summary>

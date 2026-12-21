@@ -5,14 +5,15 @@ TITLE: Duration by procedure type
 UID: DUR-0001
 TITLE: Duration by procedure type
 STATEMENT: >>>
-The system shall show every member of a tenant, read-only, the Duration by
+The system shall show everyone who opens the data folder, read-only, the Duration by
 procedure type: for the procedure type chosen, the days each state of the workflow
 (Start, Modelação, ISMN, Preparação, Tramitação, Contrato, TdC and Entrega) is
 estimated to take against the average verified in the tenders of that type. A
 button for each type, with its number of tenders, chooses the type (by default the
 first with tenders; an unknown type in the address falls back to it). Cancelled
-and lost tenders are not counted, archived ones are. Only the data of the tenant is
-used.
+and lost tenders are not counted, archived ones are. Only the data of the folder is
+used. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]

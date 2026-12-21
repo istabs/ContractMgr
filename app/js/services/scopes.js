@@ -281,6 +281,7 @@
   // @relation(SCP-0002, scope=function)
   // @relation(STO-0022, scope=function)
   // @relation(STO-0030, scope=function)
+  // @relation(CTR-0007, scope=function)
   async function delete_scope(repo, actor, id) {
     C.need(actor, 'admin');
     await C.reread(repo);

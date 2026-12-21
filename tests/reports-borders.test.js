@@ -310,3 +310,89 @@ test('values chosen to make a builder slow (review of M8a): each in time that gr
   console.log('# hostile values (ms): ' + Object.entries(timings).map(([k, v]) => k + ' ' + v.toFixed(0)).join(', '));
   for (const [name, ms] of Object.entries(timings)) assert.ok(ms < 4000, name + ' took ' + ms + ' ms');
 });
+
+// ---- M9 (audit F8): the borders of the dashboard and the activity report that no data set of the oracle reaches.
+// The expected values follow the original's rules as written in ../ContractMgr/code/dashboard/services.py and
+// dashboard/activity.py (lines named at each test).
+
+// AHEAD_MAX = 8 (services.py:19): nine contracts ending within the horizon, none continued, list the first eight by
+// their end and count the ninth in "… and 1 more" (services.py:130)
+// @relation(DSH-0004, scope=function)
+test('dashboard: of nine contracts ending without continuity, eight are listed by their end and one is "more"', () => {
+  const texts = {};
+  for (let i = 1; i <= 9; i++) texts['contracts/' + i + '.toml'] = 'schema = 1\nnumber = "' + i + '/A"\nstarts_on = 2026-01-01\nends_on = 2027-0' + (i < 6 ? 1 : 2) + '-' + String(10 + i) + '\n';
+  const o = R.dashboard.overview(model(texts), '2026-12-10');
+  assert.equal(R.dashboard.AHEAD_MAX, 8);
+  assert.deepEqual([o.ending.length, o.ending_total, o.ending_more], [8, 9, 1]);
+  assert.deepEqual(o.ending.map((r) => r.pk), ['1', '2', '3', '4', '5', '6', '7', '8']);
+  delete texts['contracts/9.toml'];
+  const eight = R.dashboard.overview(model(texts), '2026-12-10');
+  assert.deepEqual([eight.ending.length, eight.ending_more], [8, 0]);
+});
+
+// continuity is judged on the contractual and on the real span, either one sufficing (services.py:101-103, the
+// `any(... for k in ("contract", "real"))`)
+// @relation(DSH-0004, scope=function)
+test('dashboard: a contract continued by the real dates of the next one, or by its contractual ones, is not "ending"', () => {
+  const base = 'schema = 1\nscope = "s"\nstarts_on = 2026-01-01\nends_on = 2027-01-31\n';
+  const scopes = 'schema = 1\n[[scopes]]\nid = "s"\nname = "S"\n';
+  // by the real span only: A really ends 2027-02-01 and B really starts 2027-02-15 (within 30 days); by contract B
+  // starts 2027-06-01, four months after A's contractual end
+  const real = model({ 'scopes.toml': scopes, 'contracts/a.toml': base + 'number = "A"\nreal_ends_on = 2027-02-01\n',
+    'contracts/b.toml': 'schema = 1\nnumber = "B"\nscope = "s"\nstarts_on = 2027-06-01\nends_on = 2028-12-31\nreal_starts_on = 2027-02-15\n' });
+  assert.deepEqual(R.dashboard.overview(real, '2026-12-10').ending.map((r) => r.pk), []);
+  // by the contractual span only: B starts by contract 2027-02-15, really only in 2027-06
+  const contract = model({ 'scopes.toml': scopes, 'contracts/a.toml': base + 'number = "A"\nreal_ends_on = 2027-01-31\n',
+    'contracts/b.toml': 'schema = 1\nnumber = "B"\nscope = "s"\nstarts_on = 2027-02-15\nends_on = 2028-12-31\nreal_starts_on = 2027-06-01\n' });
+  assert.deepEqual(R.dashboard.overview(contract, '2026-12-10').ending.map((r) => r.pk), []);
+  // by neither: A is ending
+  const neither = model({ 'scopes.toml': scopes, 'contracts/a.toml': base + 'number = "A"\n',
+    'contracts/b.toml': 'schema = 1\nnumber = "B"\nscope = "s"\nstarts_on = 2027-06-01\nends_on = 2028-12-31\n' });
+  assert.deepEqual(R.dashboard.overview(neither, '2026-12-10').ending.map((r) => r.pk), ['a']);
+});
+
+// in force: start <= today <= end, both days included (services.py:92)
+// @relation(DSH-0003, scope=function)
+test('dashboard: a contract that starts today, or ends today, is in force; one that starts tomorrow or ended yesterday is not', () => {
+  const c = (start, end) => 'schema = 1\nnumber = "N"\nvalue = "10.00"\nstarts_on = ' + start + '\nends_on = ' + end + '\n';
+  const m = model({ 'contracts/1.toml': c('2026-12-10', '2027-12-31'), 'contracts/2.toml': c('2025-01-01', '2026-12-10'),
+    'contracts/3.toml': c('2026-12-11', '2027-12-31'), 'contracts/4.toml': c('2025-01-01', '2026-12-09') });
+  const o = R.dashboard.overview(m, '2026-12-10');
+  assert.deepEqual([o.live_count, o.live_value], [2, 2000]);
+});
+
+// at risk: a contract of an active tender, not archived, not started, whose planned start comes before the tender's
+// estimated end (services.py:118-122); the estimated end without a forecast is the due date of the visas (`done`)
+// @relation(DSH-0005, scope=function)
+test('dashboard: an archived contract is never at risk; the same contract not archived is, with its delay', () => {
+  const tender = 'schema = 1\nstate = "tramitacao"\n[phases]\ndone = { due_on = 2027-03-01 }\n';
+  const ctr = (archived) => 'schema = 1\nnumber = "C"\ntender = "t"\nstarts_on = 2027-01-01\nends_on = 2027-12-31\n' + (archived ? 'archived = true\n' : '');
+  const at = (archived) => R.dashboard.overview(model({ 'tenders/t.toml': tender, 'contracts/c.toml': ctr(archived) }), '2026-12-10').at_risk;
+  const live = at(false);
+  assert.equal(live.length, 1);
+  assert.equal(live[0].pk, 'c');
+  assert.equal(live[0].delay, D.between('2027-01-01', live[0].estimated));
+  assert.ok(live[0].delay > 0);
+  assert.deepEqual(at(true), []);
+});
+
+// DAY_MAX, WEEK_MAX = 31, 120 (activity.py:35, :101): days counted with both ends
+// @relation(ACT-0003, scope=function)
+test('activity: a custom period of 31 days has a bar per day, 32 and 120 a bar per week, 121 a bar per month', () => {
+  const m = model({});
+  const grain = (to) => R.activity.build(m, '2026-12-10', '', 'custom', { from: '2026-01-01', to }).grain;
+  assert.equal(grain('2026-01-31'), 'day');
+  assert.equal(grain('2026-02-01'), 'week');
+  assert.equal(grain('2026-04-30'), 'week'); // 31 + 28 + 31 + 30 = 120 days
+  assert.equal(grain('2026-05-01'), 'month');
+});
+
+// the people offered: authors of entries, focal points NP of tenders, managers of contracts, users of highlights
+// (activity.py:137-145)
+// @relation(ACT-0001, scope=function)
+// @relation(ACT-0006, scope=function)
+test('activity: a focal point NP with no entry, and a manager with no entry, are each offered as a user', () => {
+  const people = 'schema = 1\n[[people]]\nid = "1"\nref = "FOC"\n[[people]]\nid = "2"\nref = "MAN"\n[[people]]\nid = "3"\nref = "NOBODY"\n';
+  assert.deepEqual(R.activity.users(model({ 'people.toml': people, 'tenders/1.toml': 'schema = 1\nstate = "go"\nfocal_np = "1"\n' })), ['FOC']);
+  assert.deepEqual(R.activity.users(model({ 'people.toml': people, 'contracts/1.toml': 'schema = 1\nnumber = "1"\nmanager = "2"\n' })), ['MAN']);
+});

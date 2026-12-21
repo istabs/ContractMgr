@@ -205,6 +205,8 @@
     await C.reread(repo);
     var m = repo.model, p = existing(m.person, id, 'person'), label = personLabel(p);
     C.needReadable(repo, m, ['contract', 'tender', 'settings'], "'" + label + "'");
+    // every contract the person manages, whatever its state, blocks the delete (CTR-0022)
+    // @relation(CTR-0022, scope=line)
     var contracts = m.refs.contractsOfManager.list(p.id).map(function (c) { return m.contract.get(c); });
     if (contracts.length) throw contractsError("'" + label + "' is used by " + plural(contracts.length, 'contract') + ", so it can't be deleted.", contracts);
     var tenders = m.refs.tendersOfPerson.list(p.id).map(function (t) { return m.tender.get(t); })

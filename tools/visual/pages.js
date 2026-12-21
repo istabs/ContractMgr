@@ -10,20 +10,22 @@ const TENANT = 'exemplo'; // the fixture's organisation, Ministério Exemplo (to
 // address, Architecture.md "Routes"), and `action`: 'empty-name' submits the form with an empty Name on both sides;
 // 'edit-plan' presses Edit plan above a tender's chart; 'plan-review' also moves the end of the first editable bar a
 // week later with the arrow keys and presses Enter, so that the review window is open.
-// Supplier 1 (Adobe Systems Ireland) has contracts in 2022 and 2025; 2 (Outsystems) one in 2026; 3 (Segurança & Cª)
-// one without dates or value. The fixture has no supplier without contracts.
+// Supplier 1 (Adobe Systems Ireland) has contracts won in 2022 and 2025. 2 (Outsystems) and 3 (Segurança & Cª) each
+// have one contract, a planned one (3's without dates or value): a supplier's page lists the contracts won without the
+// planned ones (the original's supplier_detail, by_year(..., include_planned=False)), so both pages show "Contracts
+// won — No contracts." The fixture has no supplier with exactly one contract won.
 const PAGES = [
   { name: 'suppliers', title: 'Suppliers', milestone: 'M5', original: 'contracts/suppliers/', route: '#/contracts/suppliers' },
   { name: 'supplier-1', title: 'Supplier with contracts in two years', milestone: 'M5', original: 'contracts/suppliers/1/', route: '#/contracts/suppliers/1' },
-  { name: 'supplier-2', title: 'Supplier with one contract', milestone: 'M5', original: 'contracts/suppliers/2/', route: '#/contracts/suppliers/2' },
-  { name: 'supplier-3', title: 'Supplier whose contract has no dates', milestone: 'M5', original: 'contracts/suppliers/3/', route: '#/contracts/suppliers/3' },
+  { name: 'supplier-2', title: 'Supplier whose only contract is planned (no contracts won)', milestone: 'M5', original: 'contracts/suppliers/2/', route: '#/contracts/suppliers/2' },
+  { name: 'supplier-3', title: 'Supplier whose only contract is planned, without dates or value', milestone: 'M5', original: 'contracts/suppliers/3/', route: '#/contracts/suppliers/3' },
   { name: 'supplier-new', title: 'New supplier', milestone: 'M5', original: 'contracts/suppliers/new/', route: '#/contracts/suppliers/new' },
   { name: 'supplier-new-error', title: 'New supplier, empty name submitted', milestone: 'M5', original: 'contracts/suppliers/new/', route: '#/contracts/suppliers/new', action: 'empty-name' },
   { name: 'supplier-edit', title: 'Edit supplier', milestone: 'M5', original: 'contracts/suppliers/1/edit/', route: '#/contracts/suppliers/1/edit' },
   { name: 'supplier-edit-error', title: 'Edit supplier, empty name submitted', milestone: 'M5', original: 'contracts/suppliers/1/edit/', route: '#/contracts/suppliers/1/edit', action: 'empty-name' },
   { name: 'settings', title: 'Settings', milestone: 'M5', original: 'settings/', route: '#/settings' },
   { name: 'not-found', title: 'A page that does not exist', milestone: 'M5', original: 'no-such-page/', route: '#/no-such-page' },
-  // later milestones: listed, photographed only when named or with --all
+  // the pages of the later milestones (all built since M8b): photographed when named or with --all
   { name: 'scopes', title: 'Scopes', milestone: 'M6a', original: 'scopes/', route: '#/scopes' },
   { name: 'scope-3', title: 'Scope', milestone: 'M6a', original: 'scopes/3/', route: '#/scopes/3' },
   { name: 'people', title: 'People', milestone: 'M6a', original: 'contracts/people/', route: '#/contracts/people' },
@@ -71,7 +73,7 @@ const PAGES = [
   { name: 'highlights', title: 'Highlights of the Activity report', milestone: 'M8b', original: 'activity/highlights/', route: '#/activity/highlights' }
 ];
 
-const BUILT = ['M5']; // the milestones whose pages exist in ContractMgr2: photographed by default
+const BUILT = ['M5']; // the milestones photographed by default (every page exists since M8b; the others: named or --all)
 const THEMES = ['light', 'dark'];
 const FORBIDDEN_PORT = 8000; // another server of the person's may run there: never used, never connected to
 

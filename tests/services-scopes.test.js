@@ -365,6 +365,7 @@ test('undo: an impossible one does not block the one before; a group is not half
 
 // ---- delete (test_services)
 
+// @relation(CTR-0007, scope=function)
 test('delete: a leaf goes; sub-scopes or records using it refuse; a deleted name can be used again', async () => {
   const w = await tree();
   await S.delete_scope(w.repo, ADMIN, w.outsystems);

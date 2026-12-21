@@ -161,6 +161,9 @@ test('list: the search matches every word in identifier, reference, name, descri
   assert.deepEqual(q('adobe outsystems'), []);
   assert.deepEqual(q('   '), ['t1', 't2', 't3', 't4']);
   assert.match(listOf(m, '#/tenders?q=%3Cb%3E'), /value="&lt;b&gt;"/);
+  // M9 audit (F12): each field alone — the short name "Velho" is in no other field of any tender
+  assert.deepEqual(q('velho'), ['t4'], 'the short name alone');
+  assert.deepEqual(q('cc'), ['t1'], 'a word of the short name only');
 });
 
 test('list: the default order is the completion due first, those without last, the newest id first among equals; each header sorts', () => {

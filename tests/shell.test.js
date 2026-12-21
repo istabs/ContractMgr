@@ -50,6 +50,37 @@ test('the policy allows no inline style element, only style attributes', () => {
   assert.doesNotMatch(html, /<style[\s>]/i);
 });
 
+// M9 audit (F10): each directive of the page's policy, so that opening one (a form sent elsewhere, pictures of data:
+// or another site, plugins, scripts by double click lost) fails a test
+// @relation(SEC-0001, scope=function)
+test('the policy: every directive as it must be, nothing else', () => {
+  const dirs = Object.fromEntries(csp.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+    const [name, ...values] = d.split(/\s+/);
+    return [name, values.join(' ')];
+  }));
+  assert.deepEqual(dirs, {
+    'default-src': "'none'", 'script-src': "'self' file:", 'style-src': "'self' file:", 'style-src-attr': "'unsafe-inline'",
+    'img-src': "'self' blob: file:", 'connect-src': "'self'", 'manifest-src': "'self' file:", 'worker-src': "'self'",
+    'object-src': "'none'", 'base-uri': "'none'", 'form-action': "'none'",
+  });
+  assert.doesNotMatch(dirs['img-src'], /data:|https?:|\*/);
+  assert.doesNotMatch(dirs['script-src'] + dirs['style-src'], /unsafe/);
+  assert.equal((html.match(/http-equiv="Content-Security-Policy"/g) || []).length, 1);
+});
+
+// @relation(STO-0002, scope=function)
+test('vendored libraries are pinned: each says its version in its first line', () => {
+  for (const lib of fs.readdirSync(path.join(ROOT, 'vendor'))) {
+    const files = fs.readdirSync(path.join(ROOT, 'vendor', lib)).filter((f) => f.endsWith('.js'));
+    assert.ok(files.length > 0, lib);
+    for (const f of files) {
+      const first = read('vendor/' + lib + '/' + f).split('\n')[0];
+      assert.match(first, new RegExp('^/\\*! ' + lib + ' \\d+\\.\\d+\\.\\d+ \\| '), lib + '/' + f);
+    }
+  }
+  assert.match(read('vendor/smol-toml/smol-toml.js').split('\n')[0], /smol-toml 1\.9\.1 \| BSD-3-Clause/);
+});
+
 test('only classic scripts, all local and present', () => {
   assert.doesNotMatch(html, /type="module"/);
   for (const ref of refs) {
@@ -90,6 +121,8 @@ test('every module of the pages, the services and the domain is loaded by the pa
   assert.ok(!loaded.some((f) => /proof/.test(f)), 'the M0 proof page is gone');
 });
 
+// @relation(TND-0012, scope=function)
+// @relation(UI-0020, scope=function)
 test('the page has the menubar of the original and the places the shell fills', () => {
   const nav = /<nav class="main-nav" id="main-nav" hidden>([\s\S]*?)<\/nav>/.exec(html)[1];
   assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]),

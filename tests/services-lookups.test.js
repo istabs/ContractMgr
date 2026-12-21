@@ -322,3 +322,18 @@ test('grid: 500 people changed at once in a folder of 20 000 takes well under a 
   // a reference taken by a later one in the same batch, and one swapped in, still refused / allowed as before
   await assert.rejects(L.set_person_field(repo, EDITOR, 'ref', { p1: 'R600', p2: 'r600' }), refused('ContractsError', /r600|R600/));
 });
+
+// M9 audit (F12): "whatever its state" — an archived contract, and a planned one (no number, or a generated one), each
+// alone, still keeps its manager from being deleted; nothing is written
+// @relation(CTR-0022, scope=function)
+test('people: a manager of only an archived or only a planned contract can\'t be deleted either', async () => {
+  for (const [label, contract] of [['archived', 'number = "1/2024"\narchived = true\n'], ['planned, no number', ''],
+    ['planned, generated number', 'number = "ctr-2026-001"\n']]) {
+    const repo = await world({ 'contracts/c1.toml': 'schema = 1\naka = "C"\nmanager = "p1"\n' + contract });
+    const before = repo.storage.files['people.toml'].text;
+    assert.equal(repo.model.contract.has('c1'), true, label);
+    await assert.rejects(L.delete_person(repo, ADMIN, 'p1'), (e) => e.message === "'CSA - Carlos' is used by 1 contract, so it can't be deleted." &&
+      e.blockers[0].id === 'c1', label);
+    assert.equal(repo.storage.files['people.toml'].text, before, label);
+  }
+});

@@ -30,14 +30,35 @@
     return node;
   }
 
+  // The choices kept in localStorage, read back: only the known keys, each with the type it must have, are taken;
+  // broken JSON, what is not an object, a key of another type, `__proto__` and unknown keys leave the defaults. The
+  // original copied whatever was stored (`Object.assign`); what is stored can be changed by any page of the same
+  // address (M9 security review). The search is never taken from it: the page sets it.
+  // @relation(GNT-0006, scope=function)
+  // @relation(STO-0043, scope=function)
+  function settingsFrom(text) {
+    var state = { scopedOnly: false, showAttic: false, showUndated: false, zoom: 1, collapsed: [], from: "", to: "", label: null, search: "" };
+    var saved;
+    try { saved = JSON.parse(text || "{}"); } catch (e) { return state; }
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return state;
+    var own = function (k) { return Object.prototype.hasOwnProperty.call(saved, k); };
+    ["scopedOnly", "showAttic", "showUndated"].forEach(function (k) { if (own(k) && typeof saved[k] === "boolean") state[k] = saved[k]; });
+    if (own("zoom") && typeof saved.zoom === "number" && saved.zoom >= 1 && saved.zoom <= ZOOM_MAX) state.zoom = saved.zoom;
+    if (own("collapsed") && Array.isArray(saved.collapsed)) state.collapsed = saved.collapsed.filter(function (k) { return typeof k === "string"; });
+    ["from", "to"].forEach(function (k) { if (own(k) && typeof saved[k] === "string") state[k] = saved[k]; });
+    if (own("label") && typeof saved.label === "number" && isFinite(saved.label) && saved.label > 0) state.label = saved.label;
+    return state;
+  }
+
   function mount(holder, data, host) {
     var model = core.prepare(data);
     var KEY = BASE_KEY + (host.store ? ":" + host.store : ""); // the folds name scopes of this folder: kept per folder
     var again = !!(host.redraw && kept && kept.url === host.url); // drawn again where it stands: the search stays
 
     // What the person chose survives a reload (a convenience: the chart works without it)
-    var state = { scopedOnly: false, showAttic: false, showUndated: false, zoom: 1, collapsed: [], from: "", to: "", label: null, search: "" };
-    try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* private window */ }
+    var stored = null;
+    try { stored = localStorage.getItem(KEY); } catch (e) { /* private window */ }
+    var state = settingsFrom(stored);
     var collapsed = new Set(state.collapsed);
     state.search = again && kept.search ? kept.search : "";
     function save() {
@@ -581,5 +602,5 @@
     };
   }
 
-  (window.CM = window.CM || {}).draw = Object.assign(window.CM.draw || {}, { gantt: mount });
+  (window.CM = window.CM || {}).draw = Object.assign(window.CM.draw || {}, { gantt: mount, ganttSettings: settingsFrom });
 })();

@@ -107,6 +107,8 @@
   // @relation(CTR-0025, scope=function)
   // @relation(CTR-0026, scope=function)
   // @relation(UI-0009, scope=function)
+  // The rows have no Edit link, no Delete button and no column for them, for any role (UI-0011).
+  // @relation(UI-0011, scope=function)
   function renderPeople(ctx) {
     var keys = T.state(ctx.route, LS.PERSON_COLUMNS).keys, edit = ctx.can.edit;
     var ordered = T.order('people', personRows(ctx.model), keys);

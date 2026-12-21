@@ -133,6 +133,7 @@ for (const [name, set] of Object.entries(SETS)) {
     for (const n of page.diagram.nodes) assert.equal(n.query, '?state=' + n.code + '&group=' + (['sucesso', 'cancelado', 'perdido'].includes(n.code) ? 'closed' : 'open'));
   });
 
+// @relation(DUR-0002, scope=function)
   test(name + ': the durations of each procedure type, none, an empty and an unknown code', () => {
     compare(set, 'durations', R.durations.build, id);
   });
@@ -185,12 +186,15 @@ function each(name, run) {
 }
 const euros = (v) => (v === null ? null : U.centsOf(v) / 100); // float(Decimal): one correctly rounded division
 
+// @relation(GNT-0003, scope=function)
+// @relation(GNT-0004, scope=function)
 test('rules: the Gantt bars of contracts and tenders and the overrun of a tender', () => {
   each('contract_span', R.gantt.contract_span);
   each('tender_span', R.gantt.tender_span);
   each('overrun_days', R.gantt.overrun_days);
 });
 
+// @relation(TND-0022, scope=function)
 test('rules: the estimated end of a tender, months ahead and the continuity of a contract', () => {
   each('estimate_end', R.dashboard.estimate_end);
   each('add_months', R.dashboard.add_months);
@@ -198,6 +202,7 @@ test('rules: the estimated end of a tender, months ahead and the continuity of a
     R.dashboard.continues(row, kind, new Map(Object.entries(others).map(([k, v]) => [Number(k), v])), new Set(active)));
 });
 
+// @relation(PRI-0002, scope=function)
 test('rules: the pieces of a charge, what a delay loses and the two scenarios of the priority map', () => {
   each('pieces', (start, end, value) => R.priority.pieces(start, end, euros(value)));
   each('lost_in', R.priority.lost_in);

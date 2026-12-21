@@ -551,3 +551,21 @@ test('journal: an entry common to all the lots waits while a tender file may hid
   assert.ok(other.model.blocked.has('tenders/c1.toml'));
   assert.deepEqual((await S.add_journal_entry(other, EDITOR, 'a1', common)).also, ['b1']);
 });
+
+// M9 audit (F11): every action that changes a journal entry checks the role again; a viewer, or nobody chosen, writes
+// nothing (the pages hide the controls, the services refuse all the same)
+// @relation(STO-0007, scope=function)
+// @relation(TND-0014, scope=function)
+test('journal: changing, completing and giving notes to an entry are refused to a viewer and to nobody; nothing written', async () => {
+  const repo = await world();
+  const t = await create(repo, {});
+  const e = await S.add_journal_entry(repo, EDITOR, t.id, { date: '2026-06-01', description: 'x', todo: true });
+  const before = snapshot(repo);
+  for (const actor of [VIEWER, null, { person: 'p3', role: 'none' }]) {
+    await assert.rejects(S.update_journal_entry(repo, actor, t.id, e.id, { date: '2026-06-02', description: 'y' }), refused('Forbidden'));
+    await assert.rejects(S.update_journal_notes(repo, actor, t.id, e.id, '<p>n</p>'), refused('Forbidden'));
+    await assert.rejects(S.complete_journal_todo(repo, actor, t.id, e.id, true), refused('Forbidden'));
+  }
+  assert.equal(snapshot(repo), before);
+  assert.equal((await S.update_journal_entry(repo, EDITOR, t.id, e.id, { date: '2026-06-02', description: 'y', todo: true })).description, 'y');
+});

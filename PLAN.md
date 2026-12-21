@@ -157,6 +157,7 @@ Each milestone ends with its documents written or updated **in the same branch**
 | `documentation/Migration from ContractMgr.md` | how to export the database and convert it, and how to check the result | M2 | M10 |
 | `documentation/Contracts.md`, `Tenders.md`, `Todos.md`, `Scope Tree.md` | the technical notes of the original, rewritten for the new model | with M4 | M6–M8 |
 | `documentation/Reports.md` | what the dashboard and each report compute and what the pages receive; how they are checked against the original | M8a | M8b, any change of a report |
+| `documentation/Parity Audit.md` | each requirement walked and recorded as met, withdrawn or missing; how M9 was done and what it found | M9 | any change of a requirement or of its tests |
 | `documentation/Installation.md` | opening by double click, `npm start`, publishing on GitHub Pages, installing as an app, running the tests and the oracle | M0, completed M10 | any change of setup |
 | `documentation/User Manual.md` | the original's manual, revised page by page | with M5–M8 | every user-visible change |
 | `documentation/Training.md`, `Presentation.md` | modules and exercises with the result to expect; slides, status, decisions | M10 | every user-visible change |
@@ -232,6 +233,7 @@ The dashboard and the seven pages (Contracts Gantt, Procurement Workflow, Procur
 ### M9 — Parity audit and hardening · M
 Run the visual comparison over every page and both themes; run the whole UAT suite; walk the requirements one by one and record each as met, withdrawn (with reason) or missing; test the storage scenarios (a file changed by a sync client, a folder permission revoked, a hand-edited invalid file, the read-only browsers, the real data's load time); ZAP baseline. Fix what is found.
 *Criteria:* no requirement is "missing"; `Differences from ContractMgr.md` is complete; the traceability export has no dangling reference.
+Done in M9 ([Parity Audit](documentation/Parity%20Audit.md)): the 55 pages in both themes and 11 further states side by side; the 228 acceptance tests walked in headless Chrome; the storage scenarios over real folders (load from choosing the folder to the Dashboard: 0.2 s, 1.4 s and 7.3 s at 500, 4 000 and 20 000 synthetic contracts); the ZAP 2.17.1 baseline (no high or low alert; the medium one cured by narrowing `style-src`). Fixed in three batches of commits: storage and data, page behaviour, and text, traceability and tests. 230 requirements: 206 met, 5 met with a test that can't see a browser-only clause (each walked by an acceptance test), 19 withdrawn, none missing. Left for a person: saves to a real disk folder and from `file://`, Safari, Firefox and Edge, a real synchronisation client, the install, printing, and the real data's load time.
 
 ### M10 — Documentation, cut-over and release · M
 Complete the User Manual, Training and Presentation; final README and Installation; GitHub Pages workflow; version 1.0.0. Then, with the user: a final export of the database, conversion, the checks of M2, a day of use in parallel, and the original is archived.

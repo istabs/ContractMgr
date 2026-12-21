@@ -362,11 +362,16 @@ test('move: "Moved \'name\'." (the destination opened); into itself, a sub-scope
   assert.equal(e.repo.model.scope.get('1').parent, null);
 });
 
+// @relation(SCP-0009, scope=function)
 test('drop: one or several scopes under a scope or the top level, all or none, with the original\'s messages', async () => {
+  const store = mem();
+  P.setStore(store);
   const w = await ready([sc('1', 'DGA'), sc('2', 'Apps', '1'), sc('3', 'Formação'), sc('4', 'DSCI'), sc('5', 'Apps', '4'), sc('6', 'Sub', '2')]);
   const button = (ids, parent) => ({ getAttribute: (n) => (n === 'data-ids' ? ids : parent) });
+  store.set('scopeTree:test', ['1', '4']);
   await P.tree.actions['move-dropped'](w.make('#/scopes'), button('3', '1'));
   assert.deepEqual(w.log.done[0], ["Moved 'Formação' into 'DGA'.", null]);
+  assert.deepEqual(store.data['scopeTree:test'], ['4'], 'the destination is opened after the drop; the other folds stay');
   await P.tree.actions['move-dropped'](w.make('#/scopes'), button('3,4', '')); // DSCI is there already
   assert.deepEqual(w.log.done[1], ["Moved 'Formação' to the top level.", null]);
 

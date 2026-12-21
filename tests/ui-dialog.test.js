@@ -74,3 +74,20 @@ test('dialog: closed some other way (the close event alone) it answers null', as
   w.fire('close');
   assert.deepEqual(await settled(answer), { v: null });
 });
+
+// F7 of the M9 audit: Escape on a question is "no", never "yes"; the focus starts on the default button (OK), so that
+// Enter answers it.
+// @relation(UI-0022, scope=function)
+test('dialog: confirm answers false to Escape; the focus starts on OK', async () => {
+  const w = world();
+  const answer = w.CM.dialog.confirm('<b>Delete</b> this record?', { danger: true });
+  const ok = w.buttons.find((b) => b.i === '1');
+  assert.match(ok.cls, /\bdanger\b/);
+  assert.deepEqual(w.focused, [ok], 'the default button has the focus');
+  w.fire('cancel');
+  assert.deepEqual(await settled(answer), { v: false });
+  const w2 = world();
+  const yes = w2.CM.dialog.confirm('?');
+  w2.fire('click', { target: w2.buttons.find((b) => b.i === '1') });
+  assert.deepEqual(await settled(yes), { v: true });
+});

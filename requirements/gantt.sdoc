@@ -5,13 +5,14 @@ TITLE: Contracts Gantt
 UID: GNT-0001
 TITLE: Gantt of contracts and tenders by scope
 STATEMENT: >>>
-The system shall show, for every member of a tenant, a read-only page with a
-Gantt chart of the tenant's contracts and tenders grouped by scope, reached from
+The system shall show, for everyone who opens the data folder, a read-only page with a
+Gantt chart of the folder's contracts and tenders grouped by scope, reached from
 the dashboard. Scopes appear inside the groups (their ancestors in the scope
 tree) they belong to, by name, with the contracts and tenders that have no scope
 last; each scope has a row per lane of contracts, and below them a row per
 tender. Contracts and tenders open their own page when clicked. A tender that was
-cancelled or lost is not shown. Only the data of the tenant is shown.
+cancelled or lost is not shown. Only the data of the folder is shown. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]

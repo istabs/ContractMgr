@@ -73,6 +73,8 @@
     tenant.title = 'Data folder: ' + shell.storage.name;
     var n = 0;
     try { n = CM.services.todos.counts(m, today())[0]; } catch (e) { n = 0; }
+    // the number of open todos on the menu's Todos entry
+    // @relation(TOD-0011, scope=line)
     H.put($('nav-todos'), html`Todos${n ? html` <span class="badge">${n}</span>` : ''}`);
     var count = m.problems.length;
     if (count) {

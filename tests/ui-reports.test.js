@@ -44,6 +44,7 @@ test('reports: every page is drawn from an empty folder and from the example, wi
   assert.match(draw('workflow', empty, '#/workflow'), /0 tenders, not archived/);
 });
 
+// @relation(ACT-0004, scope=function)
 test('dashboard: the cards, the funnel and the lists of the example as the original shows them', () => {
   const out = draw('home', example, '#/');
   assert.match(out, /2 in force · 2 active tenders/);

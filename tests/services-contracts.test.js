@@ -158,6 +158,7 @@ test('numbers: when the contract fails to save after the counter, the number is 
 
 // ---- the form (ContractForm, Contract.clean)
 
+// @relation(CTR-0001, scope=function)
 test('form: every field is saved, cleaned as the original does', async () => {
   const repo = await world();
   const other = await create(repo, { number: 'A' });
@@ -408,6 +409,7 @@ test('journal: an entry is reached only through its own contract', async () => {
   await assert.rejects(S.update_journal_notes(repo, EDITOR, b.id, e.id, 'x'), refused('NotFound'));
 });
 
+// @relation(JTD-0001, scope=function)
 test('todos: kept with owner and due; turned into a note and back; done twice keeps the first time; a note is not done', async () => {
   const repo = await world();
   const c = await create(repo, {});
@@ -573,4 +575,22 @@ test('numbers: skipping taken numbers still stops at the largest counter', async
   // exactly the largest is given when it is free
   const free = await world({ 'settings.toml': 'schema = 1\n[counters]\n2026 = 2147483646\n' });
   assert.equal((await create(free, { contract_date: '2026-03-01' })).number, 'ctr-2026-2147483647');
+});
+
+// M9 audit (F11): every action that changes a journal entry checks the role again; a viewer, or nobody chosen, writes
+// nothing (the pages hide the controls, the services refuse all the same)
+// @relation(STO-0007, scope=function)
+// @relation(CTR-0018, scope=function)
+test('journal: changing, completing and giving notes to an entry are refused to a viewer and to nobody; nothing written', async () => {
+  const repo = await world();
+  const c = await create(repo, {});
+  const e = await S.add_journal_entry(repo, EDITOR, c.id, { date: '2026-06-01', description: 'x', todo: true });
+  const before = snapshot(repo);
+  for (const actor of [VIEWER, null, { person: 'p3', role: 'none' }]) {
+    await assert.rejects(S.update_journal_entry(repo, actor, c.id, e.id, { date: '2026-06-02', description: 'y' }), refused('Forbidden'));
+    await assert.rejects(S.update_journal_notes(repo, actor, c.id, e.id, '<p>n</p>'), refused('Forbidden'));
+    await assert.rejects(S.complete_journal_todo(repo, actor, c.id, e.id, true), refused('Forbidden'));
+  }
+  assert.equal(snapshot(repo), before);
+  assert.equal((await S.update_journal_entry(repo, EDITOR, c.id, e.id, { date: '2026-06-02', description: 'y', todo: true })).description, 'y');
 });

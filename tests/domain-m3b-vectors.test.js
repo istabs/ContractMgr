@@ -85,6 +85,7 @@ test('money: parse_euro and format_euro', () => {
   for (const c of v.cases.format_euro) assert.equal(money.format_euro(inCents(c.args[0])), c.result, label(c));
 });
 
+// @relation(CTR-0013, scope=function)
 test('execution: periods, entries, spread, year_of, holidays and the forecast by year', () => {
   const v = read('execution');
   assert.deepStrictEqual(X.DISTRIBUTIONS, v.constants.DISTRIBUTIONS);

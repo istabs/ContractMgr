@@ -42,6 +42,7 @@ test('replanning: push, squeeze and the changes as tenders/replanning.py', () =>
   for (const [fn, cases] of Object.entries(v.cases)) each(cases, call(replanning[fn]), fn);
 });
 
+// @relation(TND-0022, scope=function)
 test('forecast: phase rows and the forecast end as tenders/forecast.py', () => {
   const v = read('forecast');
   assert.deepStrictEqual(forecast.CHART_PHASES, v.constants.CHART_PHASES);
@@ -62,6 +63,7 @@ test('the workflow Gantt of a tender as tenders/gantt.py, numbers and texts', ()
   each(v.cases.build, call(gantt.build), 'build');
 });
 
+// @relation(WFL-0002, scope=function)
 test('the workflow map as dashboard/workflow_map.py, geometry included', () => {
   each(read('dashboard-rules').cases.workflow_map, call(map.build), 'workflow_map');
 });

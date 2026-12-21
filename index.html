@@ -13,12 +13,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ContractMgr">
+<!-- the rules of UI-0006 (the chevron of a fold), UI-0007 (the row under the cursor) and UI-0018 (no scrolling
+     ancestor of the Gantt) are those of the original's app.css, copied unchanged, so the relations are here:
+     @relation(UI-0006, scope=line)
+     @relation(UI-0007, scope=line)
+     @relation(UI-0018, scope=line) -->
 <link rel="stylesheet" href="app/css/app.css">
 <link rel="stylesheet" href="app/css/toast.css">
 <link rel="stylesheet" href="app/css/scope-collapse.css">
 <link rel="stylesheet" href="app/css/scope-dnd.css">
 <link rel="stylesheet" href="app/css/shell.css">
 <link rel="stylesheet" href="app/css/dashboard.css">
+<!-- GNT-0009 (opaque descriptions, no animated bars) is the original's gantt-scopes.css, copied unchanged:
+     @relation(GNT-0009, scope=line) -->
 <link rel="stylesheet" href="app/css/gantt-scopes.css">
 <link rel="stylesheet" href="app/css/budget.css">
 <link rel="stylesheet" href="app/css/priority-map.css">
@@ -32,11 +39,12 @@
 <header class="top">
   <a class="brand" href="#/">ContractMgr</a>
   <span class="tenant" id="tenant" hidden></span>
+  <!-- the menu, in the original's order: @relation(TND-0012, scope=line) @relation(UI-0020, scope=line) -->
   <nav class="main-nav" id="main-nav" hidden>
     <a href="#/">Dashboard</a>
     <a href="#/contracts">Contracts</a>
     <a href="#/tenders">Tenders</a>
-    <a href="#/todos" id="nav-todos">Todos</a>
+    <a href="#/todos" id="nav-todos">Todos</a><!-- @relation(TOD-0011, scope=line) -->
     <a href="#/settings">Settings</a>
   </nav>
   <span class="spacer"></span>

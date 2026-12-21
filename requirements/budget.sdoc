@@ -5,15 +5,16 @@ TITLE: Budget
 UID: BUD-0001
 TITLE: Budget report of a year
 STATEMENT: >>>
-The system shall show every member of a tenant, read-only, the Budget: the
-charges of the contracts of the tenant in a year, archived contracts included,
+The system shall show everyone who opens the data folder, read-only, the Budget: the
+charges of the contracts of the folder in a year, archived contracts included,
 as the plan and, where a period has none, the forecast (CTR-0013). The year is
 the one after the current one by default, or the one asked for in the address
 (between 2000 and 2100) when some contract has a charge in it; the years offered
 are those with a charge in some contract, and the default year always. Each
 contract shall be shown with its number, short name and supplier, linked to the
 contract, and with a warning when a charge is outside its term. Only the data of
-the tenant is used.
+the folder is used. (Restated in
+ContractMgr2, M9: the tenant is the data folder.)
 <<<
 
 [REQUIREMENT]

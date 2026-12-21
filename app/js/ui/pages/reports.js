@@ -33,6 +33,7 @@
 // @relation(SEC-0003, scope=file)
 // @relation(SEC-0004, scope=file)
 // @relation(STO-0042, scope=file)
+// @relation(UI-0025, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var CM = root.CM || {};
@@ -129,6 +130,9 @@
   // @relation(DSH-0004, scope=function)
   // @relation(DSH-0005, scope=function)
   // @relation(DSH-0006, scope=function)
+  // @relation(ACT-0004, scope=function)
+  // @relation(FUL-0003, scope=function)
+  // @relation(DUR-0003, scope=function)
   function renderHome(ctx) {
     var d = dashboardData(ctx.model, today(ctx));
     var budget = euro(D.round(d.budget_total * 100, 0)) || DEFAULT_EURO; // the budget is in euros, format_euro takes cents
@@ -323,6 +327,7 @@ ${DP.layout(html`<div id="budget-root">${NOSCRIPT('budget')}</div>`)}`;
   // The user of the report: the one named in the address if the folder knows it, else the person who is using the page
   // if named there, else the first (the original's view).
   // @relation(ACT-0001, scope=function)
+  // @relation(ACT-0010, scope=function)
   function activityData(ctx) {
     var m = ctx.model, q = ctx.route.query, names = ACTIVITY.users(m), user = R.get(q, 'user');
     if (names.indexOf(user) < 0) user = ACTIVITY.default_user(names, login(ctx));
@@ -705,6 +710,7 @@ ${F.actions({ canDelete: ctx.can.admin, deleteMessage: 'Delete this highlight?' 
   // builders' data; it returns what undoes it. `host`: the view's address, the Year box, `redraw` (the view drawn again
   // where it stands: the script keeps its search, folds and choices, UI-0026) and `store`, the key of the data folder
   // under which what names its records (folds, scopes left out) is kept in localStorage (STO-0043).
+  // @relation(UI-0025, scope=function)
   // @relation(UI-0026, scope=function)
   // @relation(STO-0043, scope=function)
   function drawer(name) {
@@ -730,6 +736,8 @@ ${F.actions({ canDelete: ctx.can.admin, deleteMessage: 'Delete this highlight?' 
     mount: function (view, ctx) {
       var el = view.querySelector('#ar');
       if (!el || !G.CM || !G.CM.draw || !G.CM.draw.activity) return null;
+      // the selectors go to the address (ACT-0010)
+      // @relation(ACT-0010, scope=line)
       return G.CM.draw.activity(el, { go: function (values) {
         var query = {};
         Object.keys(values).forEach(function (k) { query[k] = values[k]; });

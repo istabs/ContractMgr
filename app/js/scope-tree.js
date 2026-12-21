@@ -12,7 +12,6 @@
  * are tested under Node (scopes/tests/js); the rest wires them to the page.
  */
 // @relation(SCP-0005, scope=file)
-// @relation(SCP-0006, scope=file)
 (function (root) {
   "use strict";
 
