@@ -807,6 +807,9 @@ window.UAT_DATA = {
         { id: "WEB-UI-026", title: "Every page uses the width of the window (M10)",
           steps: ["Make the window wider than 1,400 pixels", "Open in turn Dashboard, Contracts, Tenders, Todos and Settings from the menu, then a contract and a tender", "Open a New or Edit form, and a journal entry with long notes"],
           expected: "Each page runs to the right edge of the window, less its margin, instead of stopping at about 1,150 pixels; the forms keep their narrow width and the notes their reading width." },
+        { id: "WEB-UI-027", title: "The installed app updates when the application changes (1.1.0)",
+          steps: ["Serve the application (npm start) and install it from Chrome or Edge (WEB-UI-014); open the demonstration in the installed app and leave the window open", "Change a file of the application (for instance a word of a label in app/js/ui/pages/settings.js), run npm run stamp, and leave the server running", "Switch to another window and back to the app (or wait an hour)", "Type in a form of the demonstration without saving it and press Reload; answer Cancel, then press Reload again and answer Reload", "Leave the demonstration (the link in its banner) so the first page shows, change and stamp a file again, then switch away and back", "Stop the server and open the app again"],
+          expected: "On coming back, a line at the top says 'A new version of ContractMgr is ready.' with a Reload button; the page does not reload by itself and the line stays when you move between pages. Reload over the typed form first asks whether to reload anyway (Cancel leaves everything as it was); after Reload the page shows the change. On the first page the app reloads by itself, with no question. Offline the app still opens, with the last version. Nothing was uninstalled or cleared (UI-0028)." },
       ],
     },
     {

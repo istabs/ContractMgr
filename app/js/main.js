@@ -331,6 +331,25 @@ Chrome or Edge.</p>`);
   window.addEventListener('focus', refreshNow);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshNow(); });
 
+  /* ---------------- a new version of the application (UI-0028) ---------------- */
+
+  // sw-register.js says that a new version is ready. Nothing is open on the start view: it reloads. Elsewhere the page
+  // offers to reload, and asks first when that loses something (a form being typed in, the demonstration's changes).
+  // @relation(UI-0028, scope=function)
+  function updateReady() {
+    if (!shell.repo && !shell.busy && !document.querySelector('dialog[open]')) { location.reload(); return; }
+    H.put($('update'), html`<p class="banner update" role="status"><strong>A new version of ContractMgr is ready.</strong>
+Reload the page to use it; the page may then ask to reopen the data folder. <button type="button" data-action="reload-app">Reload</button></p>`);
+  }
+  // @relation(UI-0028, scope=function)
+  async function reloadApp() {
+    var loses = shell.dirty ? 'The form has changes that are not saved: reloading the page loses them.'
+      : shell.demo ? 'Reloading starts the demonstration again from the example data: the changes made in it are lost.' : '';
+    if (loses && !(await DLG.confirm(loses + ' Reload anyway?', { danger: true, ok: 'Reload' }))) return;
+    location.reload();
+  }
+  document.addEventListener('cm-update', updateReady);
+
   /* ---------------- opening a folder (STO-0001, STO-0003, STO-0004, STO-0005) ---------------- */
 
   function showStart(error) {
@@ -425,7 +444,7 @@ ${CM.storage.canPick
     return fn ? fn(o.ctx, el, arg) : null;
   };
 
-  var SHELL_ACTIONS = { 'choose-folder': chooseFolder, 'reopen-folder': reopenFolder, 'close-folder': closeFolder };
+  var SHELL_ACTIONS = { 'choose-folder': chooseFolder, 'reopen-folder': reopenFolder, 'close-folder': closeFolder, 'reload-app': reloadApp };
 
   document.addEventListener('click', async function (ev) {
     if (ev.defaultPrevented) return;

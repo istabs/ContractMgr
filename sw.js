@@ -1,7 +1,11 @@
 // @relation(UI-0015, scope=file)
+// @relation(UI-0028, scope=file)
 /* Service worker: network first, the cache when the network is down. It keeps only the application's own files,
- * listed below (tests/shell.test.js checks the list against index.html); never anything of the data folder. */
-var CACHE = 'contractmgr-1.0.1'; // a new name when the list changes, so the old cache is dropped
+ * listed below (tests/shell.test.js checks the list against index.html); never anything of the data folder.
+ * BUILD is the fingerprint of those files (npm run stamp, tools/stamp.js; tests/pwa.test.js fails while it is stale):
+ * a change to any file changes this file, so the browser installs the new worker, which replaces the old cache. */
+var BUILD = '79282c30b61a51b3';
+var CACHE = 'contractmgr-' + BUILD;
 var FILES = [
   './',
   'index.html',
@@ -24,6 +28,7 @@ var FILES = [
   'app/js/theme.js',
   'vendor/smol-toml/smol-toml.js',
   'app/js/version.js',
+  'app/js/build.js',
   'app/js/util.js',
   'app/js/plan-edit-core.js',
   'app/js/gantt-core.js',
@@ -117,8 +122,15 @@ var FILES = [
   'assets/icons/icon-maskable-512.png'
 ];
 
+// The files are asked of the server, not of the browser's HTTP cache (a published site lets it keep them for minutes):
+// what is kept, and what an open page receives, is what the server has now.
+// @relation(UI-0028, scope=function)
+function fresh(url, mode) { return new Request(url, { cache: mode, credentials: 'same-origin' }); }
+
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE)
+    .then(function (c) { return c.addAll(FILES.map(function (f) { return fresh(f, 'reload'); })); })
+    .then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys()
@@ -130,8 +142,13 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   var path = url.pathname.slice(new URL('./', location.href).pathname.length);
   if (FILES.indexOf(path || './') < 0) return;
-  e.respondWith(fetch(req).then(function (res) {
+  e.respondWith(fetch(fresh(req.url, 'no-cache')).then(function (res) {
     if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
     return res;
   }).catch(function () { return caches.match(req, { ignoreSearch: true }); }));
+});
+// The page asks which version this worker brings (app/js/sw-register.js): the answer is BUILD, nothing else.
+// @relation(UI-0028, scope=function)
+self.addEventListener('message', function (e) {
+  if (e.data === 'build' && e.ports && e.ports[0]) e.ports[0].postMessage(BUILD);
 });

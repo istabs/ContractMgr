@@ -2,7 +2,7 @@
 
 Public-procurement contract management (scopes, contracts, tenders, journals, todos, the dashboard and seven reports) without an application server or a database. It is a static page; the records are text files in a folder you choose. It does what [ContractMgr](documentation/Differences%20from%20ContractMgr.md) does, with the same pages and behaviour.
 
-**Version 1.0.1.** Every page of the original is built and has been checked against it (see the [Parity Audit](documentation/Parity%20Audit.md)). Moving the real data from ContractMgr's database is the cut-over described in [Migration from ContractMgr](documentation/Migration%20from%20ContractMgr.md).
+**Version 1.1.0.** Every page of the original is built and has been checked against it (see the [Parity Audit](documentation/Parity%20Audit.md)). Moving the real data from ContractMgr's database is the cut-over described in [Migration from ContractMgr](documentation/Migration%20from%20ContractMgr.md).
 
 ## Open it
 
@@ -29,7 +29,8 @@ The first page asks for the data folder: **Choose a folder…** (an empty one st
 |---|---|
 | `npm start` | local server at http://localhost:8437 |
 | `npm test` | all tests (Node's built-in runner, Node 20 or later, nothing to install) |
-| `npm run bump -- patch\|minor\|major\|X.Y.Z` | raise the version |
+| `npm run bump -- patch\|minor\|major\|X.Y.Z` | raise the version (and stamp) |
+| `npm run stamp` | write the fingerprint of the application's files into `sw.js` and `app/js/build.js`, after any change to them, so that installed apps update (a test fails until it is done) |
 | `npm run convert -- <dump.json> <empty folder>` | convert an export of ContractMgr's database |
 | `npm run gen-example` | rebuild the embedded example after changing `example/` |
 | `npm run oracle` | recompute `tests/vectors/` from the original's Python |

@@ -52,10 +52,10 @@ Paths are from the project root; `app/js/` is left out of the "Implemented in" c
 | [Priority map](#priority-map) (`priority.sdoc`) | 4 | 4 | 0 | 0 | 0 |
 | [Budget](#budget) (`budget.sdoc`) | 4 | 4 | 0 | 0 | 0 |
 | [Fulfilment Plan](#fulfilment-plan) (`fulfilment.sdoc`) | 3 | 3 | 0 | 0 | 0 |
-| [User interface](#user-interface) (`ui.sdoc`) | 26 | 23 | 1 | 0 | 2 |
+| [User interface](#user-interface) (`ui.sdoc`) | 28 | 25 | 1 | 0 | 2 |
 | [Storage](#storage) (`storage.sdoc`) | 43 | 43 | 0 | 0 | 0 |
 | [Security](#security) (`security.sdoc`) | 5 | 4 | 0 | 0 | 1 |
-| **All** | **230** | **206** | **5** | **0** | **19** |
+| **All** | **232** | **208** | **5** | **0** | **19** |
 
 ## Contracts
 
@@ -343,6 +343,8 @@ Paths are from the project root; `app/js/` is left out of the "Implemented in" c
 | UI-0024 | Django's form messages as the original shows them | met | `services/common.js` `DJANGO` | `services-settings.test.js` (131); the refusal tests of each service; `tools/oracle` (`l10n`) | Mutation: the required message in English, 14 tests fail. |
 | UI-0025 | The report pages are drawn from the data folder by the original's scripts | met | `ui/pages/reports.js`; `gantt-scopes.js`, `budget.js`, `priority-map.js`, `activity.js` (the original's, changed only where they asked the server) | `ui-reports.test.js` (34–187, the mounts); `ui-dashboard.test.js` (the Year box) | New, listed in Differences. Relations in code since M9. What the scripts keep on a redraw is UI-0026. |
 | UI-0026 | A view drawn again where it stands keeps what the person was looking at | met, weak test | `main.js` `render`; `ui/detail-panel.js` `wire`; `gantt-scopes.js`, `budget.js`, `priority-map.js` (`kept`, `host.redraw`) | `ui-detail-panel-wire.test.js` (the panel opened again on its item, scrolled; `restore`); `ui-reports.test.js` "mount: the scripts are told whether the view is drawn again…" | New in M9 (UAT walk). **Not tested: what each script keeps** (the Gantt's search, the Budget's search and folds, the Priority map's choices: the scripts run only in a browser; walked in WEB-GNT-013, WEB-RPT-003, WEB-BUD-009). |
+| UI-0027 | Every page uses the width of the window | met | `app/css/shell.css` (the original's 72rem cap lifted; `app.css` unchanged) | `full-width.test.js` | New in 1.0.1, after the walk; WEB-UI-026. |
+| UI-0028 | The installed application updates when its files change | met | `sw.js` (`BUILD`, `cache: 'reload'` and `'no-cache'`, the `message` answer); `build.js`; `sw-register.js` (`updateViaCache: 'none'`, the look on visible and hourly, `cm-update` only for another version); `main.js` `updateReady`, `reloadApp`; `tools/stamp.js` | `pwa.test.js` (the fingerprint stamped, the stamp tool's borders, the worker's install, fetch and answer, the registration's looks and when it tells the page); `main-shell.test.js` (the start view reloads; the notice; Reload asked first over a form and in the demonstration) | New in 1.1.0, after the walk. A real browser taking a new worker: WEB-UI-027, and a headless-Chrome run against a copy of the site served with `max-age=600` (release notes in the Presentation). |
 
 ## Storage
 
@@ -427,11 +429,13 @@ Traceability: the relations to withdrawn requirements (JRN-0007, SCP-0006, SCP-0
 
 ## Counts
 
-| | At the walk | After M9 |
-|---|---|---|
-| Requirements | 220 | 230 |
-| Met | 147 | 206 |
-| Met, weak test | 53 | 5 |
-| Missing (in part) | 2 | 0 |
-| Withdrawn | 18 | 19 |
-| `npm test` | 888 tests | 1 042 tests |
+| | At the walk | After M9 | 1.1.0 |
+|---|---|---|---|
+| Requirements | 220 | 230 | 232 |
+| Met | 147 | 206 | 208 |
+| Met, weak test | 53 | 5 | 5 |
+| Missing (in part) | 2 | 0 | 0 |
+| Withdrawn | 18 | 19 | 19 |
+| `npm test` | 888 tests | 1 042 tests | 1 060 tests |
+
+After the walk two requirements were added, each with its tests and recorded above: UI-0027 (1.0.1, every page as wide as the window) and UI-0028 (1.1.0, the installed application updating when its files change).

@@ -11,7 +11,7 @@ ContractMgr (`../ContractMgr`) without an application server or a database: a st
 - Libraries only in `vendor/`, pinned, with their licence.
 - Layers: `ui/*` → `services/*` (the only code that writes) → `repo.js` → `model.js`, `toml-io.js`, `storage.js`; `domain/*` is pure.
 - Everything read from the data folder is untrusted: validate on load, escape when shown, sanitise journal HTML every time.
-- No inline script or event handler (the Content-Security-Policy forbids them). A new script, style or image of the page is added to `sw.js` too.
+- No inline script or event handler (the Content-Security-Policy forbids them). A new script, style or image of the page is added to `sw.js` too, and after any change to a file `sw.js` keeps, `npm run stamp` writes its new fingerprint (a test fails until it does; this is what updates the installed app).
 - **Copy before writing:** reuse the original's file, changing only what touches the server or has to run again after navigation. The core modules copied unchanged (`app/js/*-core.js`, `scope-tree.js`, `theme.js`, `toast.js`) and `app/css/` stay identical to the original; a change to one is deliberate and recorded in `documentation/Architecture.md`.
 
 ## Git
@@ -24,7 +24,8 @@ ContractMgr (`../ContractMgr`) without an application server or a database: a st
 
 - `npm start` — local server at http://localhost:8437 (`NO_OPEN=1` does not open the browser)
 - `npm test` — all tests (Node's built-in runner, Node ≥ 20, no dependencies)
-- `npm run bump -- patch|minor|major` — raise the version
+- `npm run bump -- patch|minor|major` — raise the version (it also stamps)
+- `npm run stamp` — write the fingerprint of the application's files into `sw.js` and `app/js/build.js`
 - `npm run oracle` — recompute `tests/vectors/` from the original's Python (its venv and PostgreSQL; writes nothing there)
 - `npm run visual -- [pages…]` — photograph the original's pages and ours side by side, light and dark, into `tools/visual/out/` (its own database and ports, never 8000)
 - `npm run convert -- <dump.json> <empty folder>` — migrate a database export; `npm run gen-example` after changing `example/`
