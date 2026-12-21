@@ -484,3 +484,7 @@ def run(R, today):
     list_orders(R, synthetic)
     by_supplier_and_scope(R, [fixture, synthetic], today)
     budgeting(R)
+    import view_cases  # the pages of the budgeting area, driven step by step (M7)
+
+    view_cases.budget_views(R)
+    view_cases.plan_views(R)  # editing a tender's plan and replanning, step by step (M7)

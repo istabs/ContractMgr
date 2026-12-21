@@ -54,7 +54,11 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ## Status
 
-Milestone M6c (second part): the **tender pages**: the list (group, state, scope and type filters, search, sorts, paging, count and base price total, side panel), the tender's page with the workflow box (change of state to the allowed states, replan), facts, lots both ways, contracts, journal and the workflow Gantt (read-only until M7: editing the plan on it comes with M7), the form with the nine phases' dates, Archive and Restore in place, Delete by role.
+Milestone M7 (second part): **editing a tender's plan** on its workflow Gantt, as in the original: *Edit plan*, *Push* (drag the end of a bar, or its handle with the arrow keys; the later bars move along) and *Squeeze* (select a bar, drag the end of the plan; the bars from it are scaled), the date tip while dragging, the review window *You are updating base plan.* with Apply and Cancel, and **Replan due dates** in place from the folder as it is now; the due dates, review windows and messages checked step by step against the original's pages.
+
+Milestone M7 (first part): the **budgeting area** of a contract, editable as in the original: the years of the term with their boxes and the balance to the next year, the forecast distribution with the question before replacing a forecast, quarters, months and effort periods, refusals in the area, saves in place on the page and in the side panel; every step checked against the original's own pages.
+
+Milestone M6c (second part): the **tender pages**: the list (group, state, scope and type filters, search, sorts, paging, count and base price total, side panel), the tender's page with the workflow box (change of state to the allowed states), facts, lots both ways, contracts, journal and the workflow Gantt (editing the plan on it and Replan due dates: M7), the form with the nine phases' dates, Archive and Restore in place, Delete by role.
 
 Milestone M6c (first part): **both journals** (the *+* window dated today, the entry form, todos with their box, corrections of a change of state, deletion by role, entries shared by the lots of a tender), the **notes editor** with its toolbar, links and pictures written to the folder's `images/` and shown from it, and the **Todos** page with the number in the menubar.
 

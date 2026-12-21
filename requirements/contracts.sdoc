@@ -506,9 +506,9 @@ administrators the Delete of an entry and the Edit of a change of state; then th
 budgeting area of CTR-0014 (the forecast distribution, the years with their totals and
 what is missing to the value, and the periods inside a year). A contract that does not
 exist is not found; an inherited contract that does not exist is left out. The same
-body is shown in the side panel (UI-0005), where the Archive/Restore, the todo box and
-the Delete of an entry leave the panel open and show the change (UI-0016).
-(In ContractMgr2 the budgeting area is read-only until the budgeting pages of M7.)
+body is shown in the side panel (UI-0005), where the Archive/Restore, the todo box,
+the Delete of an entry and the saves of the budgeting area (CTR-0034) leave the panel
+open and show the change (UI-0016).
 <<<
 
 [REQUIREMENT]
@@ -541,4 +541,28 @@ starting at the first page; the state "active", an empty choice and blank words 
 written. The search, the filters and the order are those of CTR-0003, CTR-0002 and
 CTR-0011; an unknown state is the active one. (In the original the Filter button
 dropped the sort.)
+<<<
+
+[REQUIREMENT]
+UID: CTR-0034
+TITLE: Saving the budgeting area in place
+STATEMENT: >>>
+For administrators and editors the budgeting area of a contract (CTR-0014 to
+CTR-0016) shall have three forms, each saved where it stands, on the page or in the
+side panel, without leaving it: Save budget sends every box of the years, Save
+periods every box of the periods with the row to add (and a period's Delete sends
+them as well, the deletion winning over a change of the same period), and each
+button of the forecast distribution its mode, after the question "Replace the
+forecast the years already have?" when a year of the table has a forecast
+(cancelling sends nothing). The boxes show the stored amounts as the original
+writes them, with a decimal comma and without thousands separators (1234,50), so
+that a box left as it was is not a change. After a save the area is drawn again
+from what is stored, with "Saved the budget.", "Saved the periods.", "Nothing
+changed.", "Spread the value over N years as forecast." (1 year) or "Forecast set
+to manual." as a confirmation that disappears by itself; a refusal of the budgeting
+(an amount that is not one, too much for the next year, a key that is not a period,
+a distribution without value or term) is shown at the top of the area as an alert,
+once, and nothing of that save is kept. A refusal of the role, of a file changed
+outside or of a failed write is shown as for any other action. Viewers, a person
+without a role and a folder open for reading see the area without boxes or buttons.
 <<<

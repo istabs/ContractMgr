@@ -15,6 +15,7 @@
 // @relation(TND-0010, scope=file)
 // @relation(TND-0013, scope=file)
 // @relation(TND-0015, scope=file)
+// @relation(TND-0016, scope=file)
 // @relation(TND-0019, scope=file)
 // @relation(TND-0020, scope=file)
 // @relation(TND-0021, scope=file)
@@ -305,7 +306,7 @@ test('detail: nothing known shows dashes; no real Go date replaces the chart by 
   assert.match(detailOf(dues, 't1'), /The Gantt chart starts at the real date of the Go phase/);
 });
 
-test('detail: the workflow Gantt as the original draws it, read-only: positions as numbers, no handle or Edit plan; the forecast switch while a phase runs', () => {
+test('detail: the workflow Gantt as the original draws it: positions as numbers, Edit plan and a handle on the bar that can change for an editor; the forecast switch while a phase runs', () => {
   const m = full();
   const out = detailOf(m, 't1', { who: 'e', today: '2026-06-01' });
   assert.match(out, /<div class="gw-chart" data-t0="\d{4}-\d\d-\d\d" data-days="\d+" data-go="2026-01-05" data-base="2026-01-22,2026-02-19,,,,,,2026-08-03">/);
@@ -316,7 +317,15 @@ test('detail: the workflow Gantt as the original draws it, read-only: positions 
   assert.match(out, /<div class="gw-bar gw-planned" style="left:[\d.]+%;width:[\d.]+%"><\/div>/);
   assert.match(out, /<label class="gw-forecast-switch"[^>]*><input type="checkbox" class="gw-forecast-toggle" data-forecast-toggle> Forecast<\/label>/);
   assert.match(out, /<span class="gw-legend-item gw-forecast-legend">/);
-  assert.doesNotMatch(out, /gw-edit|data-plan|gw-handle|data-editable|plan-review/, 'editing the plan arrives with M7');
+  // editing the plan (M7): the box, the review box, and a handle on the one bar that can change (reqs: start is done)
+  assert.match(out, /<div class="gw-edit" data-plan-edit>\s*<button type="button" class="gw-edit-toggle" data-plan-toggle aria-expanded="false">Edit plan<\/button>/);
+  assert.match(out, /<div id="plan-review" class="gw-review-box" aria-live="polite"><\/div>\s*<div class="gw-chart"/);
+  assert.deepEqual([...out.matchAll(/data-phase="(\w+)"[^>]*data-editable>/g)].map((x) => x[1]), ['reqs']);
+  assert.match(out, /<span class="gw-handle" tabindex="0" role="slider" aria-label="End of Requisitos, 2026-02-19" style="left:[\d.]+%"><\/span>/);
+  assert.equal((out.match(/class="gw-handle"/g) || []).length, 1);
+  for (const opts of [{ who: 'v' }, { who: null }, { who: 'e', readOnly: true }]) {
+    assert.doesNotMatch(detailOf(m, 't1', Object.assign({ today: '2026-06-01' }, opts)), /gw-edit|data-plan|gw-handle|data-editable|plan-review/, JSON.stringify(opts));
+  }
   // every phase finished: no forecast; the real end is marked
   const done = fold(base({ t1: tender({ state: 'sucesso' }, phases(Object.fromEntries(Object.keys(W.PHASES).map((k, i) => [k, ['2026-01-0' + (i + 1), '2026-01-0' + (i + 1)]])))) }));
   const d = detailOf(done, 't1', { today: '2026-06-01' });
@@ -551,7 +560,7 @@ test('replan: in place, "Replanned: N due dates set."; refused without a type or
   assert.equal(w.repo.model.tender.get('t1').phases.start.due_on, '2026-01-15');
   await TP.detail.forms.replan(w.make('#/tenders/t2'), {});
   assert.match(w.log.messages[0].text, /Choose the procedure type first\./);
-  assert.equal(w.log.done.length, 1);
+  assert.deepEqual(w.log.done[1], [null, null], 'refused: the detail is drawn again in place, as the original\'s HTMX answer');
 });
 
 test('archive and restore act in place: "Archived \'<title>\'." and "Restored …", the journal gets a line', async () => {

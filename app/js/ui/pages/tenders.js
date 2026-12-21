@@ -17,12 +17,17 @@
  *   formFields(model, tender)     the fields of TenderForm (main fields) with their choices; phaseFields() the nine
  *                                 phases' due and real dates
  *   formValues(tender)            what the form opens with
+ *   reviewData(ctx, values)       what _plan_review.html shows for a bar's end dropped on the Gantt: {mode, phase,
+ *                                 end, base, rows} or {…, error}
  *   list, create, edit, detail    the four pages (tenders:list, tenders:create, tenders:edit, tenders:detail)
  *
- * The workflow Gantt is drawn as the original draws it, without the controls that edit the plan (Edit plan, Push,
- * Squeeze, the handles and the review): those come with M7. Its positions are numbers computed here, written in a
- * style attribute by `place()`, which accepts nothing else. The journal block, its forms and actions are journal.js's
- * (CM.parts.journal). Every value read from the folder goes through html`` (escaped); the notes through the sanitiser.
+ * The workflow Gantt is drawn as the original draws it, with, for editors, the controls that edit the plan (Edit plan,
+ * Push, Squeeze, the handles and the review box, M7): app/js/plan-edit.js, the original's script, moves the bars while
+ * a handle is dragged and asks this page's action 'plan-preview' for the review (_plan_review.html), whose Apply is the
+ * form 'plan-apply'. Its positions are numbers computed here, written by `place()`, which accepts nothing else, in a
+ * style attribute or, for plan-edit.js, on an element (CM.parts.tenderPlan.place). The journal block, its forms and
+ * actions are journal.js's (CM.parts.journal). Every value read from the folder goes through html`` (escaped); the
+ * notes through the sanitiser.
  */
 // @relation(TND-0001, scope=file)
 // @relation(TND-0003, scope=file)
@@ -35,11 +40,15 @@
 // @relation(TND-0010, scope=file)
 // @relation(TND-0013, scope=file)
 // @relation(TND-0015, scope=file)
+// @relation(TND-0016, scope=file)
+// @relation(TND-0017, scope=file)
+// @relation(TND-0018, scope=file)
 // @relation(TND-0019, scope=file)
 // @relation(TND-0020, scope=file)
 // @relation(TND-0021, scope=file)
 // @relation(TND-0026, scope=file)
 // @relation(TND-0027, scope=file)
+// @relation(TND-0028, scope=file)
 // @relation(UI-0005, scope=file)
 // @relation(UI-0009, scope=file)
 // @relation(UI-0010, scope=file)
@@ -66,6 +75,7 @@
     pages['tenders:create'] = api.create;
     pages['tenders:edit'] = api.edit;
     pages['tenders:detail'] = api.detail;
+    (root.CM.parts = root.CM.parts || {}).tenderPlan = { place: api.place }; // for app/js/plan-edit.js
   }
 })(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, MONEY, W, G, J, P, TS, SC, JP) {
   'use strict';
@@ -196,15 +206,22 @@
   function pyFloat(n) { return Number.isInteger(n) ? n.toFixed(1) : String(n); }
 
   // The style attribute of a bar, a tick or a mark of the Gantt: only the positions the chart computed, as numbers;
-  // anything else is a bug and throws (html.js refuses a value in a style attribute for this reason).
+  // anything else is a bug and throws (html.js refuses a value in a style attribute for this reason). With an element,
+  // the same positions are set on it instead (plan-edit.js: the bars moved while a handle is dragged, in percent, and
+  // the tip beside the handle, in pixels): the only style the application writes.
   // @relation(SEC-0004, scope=function)
-  function place(props) {
+  var POSITIONS = ['left', 'width', 'top'];
+  function place(props, el, unit) {
+    unit = unit === undefined ? '%' : unit;
+    if (unit !== '%' && unit !== 'px') throw new Error('place: not a unit: ' + unit);
     var parts = Object.keys(props).map(function (k) {
       var v = props[k];
-      if (['left', 'width'].indexOf(k) < 0 || typeof v !== 'number' || !isFinite(v)) throw new Error('place: not a position: ' + k);
-      return k + ':' + pyFloat(v) + '%';
+      if (POSITIONS.indexOf(k) < 0 || typeof v !== 'number' || !isFinite(v)) throw new Error('place: not a position: ' + k);
+      return [k, pyFloat(v) + unit];
     });
-    return attr('style', parts.join(';'));
+    if (!el) return attr('style', parts.map(function (x) { return x[0] + ':' + x[1]; }).join(';'));
+    parts.forEach(function (x) { el.style[x[0]] = x[1]; });
+    return null;
   }
 
   /* ---------------- the list ---------------- */
@@ -271,19 +288,24 @@ ${DP.layout(main)}`;
 
   /* ---------------- the detail ---------------- */
 
-  // The workflow Gantt of _detail.html, read-only: the summary, the Forecast switch (CSS only), the chart and the
-  // legend. Editing the plan (Edit plan, Push / Squeeze, the handles, the review) arrives with M7.
+  // The workflow Gantt of _detail.html: the summary, the Forecast switch (CSS only), for editors the box that edits
+  // the plan (Edit plan, Push / Squeeze, the hint, the review box) and a handle at the end of each bar that can be
+  // changed (TND-0016), the chart and the legend. plan-edit.js reads the chart from its data attributes.
   // @relation(TND-0015, scope=function)
+  // @relation(TND-0016, scope=function)
+  // @relation(TND-0017, scope=function)
   // @relation(TND-0020, scope=function)
-  function ganttHtml(g, planBase) {
+  function ganttHtml(g, planBase, canEdit) {
     if (!g) return html`<p class="muted">The Gantt chart starts at the real date of the Go phase; set it (Edit, Workflow) to see it.</p>`;
     var row = function (r) {
-      return html`<div class="gw-row gw-phase gw-${r.kind}" title="${r.tooltip}" data-phase="${r.key}" data-name="${r.name}" data-due="${r.planned_end || ''}" data-real="${r.actual_end || ''}">
+      var handle = r.editable && canEdit && r.planned_bar;
+      return html`<div class="gw-row gw-phase gw-${r.kind}" title="${r.tooltip}" data-phase="${r.key}" data-name="${r.name}" data-due="${r.planned_end || ''}" data-real="${r.actual_end || ''}"${attr('data-editable', !!(r.editable && canEdit))}>
       <div class="gw-label"><span class="gw-name">${r.name}</span>${r.bad_planned || r.bad_actual ? html`<span class="gw-flag" title="The end is before the start: interval not drawn">⚠</span>` : ''}${r.status ? html`<span class="gw-status">${r.status}</span>` : ''}</div>
       <div class="gw-track">
         ${r.planned_bar ? html`<div class="gw-bar gw-planned"${place({ left: r.planned_bar.left, width: r.planned_bar.width })}></div>` : ''}
         ${r.actual_bar ? html`<div class="gw-bar gw-actual gw-${r.kind}"${place({ left: r.actual_bar.left, width: r.actual_bar.width })}></div>` : ''}
         ${r.forecast_bar ? html`<div class="gw-bar gw-forecast"${place({ left: r.forecast_bar.left, width: r.forecast_bar.width })}></div>` : ''}
+        ${handle ? html`<span class="gw-handle" tabindex="0" role="slider" aria-label="End of ${r.name}, ${r.planned_end}"${place({ left: r.planned_bar.end })}></span>` : ''}
         ${r.slip_left !== null && r.slip_left !== undefined && r.slip_text ? html`<span class="gw-slip"${place({ left: r.slip_left })}>${r.slip_text}</span>` : ''}
       </div>
     </div>`;
@@ -291,6 +313,15 @@ ${DP.layout(main)}`;
     var mark = function (cls, mk) { return mk ? html`<div class="gw-milestone ${cls}"${place({ left: mk.left })} title="${mk.title}"></div>` : ''; };
     return html`<div class="gw">
   <div class="gw-summary">${g.facts.map(function (f) { return html`<span class="gw-fact ${f.kind}"><span class="gw-fact-label">${f.label}</span><span class="gw-fact-value">${f.value}</span></span>`; })}${g.forecast_end ? html`<label class="gw-forecast-switch" title="Replace what is missing by the planned phases, laid out from the today line"><input type="checkbox" class="gw-forecast-toggle" data-forecast-toggle> Forecast</label>` : ''}</div>
+  ${canEdit ? html`<div class="gw-edit" data-plan-edit>
+    <button type="button" class="gw-edit-toggle" data-plan-toggle aria-expanded="false">Edit plan</button>
+    <span class="gw-modes" role="group" aria-label="Edit the plan" hidden>
+      <button type="button" class="gw-mode is-on" data-plan-mode="push" aria-pressed="true" title="Drag the end of a bar: the bars after it move along, keeping their length">Push</button>
+      <button type="button" class="gw-mode" data-plan-mode="squeeze" aria-pressed="false" title="Select a bar, then drag the end of the plan: that bar and the ones after it are scaled in proportion">Squeeze</button>
+    </span>
+    <span class="gw-edit-hint muted" data-plan-hint aria-live="polite"></span>
+  </div>
+  <div id="plan-review" class="gw-review-box" aria-live="polite"></div>` : ''}
   <div class="gw-chart" data-t0="${g.t0}" data-days="${g.days}" data-go="${g.go_date}" data-base="${planBase}">
     <div class="gw-grid">
       ${g.ticks.map(function (t) { return html`<div class="gw-tick${t.year ? ' gw-tick-year' : ''}"${place({ left: t.left })}></div>`; })}
@@ -317,6 +348,27 @@ ${DP.layout(main)}`;
     ${g.forecast_end ? html`<span class="gw-legend-item gw-forecast-legend"><span class="gw-swatch gw-forecast"></span>Forecast</span>` : ''}
   </div>
 </div>`;
+  }
+
+  // _plan_review.html: the reason a move is refused, the window "You are updating base plan." whose Apply sends the move
+  // again (the form 'plan-apply'), or "Nothing changes" (TND-0018).
+  // @relation(TND-0018, scope=function)
+  function reviewHtml(r) {
+    if (r.error) return html`<p class="msg error">${r.error}</p>`;
+    if (r.rows.length) {
+      return html`<dialog class="gw-modal" data-plan-modal aria-labelledby="plan-modal-title">
+  <form method="post" data-form="plan-apply">
+    <input type="hidden" name="mode" value="${r.mode}"><input type="hidden" name="phase" value="${r.phase}">
+    <input type="hidden" name="end" value="${r.end}"><input type="hidden" name="base" value="${r.base}">
+    <p id="plan-modal-title">You are updating base plan.</p>
+    <div class="gw-modal-actions">
+      <button type="submit">Apply</button>
+      <button type="button" data-plan-cancel>Cancel</button>
+    </div>
+  </form>
+</dialog>`;
+    }
+    return html`<p class="muted">Nothing changes: the dates are the same. <button type="button" data-plan-cancel>Close</button></p>`;
   }
 
   // A focal point: the reference, the name as its hover text (TND-0021)
@@ -373,7 +425,7 @@ ${ctx.can.edit ? html`<div class="workflow-box">
 ${JP.section(ctx, 'tender', t, d.journal, JP.journalLookup(ctx.model))}
 
 <h2>Workflow</h2>
-${ganttHtml(d.gantt, d.planBase)}
+${ganttHtml(d.gantt, d.planBase, ctx.can.edit)}
 <details class="collapsible" id="dates">
 <summary><h3>Due and real dates</h3></summary>
 <table class="data">
@@ -494,12 +546,51 @@ ${F.actions({ canDelete: !!t && ctx.can.admin, deleteMessage: 'Delete this tende
     if (t) ctx.done("'" + titleOf(t) + "' is now " + W.label(t.state) + '.', detailHref(t.id));
   }
 
-  // tender_replan, in place: "Replanned: N due date(s) set."
+  // tender_replan, in place: "Replanned: N due date(s) set.", or the reason it is refused, with the detail drawn again
+  // as the folder is now (the service reads it again first), as the original's HTMX answer replaces it (TND-0007).
   // @relation(TND-0007, scope=function)
   async function replan(ctx) {
     var id = ctx.route.params.id;
     var n = await ctx.run(function (repo) { return TS.replan(repo, ctx.actor, id); });
-    if (n) stay(ctx, 'Replanned: ' + n + ' due date' + (n !== 1 ? 's' : '') + ' set.');
+    stay(ctx, n ? 'Replanned: ' + n + ' due date' + (n !== 1 ? 's' : '') + ' set.' : null);
+  }
+
+  // What tender_plan_preview gives _plan_review.html for a move sent by plan-edit.js (or Apply's boxes): the values as
+  // sent (`base` "" when not sent), and the changes plan_preview lists, or the reason it refuses them; a role that may
+  // not edit is refused as the original's 403 is (TND-0018).
+  // @relation(TND-0018, scope=function)
+  function reviewData(ctx, values) {
+    var v = values || {}, str = function (k) { return v[k] === undefined || v[k] === null ? '' : String(v[k]); };
+    var base = v.base === undefined || v.base === null ? null : String(v.base);
+    var out = { mode: str('mode'), phase: str('phase'), end: str('end'), base: base || '' };
+    if (!ctx.can.edit) return Object.assign(out, { error: 'Only an editor or an administrator can do this.' });
+    try {
+      out.rows = TS.plan_preview(ctx.model, ctx.route.params.id, out.mode, out.phase, out.end, base);
+    } catch (e) {
+      if (!e || (e.name !== 'TendersError' && e.name !== 'NotFound')) throw e;
+      out.error = e.message;
+    }
+    return out;
+  }
+
+  // tender_plan_preview: the review that plan-edit.js puts in #plan-review when a bar's end is dropped; nothing is
+  // saved (TND-0018). An action called by the script (main.js's shell.invoke), not by a click.
+  // @relation(TND-0018, scope=function)
+  function planPreview(ctx, el, values) { return reviewHtml(reviewData(ctx, values)); }
+
+  // tender_plan_apply: Apply in the review. "Due dates replaced: N changed." and the tender's page, as the original
+  // redirects (also from the side panel); a refusal is said and the chart drawn again as it was (TND-0018).
+  // @relation(TND-0018, scope=function)
+  async function applyPlan(ctx, values, form) {
+    var id = ctx.route.params.id, v = values || {};
+    var modal = form && form.closest ? form.closest('dialog') : null;
+    if (modal && modal.open && modal.close) modal.close();
+    var n = await ctx.run(function (repo) {
+      return TS.apply_plan(repo, ctx.actor, id, v.mode === undefined ? '' : v.mode, v.phase === undefined ? '' : v.phase,
+        v.end === undefined ? '' : v.end, v.base === undefined ? null : v.base);
+    });
+    if (n) ctx.done('Due dates replaced: ' + n + ' changed.', detailHref(id));
+    else stay(ctx, null);
   }
 
   // Archived or Restored '<title>'. (any value but "1" restores); in place.
@@ -558,11 +649,11 @@ ${F.actions({ canDelete: !!t && ctx.can.admin, deleteMessage: 'Delete this tende
   var detail = {
     title: function (ctx) { var t = tenderOf(ctx.model, ctx.route.params.id); return t ? titleOf(t) : P.notfound.title(ctx); },
     render: renderDetail,
-    forms: Object.assign({ state: changeState, replan: replan, archive: archive, delete: remove }, JP.detailForms),
-    actions: Object.assign({}, JP.detailActions)
+    forms: Object.assign({ state: changeState, replan: replan, 'plan-apply': applyPlan, archive: archive, delete: remove }, JP.detailForms),
+    actions: Object.assign({ 'plan-preview': planPreview }, JP.detailActions)
   };
 
   return { GROUPS: GROUPS, STATE_CHOICES: STATE_CHOICES, statusGroup: statusGroup, filtersOf: filtersOf, listRows: listRows,
     listData: listData, detailData: detailData, formFields: formFields, phaseFields: phaseFields, fieldNames: fieldNames, formValues: formValues,
-    place: place, pyFloat: pyFloat, list: list, create: create, edit: edit, detail: detail };
+    reviewData: reviewData, place: place, pyFloat: pyFloat, list: list, create: create, edit: edit, detail: detail };
 });

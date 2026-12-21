@@ -7,7 +7,9 @@ const TENANT = 'exemplo'; // the fixture's organisation, Ministério Exemplo (to
 
 // One entry per page photographed: `name` (the file names), `title`, `milestone` (when ContractMgr2 builds the page),
 // `original` (the path under /t/<tenant>/ of the original, without the tenant prefix) and `route` (ContractMgr2's
-// address, Architecture.md "Routes"), and `action`: 'empty-name' submits the form with an empty Name on both sides.
+// address, Architecture.md "Routes"), and `action`: 'empty-name' submits the form with an empty Name on both sides;
+// 'edit-plan' presses Edit plan above a tender's chart; 'plan-review' also moves the end of the first editable bar a
+// week later with the arrow keys and presses Enter, so that the review window is open.
 // Supplier 1 (Adobe Systems Ireland) has contracts in 2022 and 2025; 2 (Outsystems) one in 2026; 3 (Segurança & Cª)
 // one without dates or value. The fixture has no supplier without contracts.
 const PAGES = [
@@ -56,6 +58,8 @@ const PAGES = [
   { name: 'tender-2-journal-edit', title: 'Edit a journal entry of a lot', milestone: 'M6c', original: 'tenders/2/journal/2/edit/', route: '#/tenders/2/journal/2/edit' },
   { name: 'tender-2-journal-notes', title: 'Notes of a journal entry of a tender', milestone: 'M6c', original: 'tenders/2/journal/2/notes/', route: '#/tenders/2/journal/2/notes' },
   { name: 'tender-1-event-edit', title: 'Edit a change of state of a tender', milestone: 'M6c', original: 'tenders/1/journal/event/1/edit/', route: '#/tenders/1/journal/event/1/edit' },
+  { name: 'tender-2-edit-plan', title: 'Tender with Edit plan pressed (Push, M7)', milestone: 'M6c', original: 'tenders/2/', route: '#/tenders/2', action: 'edit-plan' },
+  { name: 'tender-2-plan-review', title: 'Tender: the review window after a push of the first bar that can change by a week (M7)', milestone: 'M6c', original: 'tenders/2/', route: '#/tenders/2', action: 'plan-review' },
   { name: 'dashboard', title: 'Dashboard', milestone: 'M8b', original: '', route: '#/' },
   { name: 'activity', title: 'Activity', milestone: 'M8b', original: 'activity/', route: '#/activity' },
   { name: 'budget', title: 'Budget', milestone: 'M8b', original: 'budget/', route: '#/budget' },

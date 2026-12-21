@@ -413,6 +413,10 @@ ${CM.storage.canPick
     ev.preventDefault(); // nothing is sent anywhere (the policy forbids it: form-action 'none')
     if (!shell.repo) return;
     var name = form.getAttribute('data-form'), o = owner(form), values = F.values(form);
+    // the button pressed, with its name and value, as a browser sends it (the distribution's mode, a period's Delete)
+    // @relation(CTR-0034, scope=line)
+    var by = ev.submitter;
+    if (by && by.name && !by.disabled && by.form === form) values[by.name] = by.value;
     if (name === 'table-filter') { go(R.withQuery(o.ctx.route, { q: values.q || '' })); return; }
     if (form.hasAttribute('data-confirm') && !(await DLG.confirm(form.getAttribute('data-confirm'), { danger: true }))) return;
     var fn = o.page.forms && Object.prototype.hasOwnProperty.call(o.page.forms, name) ? o.page.forms[name] : null;

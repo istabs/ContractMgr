@@ -355,8 +355,13 @@ test('detail: nothing known shows dashes, "— (planned)" and a planned badge; t
     assert.match(out, new RegExp('<dt>' + label + '</dt>\\s*<dd>—</dd>'), label);
   }
   assert.match(out, /<dt>Contractual period<\/dt><dd>… → …<\/dd>/);
-  assert.match(out, /<p class="muted">The years follow the start and end of the contract; set them to get the years\.<\/p>\s*<p class="muted">Forecast distribution: Manual<\/p>/);
-  assert.doesNotMatch(out, /Missing to the value|<table/);
+  const viewer = detailOf(m, 'c1', { who: 'v' });
+  assert.match(viewer, /<p class="muted">The years follow the start and end of the contract; set them to get the years\.<\/p>\s*<p class="muted">Forecast distribution: Manual<\/p>/);
+  assert.doesNotMatch(viewer, /Missing to the value|<table/);
+  // an editor gets the buttons of the distribution and the row to add a period, but no table of the years
+  assert.match(out, /set them to get the years\.<\/p>\s*<form method="post" class="budget-dist" data-form="budget-distribute">/);
+  assert.doesNotMatch(out, /Missing to the value|data-form="budget"[ >]|forecast-/);
+  assert.match(out, /<input name="new_key" maxlength="12"/);
 });
 
 test('detail: an id that is no contract, or not an id, is Not Found; in the side panel the body alone is drawn', () => {
@@ -460,15 +465,15 @@ test('detail: the budget shows the years of the term, the totals, what is missin
   const charges = '\n[[charges]]\nkey = "2024"\nforecast = "300.00"\nplan = "200.00"\nreal = "250.00"\n\n[[charges]]\nkey = "2030"\nplan = "5.00"\n\n[[charges]]\nkey = "2025-Q2"\nplan = "100.00"\n\n[[charges]]\nkey = "2025-M13-e"\nplan = "1.00"\n';
   const m = fold(base({ c1: contract({ number: '1', value: '1000.00', starts_on: '2024-05-01', ends_on: '2025-12-31', forecast_dist: 'monthly' }, charges),
     c2: contract({ number: '2', starts_on: '2024-05-01', ends_on: '2024-12-31' }) }));
-  const out = detailOf(m, 'c1');
+  const out = detailOf(m, 'c1', { who: 'v' });
   assert.match(out, /Forecast distribution: Monthly<\/p>/);
   assert.match(out, /<tr>\s*<td>2024<\/td>\s*<td class="num">300,00\s€<\/td><td class="num">200,00\s€<\/td><td class="num">250,00\s€<\/td>\s*<td class="num">50,00\s€<\/td>/);
   assert.match(out, /<td>2030 <span title="Outside the term of the contract" aria-label="Outside the term">⚠<\/span><\/td>/);
   assert.match(out, /<td>Missing to the value \(1\.000,00\s€\)<\/td>/);
   assert.match(out, /<h3>Quarters, months and effort<\/h3>/);
   assert.match(out, /<td>2025-Q2<\/td>/);
-  assert.doesNotMatch(detailOf(m, 'c2'), /Missing to the value|Quarters, months/);
-  assert.match(detailOf(m, 'c2'), /<td>2024<\/td>/);
+  assert.doesNotMatch(detailOf(m, 'c2', { who: 'v' }), /Missing to the value|Quarters, months/);
+  assert.match(detailOf(m, 'c2', { who: 'v' }), /<td>2024<\/td>/);
 });
 
 // ---- the form

@@ -78,5 +78,17 @@
     return (negative ? '-' : '') + whole + ',' + String(n % 100).padStart(2, '0') + '\u00a0€';
   }
 
-  return { MAX_WHOLE_DIGITS: MAX_WHOLE_DIGITS, MoneyError: MoneyError, parse_euro: parse_euro, format_euro: format_euro };
+  // An amount as Django writes a Decimal of two places into a template in Portuguese (`{{ value }}`, the value of an
+  // input of the budgeting area): a comma for the decimal mark and no thousands separator; null -> ''.
+  // 123450 -> "1234,50", 0 -> "0,00", -5 -> "-0,05".
+  // @relation(CTR-0034, scope=function)
+  function decimal_text(cents) {
+    if (cents === null || cents === undefined || cents === '') return '';
+    var x = Number(cents);
+    if (!Number.isSafeInteger(x)) throw MoneyError(FORMAT);
+    var n = Math.abs(x);
+    return (x < 0 ? '-' : '') + Math.floor(n / 100) + ',' + String(n % 100).padStart(2, '0');
+  }
+
+  return { MAX_WHOLE_DIGITS: MAX_WHOLE_DIGITS, MoneyError: MoneyError, parse_euro: parse_euro, format_euro: format_euro, decimal_text: decimal_text };
 });
