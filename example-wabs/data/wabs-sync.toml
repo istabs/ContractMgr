@@ -1,0 +1,20 @@
+schema = 1
+url = "https://istabs.github.io/WABS/"
+
+[[bindings]]
+workflow = "cprev-template"
+from = "activities.Activity_1ubgbsy.done"
+to = "phases.start.real_on"
+type = "date"
+
+[[bindings]]
+workflow = "cprev-template"
+from = "activities.Activity_075jb38.done"
+to = "phases.reqs.real_on"
+type = "date"
+
+[[bindings]]
+workflow = "cprev-template"
+from = "activities.Activity_0wi6qz0.done"
+to = "phases.tramit.real_on"
+type = "date"

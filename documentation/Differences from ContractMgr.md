@@ -157,6 +157,14 @@ What a folder can do that a database could not, found by the audit of M9 and ans
 - Two limits remain, said in the User Manual: a change that lands in the few milliseconds between a save's check and its write is overwritten, and a file cut by a synchronisation client exactly between two blocks reads as a complete file with fewer entries.
 - The read-only contract page keeps an empty form around its budget table, as the original's `_budget.html` does; it writes nothing.
 
+## Sync with WABS (1.3.0)
+
+Not in the original: a tender can take the real dates of its phases from the WABS instance that runs its procedure ([WABS Sync](WABS%20Sync.md)). Nothing changes for a folder without `wabs-sync.toml` and for tenders not marked: their forms and pages are as before.
+
+- The WABS folder is a second folder, chosen in the browser and only read; WABS is not changed.
+- The sync is manual: *Sync* on the tender's page shows a review; *Apply* writes, after a choice for each date changed in both places.
+- Version 1.2.0 and earlier report `wabs-sync.toml` as "not a file of the application" and advise moving it out of the data folder. **Do not move it** while anyone uses 1.3.0 or later: their sync stops. A tender marked for sync is shown by 1.2.0 with problems and not written, so nothing is lost.
+
 ## Addresses
 
 Every page has an address after `#`, the original's without `/t/<slug>`: `#/contracts/suppliers`, `#/tenders/5/edit`, `#/settings` (UI-0014, UI-0019); the full table is in [Architecture](Architecture.md#routes). The list of problems is the new `#/problems`.

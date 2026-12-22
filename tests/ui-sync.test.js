@@ -1,0 +1,342 @@
+// The screens of the sync with WABS (S2): the WABS folder seen read-only, the form's "Sync with WABS" group and its
+// Choose…, the tender page's WABS line, Sync, the review in place and Apply; each role, a folder open for reading, a
+// browser that can't choose a folder; a conflict resolved each way, a stale review, an instance that is not there;
+// hostile names, titles and addresses from either folder; the demonstration's WABS folder.
+// @relation(SYN-0011, scope=file)
+// @relation(SYN-0012, scope=file)
+// @relation(SYN-0013, scope=file)
+// @relation(SYN-0014, scope=file)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const H = require('./m6a-helpers.js');
+const FX = require('./sync-fixture.js');
+const ST = require('../app/js/storage.js');
+const WF = require('../app/js/ui/wabs-folder.js');
+const SS = require('../app/js/services/sync.js');
+const TP = require('../app/js/ui/pages/tenders.js');
+
+const s = (x) => String(x);
+const INST = 'instances/cprev-template/2026/2026-12-14-fornecimento-de-mobiliario.toml';
+// The data folder: the fixture's binding file and marked tender s1, an unmarked tender u1
+const UNMARKED = 'schema = 1\nreference = "1/UMC/2026"\naka = "Sem sync"\nstate = "lead"\n';
+const data = (extra = {}) => Object.assign(H.folder({ extra: { 'tenders/u1.toml': UNMARKED } }), FX.DATA, extra);
+// WABS: Start done on 2026-12-15 (the tender has 2026-12-14 and so did the last sync: an update) and Modelação done
+// (the tender has none: an update)
+const wabsFiles = (done = { Activity_1ubgbsy: '2026-12-15T10:00:00Z', Activity_075jb38: '2026-12-16T10:00:00Z' }, extra = {}) =>
+  Object.assign({ [INST]: FX.instance({ done }) }, extra);
+const wabsOf = (files) => WF.readOnly(new ST.MemoryStorage(files || wabsFiles(), 'WABS'));
+
+// The shell, with WF.get answering `wabs` (or throwing it when it is an error); demo: a WABS folder is available
+async function world(opts = {}) {
+  const w = await H.shell(opts.texts || data(), opts);
+  const wabs = opts.wabs || wabsOf();
+  const make = w.make;
+  w.calls = [];
+  w.make = (hash, o = {}) => Object.assign(make(hash), { demo: o.demo !== false, folderKey: 'k' }, o.ctx || {});
+  WF.get = async (ctx, o) => { w.calls.push(o || null); if (wabs instanceof Error) throw wabs; return wabs; };
+  w.page = (id, o) => s(TP.detail.render(Object.assign(w.make('#/tenders/' + id, o), { model: w.repo.model })));
+  w.tender = (id) => w.repo.model.tender.get(id);
+  TP.reviews.clear();
+  return w;
+}
+const fresh = (texts, o = {}) => H.ctx(H.model(texts), o);
+
+// ---- the WABS folder
+
+test('wabs-folder.readOnly: lists and reads; write and remove throw and nothing is written (SYN-0009)', async () => {
+  const mem = new ST.MemoryStorage({ 'a.toml': 'x = 1\n' }, 'W');
+  const ro = WF.readOnly(mem);
+  assert.equal(ro.readOnly, true);
+  assert.equal(ro.wabs, true);
+  assert.equal(ro.name, 'W');
+  assert.equal((await ro.read('a.toml')).text, 'x = 1\n');
+  assert.deepEqual((await ro.list('')).map((e) => e.name), ['a.toml']);
+  await assert.rejects(ro.write('a.toml', 'y'), /only read/);
+  await assert.rejects(ro.write('b.toml', 'y'), /only read/);
+  await assert.rejects(ro.remove('a.toml'), /only read/);
+  assert.equal((await mem.read('a.toml')).text, 'x = 1\n');
+  assert.equal(await mem.read('b.toml'), null);
+});
+
+test('wabs-folder: remembered per data folder; available in the demonstration and in browsers that choose folders', () => {
+  assert.equal(WF.storeKey('abc'), 'wabs:abc');
+  assert.notEqual(WF.storeKey('a'), WF.storeKey('b'));
+  assert.equal(WF.available({ demo: true }), true);
+  assert.equal(WF.available({ demo: false }), ST.canPick === true);
+  assert.equal(WF.available(null), false);
+});
+
+// ---- the form
+
+test('form: no binding file and no sync field: no group, as before (SYN-0012)', () => {
+  const texts = H.folder({ extra: { 'tenders/u1.toml': UNMARKED } });
+  for (const hash of ['#/tenders/new', '#/tenders/u1/edit']) {
+    const out = s((hash.endsWith('new') ? TP.create : TP.edit).render(fresh(texts, { hash, who: 'e' })));
+    assert.match(out, /<h2>Workflow<\/h2>/);
+    assert.doesNotMatch(out, /Sync with WABS|sync_workflow|wabs-choose/);
+  }
+});
+
+test('form: the group with the binding file (also unreadable) or a tender with sync fields; its values; Choose… only where a WABS folder can be had', () => {
+  const withFile = data();
+  const out = s(TP.edit.render(Object.assign(fresh(withFile, { hash: '#/tenders/s1/edit', who: 'e' }), { demo: true })));
+  assert.match(out, /<h2>Sync with WABS<\/h2>/);
+  assert.match(out, /<input type="checkbox" name="sync" id="id_sync" checked>/);
+  assert.match(out, /name="sync_workflow"[^>]*value="cprev-template"/);
+  assert.match(out, /name="sync_instance"[^>]*value="2026-12-14-fornecimento-de-mobiliario"/);
+  assert.match(out, /maxlength="200"/);
+  assert.match(out, /data-action="wabs-choose">Choose…<\/button>/);
+  assert.match(out, /<div id="wabs-choices" aria-live="polite"><\/div>/);
+  // an unmarked tender of a folder with the binding file: the group, empty
+  const u = s(TP.edit.render(fresh(withFile, { hash: '#/tenders/u1/edit', who: 'a' })));
+  assert.match(u, /<h2>Sync with WABS<\/h2>/);
+  assert.match(u, /<input type="checkbox" name="sync" id="id_sync">/);
+  assert.doesNotMatch(u, /wabs-choose/, 'no WABS folder can be had in this browser');
+  // a binding file that can't be read still shows it
+  const bad = s(TP.create.render(fresh(data({ 'wabs-sync.toml': 'schema = [' }), { hash: '#/tenders/new', who: 'e' })));
+  assert.match(bad, /<h2>Sync with WABS<\/h2>/);
+  // a tender with sync fields and no binding file
+  const texts = H.folder({ extra: { 'tenders/s1.toml': FX.DATA['tenders/s1.toml'] } });
+  assert.match(s(TP.edit.render(fresh(texts, { hash: '#/tenders/s1/edit', who: 'e' }))), /<h2>Sync with WABS<\/h2>/);
+});
+
+test('Choose…: workflows with instances and their folders; the unbound said; a hostile folder name is text; the limit', async () => {
+  const wabs = wabsOf(Object.assign(wabsFiles(), {
+    'instances/cprev-template/2027-01-01-a.toml': FX.instance({ id: '2027-01-01-a' }),
+    'instances/other/x1.toml': FX.instance({ id: 'x1', workflow: 'other' }),
+    'instances/other/<img src=x onerror=alert(1)>/x2.toml': FX.instance({ id: 'x2', workflow: 'other' }),
+    'instances/bad name/z.toml': 'x',
+    'instances/empty/.keep': ''
+  }));
+  const m = H.model(data());
+  const c = await SS.choices(m, wabs, 500);
+  assert.deepEqual(c.workflows.map((w) => [w.workflow, w.bound, w.items.map((x) => x.folder.concat(x.id).join('/'))]), [
+    ['cprev-template', true, ['2027-01-01-a', '2026/2026-12-14-fornecimento-de-mobiliario']],
+    ['empty', false, []],
+    ['other', false, ['x1', '<img src=x onerror=alert(1)>/x2']]
+  ]);
+  assert.equal(c.more, 0);
+  const out = s(TP.choicesHtml(c));
+  assert.doesNotMatch(out, /<img/);
+  assert.match(out, /&lt;img src=x onerror=alert\(1\)&gt;\/x2/);
+  assert.match(out, /data-action="wabs-pick" data-workflow="cprev-template" data-instance="2027-01-01-a"/);
+  assert.match(out, /<strong>other<\/strong> <span class="muted">\(wabs-sync.toml binds nothing of it\)<\/span>/);
+  assert.match(out, /<p class="muted">No instance.<\/p>/);
+  // the limit: two listed, two more
+  const two = await SS.choices(m, wabs, 2);
+  assert.equal(two.workflows.reduce((n, w) => n + w.items.length, 0), 2);
+  assert.equal(two.more, 2);
+  assert.match(s(TP.choicesHtml(two)), /2 more not listed: type the instance id\./);
+  // none, and a WABS folder that isn't one
+  assert.match(s(TP.choicesHtml({ workflows: [], more: 0 })), /no workflow with instances/);
+  assert.deepEqual(await SS.choices(m, wabsOf({ 'x.txt': '' }), 10), { workflows: [], more: 0 });
+});
+
+test('Choose… and a choice: the list in the form; the choice fills both fields and marks the tender', async () => {
+  const w = await world();
+  const box = { innerHTML: '' }, inputs = { sync_workflow: { value: '' }, sync_instance: { value: '' }, sync: { checked: false } };
+  const doc = { getElementById: (id) => (id === 'wabs-choices' ? box : null) };
+  await TP.edit.actions['wabs-choose'](w.make('#/tenders/s1/edit'), { ownerDocument: doc });
+  assert.equal(w.calls.length, 1, 'the WABS folder is asked for from the click');
+  assert.match(box.innerHTML, /2026-12-14-fornecimento-de-mobiliario/);
+  const form = { querySelector: (q) => (q === '#wabs-choices' ? box : inputs[/name="([^"]+)"/.exec(q)[1]]) };
+  const el = { closest: () => form, getAttribute: (a) => ({ 'data-workflow': 'cprev-template', 'data-instance': 'i2' })[a] };
+  TP.create.actions['wabs-pick'](w.make('#/tenders/new'), el);
+  assert.deepEqual([inputs.sync_workflow.value, inputs.sync_instance.value, inputs.sync.checked], ['cprev-template', 'i2', true]);
+  assert.equal(box.innerHTML, '');
+  // the person closes the chooser: nothing said, nothing shown
+  const w2 = await world({ wabs: Object.assign(new Error('closed'), { name: 'AbortError' }) });
+  const box2 = { innerHTML: '' };
+  await TP.edit.actions['wabs-choose'](w2.make('#/tenders/s1/edit'), { ownerDocument: { getElementById: () => box2 } });
+  assert.equal(box2.innerHTML, '');
+  assert.deepEqual(w2.log.say, []);
+  // a folder that can't be had: said
+  const w3 = await world({ wabs: new Error('no access') });
+  await TP.edit.actions['wabs-choose'](w3.make('#/tenders/s1/edit'), { ownerDocument: { getElementById: () => box2 } });
+  assert.match(w3.log.say[0][0], /The WABS folder could not be opened: no access/);
+});
+
+// ---- the tender page
+
+test('page: an unmarked tender has no WABS line nor review (SYN-0014)', async () => {
+  const w = await world();
+  for (const who of ['a', 'e', 'v', null]) {
+    const out = w.page('u1', { ctx: { actor: H.ctx(w.repo.model, { who }).actor } });
+    assert.doesNotMatch(out, /WABS|wabs-/);
+  }
+});
+
+test('page: the WABS line, its link to the instance in a new tab, the last sync; Sync only for editors where a WABS folder can be had', async () => {
+  const w = await world();
+  const out = w.page('s1');
+  assert.match(out, /<dt>WABS<\/dt><dd><a href="https:\/\/istabs.github.io\/WABS\/#\/w\/cprev-template\/i\/2026-12-14-fornecimento-de-mobiliario" target="_blank" rel="noopener noreferrer">Fornecimento de mobiliário<\/a>/);
+  assert.match(out, /last synced 2026-12-14 10:00/);
+  assert.match(out, /<button type="button" data-action="wabs-sync">Sync<\/button>/);
+  assert.match(out, /<div id="wabs-review" aria-live="polite"><\/div>/);
+  for (const [who, ro, demo] of [['v', false, true], [null, false, true], ['a', true, true], ['e', false, false]]) {
+    const c = H.ctx(w.repo.model, { who, readOnly: ro, hash: '#/tenders/s1' });
+    const p = s(TP.detail.render(Object.assign(c, { demo })));
+    assert.match(p, /<dt>WABS<\/dt>/, who + ' sees the line');
+    assert.doesNotMatch(p, /data-action="wabs-sync"/, [who, ro, demo].join());
+  }
+});
+
+test('page: never synced, no title yet, an address that is not safe, hostile title and ids from the folder', async () => {
+  const t = FX.DATA['tenders/s1.toml'].replace(/sync_title = .*\n/, '').replace(/synced_at = .*\n/, '');
+  let w = await world({ texts: data({ 'tenders/s1.toml': t }) });
+  let out = w.page('s1');
+  assert.match(out, />cprev-template \/ 2026-12-14-fornecimento-de-mobiliario<\/a>/);
+  assert.match(out, /never synced/);
+  for (const url of ['javascript:alert(1)', '//evil.example/', 'data:text/html,x', 'https://x/&#106;']) {
+    w = await world({ texts: data({ 'wabs-sync.toml': FX.DATA['wabs-sync.toml'].replace(/url = .*/, 'url = ' + JSON.stringify(url)) }) });
+    out = w.page('s1');
+    assert.doesNotMatch(out, /<a href="[^"]*(javascript|evil|data:|&#)/, url);
+    assert.match(out, /<dt>WABS<\/dt><dd>Fornecimento de mobiliário /);
+  }
+  // an address with quotes and brackets stays inside its attribute
+  w = await world({ texts: data({ 'wabs-sync.toml': FX.DATA['wabs-sync.toml'].replace(/url = .*/, 'url = "https://x/\\"><script>"') }) });
+  out = w.page('s1');
+  assert.doesNotMatch(out, /<script>/);
+  assert.match(out, /<a href="https:\/\/x\/&quot;&gt;&lt;script&gt;#\/w\//);
+  w = await world({ texts: data({ 'tenders/s1.toml': FX.DATA['tenders/s1.toml'].replace(/sync_title = .*/, 'sync_title = ' + JSON.stringify(H.HOSTILE)) }) });
+  out = w.page('s1');
+  assert.ok(out.includes(H.ESCAPED));
+  assert.ok(!out.includes(H.HOSTILE));
+});
+
+// ---- Sync, the review and Apply
+
+test('Sync: the review in place, nothing written; updates are listed and Apply takes them', async () => {
+  const w = await world();
+  await TP.detail.actions['wabs-sync'](w.make('#/tenders/s1'));
+  assert.equal(w.log.renders, 1);
+  assert.equal(w.tender('s1').phases.start.real_on, '2026-12-14', 'nothing written');
+  const out = w.page('s1');
+  assert.match(out, /<h3>Sync with WABS: Fornecimento de mobiliário<\/h3>/);
+  assert.match(out, /<td>Início \(real date\)<\/td><td class="nowrap">2026-12-15<\/td><td class="nowrap">2026-12-14<\/td><td class="nowrap">2026-12-14<\/td>\s*<td>Takes the WABS date<\/td>/);
+  assert.match(out, /<td>Requisitos \(real date\)<\/td><td class="nowrap">2026-12-16<\/td><td class="nowrap">—<\/td><td class="nowrap">—<\/td>/);
+  assert.match(out, /<form method="post" data-form="wabs-apply">/);
+  assert.match(out, /<button type="submit">Apply<\/button> <button type="button" data-action="wabs-close">Cancel<\/button>/);
+  assert.doesNotMatch(out, /type="radio"/);
+  await TP.detail.forms['wabs-apply'](w.make('#/tenders/s1'), {});
+  assert.deepEqual(w.log.done, [["Synced '12/UMC/2026 - Fornecimento de mobiliário' with WABS.", null]]);
+  assert.equal(w.tender('s1').phases.start.real_on, '2026-12-15');
+  assert.equal(w.tender('s1').phases.reqs.real_on, '2026-12-16');
+  assert.equal(TP.reviews.size, 0);
+  // checked again: in sync, nothing to change, no Apply
+  await TP.detail.actions['wabs-sync'](w.make('#/tenders/s1'));
+  const again = w.page('s1');
+  assert.match(again, /In sync with WABS: nothing to change\./);
+  assert.doesNotMatch(again, /wabs-apply/);
+  assert.match(again, /data-action="wabs-close">Close<\/button>/);
+  await TP.detail.actions['wabs-close'](w.make('#/tenders/s1'));
+  assert.match(w.page('s1'), /<div id="wabs-review" aria-live="polite"><\/div>/);
+});
+
+// The tender changed Início to 2026-12-20 after the last sync (2026-12-14), WABS says 2026-12-15: a conflict
+const conflicted = () => data({ 'tenders/s1.toml': FX.DATA['tenders/s1.toml'].replace('start = { real_on = 2026-12-14 }', 'start = { real_on = 2026-12-20 }') });
+
+for (const [pick, want] of [['wabs', '2026-12-15'], ['keep', '2026-12-20']]) {
+  test('a conflict resolved with "' + pick + '": the radios are required; the tender has ' + want, async () => {
+    const w = await world({ texts: conflicted() });
+    await TP.detail.actions['wabs-sync'](w.make('#/tenders/s1'));
+    const out = w.page('s1');
+    assert.match(out, /Changed in both: choose/);
+    assert.match(out, /<input type="radio" name="c:phases.start.real_on" value="wabs" required> WABS/);
+    assert.match(out, /<input type="radio" name="c:phases.start.real_on" value="keep" required> Keep this tender's/);
+    await TP.detail.forms['wabs-apply'](w.make('#/tenders/s1'), { 'c:phases.start.real_on': pick });
+    assert.equal(w.log.messages.length, 0, JSON.stringify(w.log.messages));
+    assert.equal(w.tender('s1').phases.start.real_on, want);
+    assert.equal(w.tender('s1').phases.reqs.real_on, '2026-12-16');
+    assert.equal(w.tender('s1').synced['phases.start.real_on'], '2026-12-15', 'the WABS value is remembered either way');
+  });
+}
+
+test('Apply: a conflict without a choice, or a choice that is neither, is refused and nothing is written', async () => {
+  for (const values of [{}, { 'c:phases.start.real_on': 'both' }, { 'c:__proto__': 'wabs' }]) {
+    const w = await world({ texts: conflicted() });
+    await TP.detail.actions['wabs-sync'](w.make('#/tenders/s1'));
+    await TP.detail.forms['wabs-apply'](w.make('#/tenders/s1'), values);
+    assert.equal(w.log.done.length, 0, JSON.stringify(values));
+    assert.equal(w.log.messages.length, 1);
+    assert.equal(w.tender('s1').phases.start.real_on, '2026-12-20');
+    assert.equal(TP.reviews.size, 0, 'the review goes: the next Sync checks again');
+  }
+});
+
+test('Apply: stale when WABS or the tender changed since the review; each role; no review', async () => {
+  const files = wabsFiles();
+  const w = await world({ wabs: wabsOf(files) });
+  await TP.detail.actions['wabs-sync'](w.make('#/tenders/s1'));
+  files[INST] = FX.instance({ done: { Activity_1ubgbsy: '2026-12-17T10:00:00Z' } });
+  // the MemoryStorage holds its own copy: write through it
+  const w2 = await world({ wabs: wabsOf(files) });
+  await TP.detail.actions['wabs-sync'](w2.make('#/tenders/s1'));
+  await w2.repo.storage.write('tenders/s1.toml', FX.DATA['tenders/s1.toml'].replace('2026-12-14 }', '2026-12-18 }'));
+  await TP.detail.forms['wabs-apply'](w2.make('#/tenders/s1'), {});
+  assert.equal(w2.log.done.length, 0);
+  assert.match(JSON.stringify(w2.log.messages), /[Cc]heck again|changed/);
+  assert.equal(w2.tender('s1').phases.start.real_on, '2026-12-18');
+  // viewers: the service refuses even a forged submit
+  for (const who of ['v', null]) {
+    const wv = await world({ who });
+    TP.reviews.set('k\u0000s1', await SS.check(wv.repo, wabsOf(), ['s1']));
+    await TP.detail.forms['wabs-apply'](wv.make('#/tenders/s1'), {});
+    assert.equal(wv.log.done.length, 0);
+    assert.equal(wv.tender('s1').phases.start.real_on, '2026-12-14');
+  }
+  // no review (closed in another tab): the page is drawn again, nothing written
+  const w3 = await world();
+  await TP.detail.forms['wabs-apply'](w3.make('#/tenders/s1'), {});
+  assert.equal(w3.log.renders, 1);
+  assert.equal(w3.calls.length, 0);
+});
+
+test('Sync: an instance that is not in the WABS folder, or a tender that can\'t be compared, gives the reason', async () => {
+  const w = await world({ wabs: wabsOf({ 'instances/cprev-template/other.toml': FX.instance({ id: 'other' }) }) });
+  await TP.detail.actions['wabs-sync'](w.make('#/tenders/s1'));
+  const out = w.page('s1');
+  assert.match(out, /<p class="msg error">Instance 2026-12-14-fornecimento-de-mobiliario of workflow cprev-template is not in the WABS folder/);
+  assert.match(out, /data-action="wabs-close">Close<\/button> <button type="button" data-action="wabs-other">Use another WABS folder…<\/button>/);
+  assert.doesNotMatch(out, /wabs-apply/);
+  // Use another WABS folder… asks to choose
+  await TP.detail.actions['wabs-other'](w.make('#/tenders/s1'));
+  assert.deepEqual(w.calls[w.calls.length - 1], { choose: true });
+  // a hostile instance title is text
+  const w2 = await world({ wabs: wabsOf({ [INST]: FX.instance({ title: H.HOSTILE }) }) });
+  await TP.detail.actions['wabs-sync'](w2.make('#/tenders/s1'));
+  const p2 = w2.page('s1');
+  assert.ok(p2.includes(H.ESCAPED) && !p2.includes(H.HOSTILE));
+});
+
+test('reviews are kept per data folder and tender', async () => {
+  const w = await world();
+  await TP.detail.actions['wabs-sync'](w.make('#/tenders/s1'));
+  assert.match(w.page('s1'), /sync-review/);
+  assert.doesNotMatch(w.page('s1', { ctx: { folderKey: 'other' } }), /sync-review/);
+});
+
+// ---- the demonstration (SYN-0013)
+
+test('the demonstration: its binding file loads without problems; marking Outsystems — lote 1 gives a conflict and an update', async () => {
+  globalThis.self = globalThis;
+  require('../app/js/example-data.js');
+  const ex = globalThis.CM.exampleData;
+  assert.ok(ex.files['wabs-sync.toml']);
+  assert.ok(Object.keys(ex.wabs).length >= 3);
+  const m = H.model(ex.files);
+  assert.equal(m.sync.present, true);
+  assert.deepEqual(m.problems, []);
+  // the demonstration's WABS folder, read only
+  const wabs = await require('../app/js/ui/wabs-folder.js').readOnly(new ST.MemoryStorage(ex.wabs, 'demo'));
+  const c = await SS.choices(m, wabs, 500);
+  assert.deepEqual(c.workflows.map((w) => w.workflow), ['cprev-template']);
+  assert.ok(c.workflows[0].items.some((x) => x.id === '2026-01-05-outsystems-lote-1'));
+  const t2 = ex.files['tenders/2.toml'] + '';
+  const marked = Object.assign({}, ex.files, { 'tenders/2.toml': t2.replace('schema = 1\n', 'schema = 1\nsync = true\nsync_workflow = "cprev-template"\nsync_instance = "2026-01-05-outsystems-lote-1"\n') });
+  const repo = (await H.shell(marked)).repo;
+  const rev = await SS.check(repo, wabs, ['2']);
+  const verdicts = Object.fromEntries(rev.tenders[0].rows.map((r) => [r.to, r.verdict]));
+  assert.equal(verdicts['phases.start.real_on'], 'conflict');
+  assert.equal(verdicts['phases.reqs.real_on'], 'update');
+});

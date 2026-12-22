@@ -63,3 +63,10 @@ For editors and administrators `_detail.html`'s Gantt has the box *Edit plan* (w
 
 The positions written while dragging go through the page's `place()` (`CM.parts.tenderPlan.place`), which takes only finite numbers for `left`, `width` and `top`, in percent or pixels: the only style the application writes.
 
+## Sync with WABS (S2, SYN-0011 to SYN-0014)
+
+A tender can take the real dates of its phases from the WABS instance that runs its procedure ([WABS Sync](WABS%20Sync.md)). In `tenders.js`:
+
+- **Form**: `syncShown(model, tender)` decides whether the group *Sync with WABS* is drawn: the folder has a binding file (`model.sync.present` or `.unread`) or the tender has a sync field. The fields are `sync`, `sync_workflow` and `sync_instance`; `fieldNames` includes them so a refusal is drawn under its field. When the group is not drawn, the form does not send `sync_workflow` and `save_tender` keeps what the tender has. *Choose…* (`wabs-choose`) asks `CM.wabsFolder.get` from the click, then `services.sync.choices` and draws `choicesHtml` into `#wabs-choices`; a choice (`wabs-pick`) fills the two fields and ticks the mark.
+- **Detail**: only when `t.sync`, `syncFact` adds the **WABS** line after *Contracts*, and a `#wabs-review` box follows the facts. *Sync* (`wabs-sync`) runs `check` for the tender and keeps the review in a map by data folder and tender, then draws the page again with `syncReviewHtml`. **Apply** (the form `wabs-apply`) sends the conflicts' choices (`c:<field>` = `wabs` or `keep`) to `apply`. *Cancel*/*Close* (`wabs-close`) forget the review; *Use another WABS folder…* (`wabs-other`) chooses again and checks.
+- A tender not marked is drawn as before: nothing of the above is in its page.

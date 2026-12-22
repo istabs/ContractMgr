@@ -131,7 +131,7 @@ The scripts that draw the reports (`gantt-scopes.js`, `budget.js`, `priority-map
 
 `storage.js` (English messages, `CM` namespace, paths with `.` or `..` refused, the read-only `FileListStorage` added) and `serve.js`.
 
-## The sync with WABS (S1)
+## The sync with WABS (S1, S2)
 
 A second folder, the WABS folder, is read and never written ([WABS Sync](WABS%20Sync.md)). Nothing of WABS's code is copied or loaded: its instance files are read for stored facts only.
 
@@ -144,6 +144,7 @@ tenders/<id>.toml ─toml-io─▶ model.tender (sync fields, [synced])         
 - `toml-io.js` declares the tender's sync fields (`sync`, `sync_workflow`, `sync_instance`, `sync_title`, `synced_at`, the map `[synced]`, whose keys are field paths) and a new kind of file, `sync`, at `wabs-sync.toml` (SYN-0001, SYN-0002). Empty sync fields are not written, so other tenders' files are unchanged.
 - `domain/sync.js` (`CM.sync`) is pure. It has the WABS id grammar and the check of the WABS address (SYN-0004); the adapter's table of supported bindings and `bindings()`, which `model.js` calls to build `model.sync` and report what it leaves out (SYN-0003); `readInstance()`, the facts of an instance file read with smol-toml (SYN-0005); `translate()`, `verdict()`, `compare()` and `needsSync()` (SYN-0006, SYN-0007); and `applied()`, the tender after Apply (SYN-0008). It loads after `toml-io.js` and before `model.js`, which needs it.
 - `model.js` builds `model.sync` (`{present, unread, url, byWorkflow}`) and warns about a tender's sync names that are not WABS ids, a marked tender without them, and a remembered date that is not a day.
+- S2 adds the screens ([Tenders](Tenders.md#sync-with-wabs-s2-syn-0011-to-syn-0014)): `ui/wabs-folder.js` (`CM.wabsFolder`, loaded after `ui/folders.js`) gives the services the WABS folder through `readOnly()`; `services/sync.js` gains `choices` for *Choose…*; `ui/pages/tenders.js` draws the form's group, the page's line, the review and Apply. The demonstration's binding file and WABS folder come from `example-wabs/`, which `tools/gen-example.js` embeds next to `example/` (`CM.exampleData.wabs`).
 - `services/sync.js` (`CM.services.sync`) has `scan` (the instances of a workflow, found as WABS finds them, with limits on depth and on folders), `check` and `apply` (SYN-0005, SYN-0008, SYN-0009). Apply compares again and refuses a stale review, then saves one tender at a time; a failure in the middle is `SyncPartial` with the ids written and the one that failed.
 - `services/tenders.js` `save_tender` accepts `sync`, `sync_workflow` and `sync_instance` when the form sends `sync_workflow`, and clears what was synced when the instance changes (SYN-0010).
 - Both scripts are in `index.html` and `sw.js` from S1, because `model.js` needs `domain/sync.js` and every module of `services/` and `domain/` is loaded by the page (`tests/shell.test.js`). Nothing of the screens uses them yet (S2, S3).
@@ -221,7 +222,8 @@ The original's POST-only addresses (delete, archive, done, replan, budget, cells
 | `forms.js` | Django's widgets and a refused form drawn again: `<p class="field has-error">` and one `<span class="field-error">` per message; `actions()` is `_form_actions.html` (Save; Delete for administrators on an existing record, tied to its own form with `data-confirm`); `values(form)` | `ui-forms.test.js` |
 | `errors.js` | `describe(error, model)`: the one decision of how a refusal is shown (below) | `ui-errors.test.js` |
 | `who.js` | "Who am I?", roles, permissions, the key per folder | `ui-who.test.js` |
-| `folders.js` | the folders remembered (IndexedDB) and their keys | `ui-folders.test.js` |
+| `folders.js` | the folders remembered (IndexedDB) and their keys; `get`/`put` of any value in the same store (the WABS folder, S2) | `ui-folders.test.js` |
+| `wabs-folder.js` | the WABS folder of a data folder: chosen read-only, remembered under `wabs:<key>`, asked again on a click; the demonstration's in memory; `readOnly()` (S2) | `ui-sync.test.js` |
 | `detail-panel.js` | the detail as a page or in the side panel (UI-0005): the switch of `detail_mode.html`, the split layout of `contracts/list.html`, the panel's bar; the original's rule: the panel only when chosen, the window is at least 900 px wide and the click is a plain left click; the same view drawn again opens the panel it had (`wire(view, show, previous)`, UI-0026) | `detail-panel.test.js`, `ui-detail-panel-wire.test.js` |
 | `dialog.js` | `confirm`, `conflict`, `ask`: a native `<dialog>` opened with `showModal()` (the keyboard stays in it, Escape cancels, the focus goes back), styled with the original's `.gw-modal`; the answer is given when the button or Escape is pressed (UI-0022) | `ui-dialog.test.js` |
 | `pages/shell-pages.js`, `pages/settings.js` | the placeholder, Not Found, 403 Forbidden (UI-0023), the problems of the folder; the Settings page | `ui-pages.test.js` |

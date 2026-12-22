@@ -91,5 +91,16 @@
     return entry;
   }
 
-  return { MAX: MAX, remember: remember, newKey: newKey, load: load, save: save, pick: pick, permission: permission, reopen: reopen };
+  // A value of the same IndexedDB store under another key (the WABS folder of a data folder, ui/wabs-folder.js):
+  // undefined when there is none or the store can't be used; put() remembers nothing where it can't.
+  async function get(key) {
+    if (!root.indexedDB) return undefined;
+    try { return await kv('readonly', function (s) { return s.get(key); }); } catch (e) { return undefined; }
+  }
+  async function put(key, value) {
+    if (!root.indexedDB) return;
+    try { await kv('readwrite', function (s) { return s.put(value, key); }); } catch (e) { /* not remembered */ }
+  }
+
+  return { MAX: MAX, remember: remember, newKey: newKey, load: load, save: save, pick: pick, permission: permission, reopen: reopen, get: get, put: put };
 });

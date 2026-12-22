@@ -105,6 +105,29 @@
     return { path: path, inst: inst };
   }
 
+  // What the tender form's chooser offers (SYN-0012): every workflow of the WABS folder (the folders of instances/ whose
+  // name is a WABS id, in the order of their names) with its instances as scan finds them, at most `max` in all;
+  // `bound`: whether wabs-sync.toml binds anything of it. {workflows: [{workflow, bound, items, error}], more}: more is
+  // how many instances were left out. A workflow that can't be searched has its reason in `error`.
+  // @relation(SYN-0012, scope=function)
+  async function choices(m, wabs, max) {
+    var why = await rootProblem(wabs);
+    if (why) throw syncError(why);
+    var dirs = (await wabs.list('instances')).filter(function (e) { return e.kind === 'dir' && S.isName(e.name); });
+    var out = [], left = max, more = 0;
+    for (var i = 0; i < dirs.length; i++) {
+      var w = { workflow: dirs[i].name, bound: !!(m.sync && m.sync.byWorkflow.has(dirs[i].name)), items: [], error: '' };
+      try {
+        var items = (await scan(wabs, w.workflow)).items.filter(function (x) { return S.isName(x.id); });
+        w.items = items.slice(0, Math.max(left, 0));
+        more += items.length - w.items.length;
+        left -= w.items.length;
+      } catch (e) { w.error = reasonOf(e) + '.'; }
+      out.push(w);
+    }
+    return { workflows: out, more: more };
+  }
+
   // ---- the review (SYN-0006, SYN-0007)
 
   // Why tender `t` (or the id that names none) can't be compared, or '' when it can: what is missing before the
@@ -263,5 +286,5 @@
     });
   }
 
-  return { MAX_DEPTH: MAX_DEPTH, MAX_FOLDERS: MAX_FOLDERS, scan: scan, check: check, apply: apply };
+  return { MAX_DEPTH: MAX_DEPTH, MAX_FOLDERS: MAX_FOLDERS, scan: scan, choices: choices, check: check, apply: apply };
 });
