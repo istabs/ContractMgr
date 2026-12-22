@@ -15,10 +15,10 @@
   var api = factory(node ? require('../util.js') : root.CM.util, node ? require('../domain/days.js') : root.CM.days,
     node ? require('../domain/workflow.js') : root.CM.workflow, node ? require('../domain/replanning.js') : root.CM.replanning,
     node ? require('../domain/journal-links.js') : root.CM.journalLinks, node ? require('./common.js') : root.CM.services.common,
-    node ? require('./journal.js') : root.CM.services.journal);
+    node ? require('./journal.js') : root.CM.services.journal, node ? require('../domain/sync.js') : root.CM.sync);
   if (node) module.exports = api;
   else ((root.CM = root.CM || {}).services = root.CM.services || {}).tenders = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, D, W, R, J, C, JR) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, D, W, R, J, C, JR, SY) {
   'use strict';
 
   var PHASE_KEYS = Object.keys(W.PHASES);
@@ -51,9 +51,12 @@
 
   // `fields`: internal_id, reference, aka, description, scope, tender_type, price_base ("1.250,50"), state (only when
   // creating; afterwards it changes through the workflow), state_due, focal_np, focal_nac, focal_umc, lots (ids),
-  // notes, archived, and due_<phase> and real_<phase> for the nine phases. id null creates. Returns the tender.
+  // notes, archived, and due_<phase> and real_<phase> for the nine phases; and the sync with WABS, sync (the mark),
+  // sync_workflow and sync_instance, only when the form sends sync_workflow (a form without them keeps what the tender
+  // has; SYN-0010). id null creates. Returns the tender.
   // @relation(TND-0004, scope=function)
   // @relation(TND-0009, scope=function)
+  // @relation(SYN-0010, scope=function)
   // @relation(STO-0023, scope=function)
   // @relation(STO-0039, scope=function)
   async function save_tender(repo, actor, id, fields) {
@@ -88,9 +91,20 @@
       PHASE_KEYS.forEach(function (k) {
         o.phases[k] = { due_on: C.date(add, 'due_' + k, field(fields, 'due_' + k)), real_on: C.date(add, 'real_' + k, field(fields, 'real_' + k)) };
       });
+      if (C.has(fields, 'sync_workflow')) {
+        o.sync = C.bool(field(fields, 'sync'));
+        o.sync_workflow = wabsName(add, 'sync_workflow', field(fields, 'sync_workflow'), o.sync, self && self.sync_workflow);
+        o.sync_instance = wabsName(add, 'sync_instance', field(fields, 'sync_instance'), o.sync, self && self.sync_instance);
+      }
       return o;
     });
     var rec = Object.assign({}, self || { id: repo.newId(), created_at: repo.instant(), journal: [], events: [] }, v);
+    // another instance: what was remembered of the last one goes (SYN-0010)
+    if (self && (rec.sync_workflow !== self.sync_workflow || rec.sync_instance !== self.sync_instance)) {
+      rec.synced = Object.create(null);
+      rec.sync_title = '';
+      rec.synced_at = null;
+    }
     // a pair already stored by the other tender stays there; a pair removed is taken out of the file that holds it; a
     // pair with a tender whose file can't be read for now stays as it was (STO-0023)
     var lots = v.lots;
@@ -105,6 +119,16 @@
     }
     await repo.save(changes);
     return repo.model.tender.get(rec.id);
+  }
+
+  // A workflow or instance id of WABS typed in the form (SYN-0010): '' when empty, required when the tender is marked;
+  // the value the tender holds, sent back unchanged, is kept as written (STO-0040), whatever it is.
+  // @relation(SYN-0010, scope=function)
+  function wabsName(add, k, raw, required, stored) {
+    if (typeof stored === 'string' && stored && raw === stored) return stored;
+    var v = C.text(add, k, raw, { max: 200, required: required });
+    if (v && !SY.isName(v)) { add(k, ['Enter a WABS id: letters, digits, ".", "_" and "-", not starting with a dot or a hyphen.']); return null; }
+    return v;
   }
 
   // A change of state in the journal (TND-0006), signed by the person acting.

@@ -239,6 +239,51 @@ Done in M9 ([Parity Audit](documentation/Parity%20Audit.md)): the 55 pages in bo
 Complete the User Manual, Training and Presentation; final README and Installation; GitHub Pages workflow; version 1.0.0. Then, with the user: a final export of the database, conversion, the checks of M2, a day of use in parallel, and the original is archived.
 *Criteria:* the docs test passes; a person following Installation and the first training module from nothing reaches a working folder with the real data.
 
+## Sync with WABS
+
+Added on 2026-12-22, after 1.2.0, with the user: the real dates of a tender's phases come from the WABS instance that runs its procedure, by a manual sync that is reviewed before anything is written. Only marked tenders take part; each names its WABS workflow and instance; a hand-written binding file (`wabs-sync.toml`) drives a typed adapter; "needs sync" compares WABS with what the last sync copied. WABS → tender only; the WABS folder is only read and WABS is not changed. A heavier design (a plugin mechanism, a live panel, WABS's engine inside ContractMgr2) was rejected. The design is described as built in [WABS Sync](documentation/WABS%20Sync.md); requirements SYN-0001 to SYN-0010.
+
+One milestone per session; each ends with `npm test` green, `npm run stamp`, and its requirements, tests, documents and UAT in the same branch, merged `--no-ff`.
+
+### S1 — Format and adapter · M · `feat/sync-adapter`
+The tender fields and `wabs-sync.toml` in `toml-io.js` and `model.js`; `domain/sync.js`; `services/sync.js` over memory storages; `save_tender`. New `requirements/sync.sdoc` (area `SYN-`); `Data Format.md`; new `documentation/WABS Sync.md`; `Architecture.md`; these milestones in `PLAN.md`.
+*Criteria:* the serializer round-trips the new fields byte for byte; every row of the verdict table and every "can't be compared" reason has a test; borders: no binding, one, many, two for the same field, an activity never done, reopened, an instant just before and after midnight in the time zone, first sync over typed dates; hostile input: ids with `/` or `..`, a `javascript:` address, an instance file that is not TOML, is huge, has `__proto__` keys or values of the wrong type; a failed write leaves the tender as it was.
+Done in S1. Three choices differ from the plan:
+- The two new scripts are already in `index.html` and `sw.js`, because `model.js` needs `domain/sync.js` and every module of the page is loaded (`tests/shell.test.js`).
+- `apply` takes the WABS folder as well (`apply(repo, wabs, actor, review, picks)`). It compares the values again, not the instance file's time: a file touched without a change to a bound fact does not make the review stale.
+- `save_tender` changes the sync fields only when the form sends `sync_workflow`, so the 1.2.0 form, which has none, can't unmark a tender.
+
+The sync fields are covered by `tests/sync-fixture.js`, since `example/` must stay the converted fixture (STO-0018).
+
+The review of S1 (Fable 5.2, high effort) found no high-severity defect. It found one medium race and several smaller defects, all fixed in S1, each with a test that failed first:
+- the medium race: a tender re-pointed during a check or an Apply could be compared with the instance it named before;
+- per-workflow folder limits;
+- a WABS folder that is gone said so;
+- defences that no test covered;
+- `[synced]` keys that can name ids;
+- a stricter WABS address.
+
+Decided with the user: a skipped WABS activity is not done, a forced one is, and a cancelled instance is compared as usual. Left for S2: `Differences` and the User Manual say that 1.2.0 advises moving `wabs-sync.toml` out, which must not be done.
+
+### S2 — The tender's form, page and review · M · `feat/sync-tender` · 1.3.0
+`ui/wabs-folder.js` (choose the WABS folder read-only, remember it per data folder, ask again on a click), the form's "Sync with WABS" group and *Choose…*, the tender page's line (the instance's title as a link to WABS, the last sync), Sync, the review and Apply. Demo: a WABS folder in memory (`example-wabs/`, embedded by `tools/gen-example.js`) and a `wabs-sync.toml` added to the demo's files; `example/` itself is not touched. `Tenders.md`, User Manual, `Differences from ContractMgr.md`, README; UAT ids appended. Security review of the changed files by a separate agent.
+*Criteria:* in the demo, marking a tender, choosing its instance, Sync, a conflict resolved each way, Apply; each role; the markup of an unmarked tender's page is byte for byte what it was; the security review has no open finding.
+
+### S3 — The list, and closing · S–M · `feat/sync-list` · 1.4.0
+`#/tenders/sync` with *Check now* (every marked tender not archived: those that need sync with their rows and a tick box, those in sync as a count, those that could not be compared with the reason), the combined review and Apply. Training and Presentation; `Installation.md` (the second folder); OWASP ZAP baseline against `npm start`.
+*Criteria:* zero, one and many marked tenders; a failure in the middle of Apply; archived tenders skipped; the tender list with no marked tender is as before; ZAP has no new alert; the whole UAT suite passes.
+
+| Session | `/model` | Effort | Tasks |
+|---|---|---|---|
+| S1 | opus | high | format, adapter, services, documents |
+| S2 | opus | medium | the WABS folder, the form, the page, the review, the demo, documents |
+| S3 | sonnet | medium | the list's review, Training, Presentation, Installation, ZAP, UAT (fixes that need judgement: a short session on opus, medium) |
+
+Three reviews go to a separate agent on Fable 5.2 at high effort, given the changed files and not the author's conclusions:
+- the format and the adapter, at the end of S1;
+- the security review, in S2;
+- a final `/code-review` of the three branches, in S3. It looks for lost updates, any path where the WABS folder could be written, and markup that changed for unmarked tenders.
+
 ## Which model and effort for each milestone
 
 Three rules behind the table:

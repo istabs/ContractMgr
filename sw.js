@@ -6,7 +6,7 @@
  * (tests/shell.test.js checks the list against index.html); never anything of the data folder.
  * BUILD is the fingerprint of those files (npm run stamp, tools/stamp.js; tests/pwa.test.js fails while it is stale):
  * a change to any file changes this file, so the browser installs the new worker, which replaces the old cache. */
-var BUILD = '50cc0964a9f14477';
+var BUILD = 'b96303d4a62ea756';
 var CACHE = 'contractmgr-' + BUILD;
 var FILES = [
   './',
@@ -58,6 +58,7 @@ var FILES = [
   'app/js/domain/todos.js',
   'app/js/domain/list-sorting.js',
   'app/js/toml-io.js',
+  'app/js/domain/sync.js',
   'app/js/model.js',
   'app/js/domain/list-orders.js',
   'app/js/domain/by-year.js',
@@ -83,6 +84,7 @@ var FILES = [
   'app/js/services/highlights.js',
   'app/js/services/todos.js',
   'app/js/services/settings.js',
+  'app/js/services/sync.js',
   'app/js/example-data.js',
   'app/js/toast.js',
   'app/js/row-link.js',

@@ -5,8 +5,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const io = require('../app/js/toml-io.js');
 const { texts } = require('./example.js');
+const SYNC = require('./sync-fixture.js');
 
-const example = texts();
+// the example folder and the files of the sync with WABS, which the example (the original's data) does not have
+const example = Object.assign(texts(), SYNC.DATA);
 const parse = (path, text) => io.parseFile(path, text);
 const errors = (r) => r.problems.filter((p) => p.level === 'error').map((p) => p.where + ' ' + p.message);
 const wheres = (r) => r.problems.filter((p) => p.level === 'error').map((p) => p.where);

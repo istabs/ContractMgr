@@ -1,5 +1,7 @@
 // documentation/Data Format.md describes every field that app/js/toml-io.js declares, and the example covers them.
 // @relation(STO-0011, scope=file)
+// @relation(SYN-0001, scope=file)
+// @relation(SYN-0002, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -23,7 +25,8 @@ test('every file and every field is in Data Format.md', () => {
 });
 
 test('the example folder gives every field a value', () => {
-  const files = Object.entries(texts()).map(([p, t]) => io.parseFile(p, t));
+  // the files of the sync with WABS are not in the example, the original's data (tests/sync-fixture.js)
+  const files = Object.entries(Object.assign(texts(), require('./sync-fixture.js').DATA)).map(([p, t]) => io.parseFile(p, t));
   const unused = [];
   for (const [kind, schema] of Object.entries(io.SCHEMAS)) {
     const data = files.filter((f) => f.kind === kind).map((f) => f.data);

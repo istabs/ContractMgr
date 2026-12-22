@@ -9,10 +9,11 @@
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('./util.js') : root.CM.util, node ? require('./toml-io.js') : root.CM.tomlIo,
-    node ? require('./domain/names.js') : root.CM.names, node ? require('./domain/days.js') : root.CM.days);
+    node ? require('./domain/names.js') : root.CM.names, node ? require('./domain/days.js') : root.CM.days,
+    node ? require('./domain/sync.js') : root.CM.sync);
   if (node) module.exports = api;
   else (root.CM = root.CM || {}).model = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, N, D) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, N, D, S) {
   'use strict';
 
   var GENERATED_NUMBER = /^ctr-(\p{Nd}{4})-(\p{Nd}+)$/iu; // CTR-0010; Python's \d: the decimal digits of any script
@@ -41,6 +42,7 @@
       unread: new Set() // files left out whole: what they refer to is not known
     };
     var where = {}; // id of a record -> its file, for the messages
+    var syncData = null; // wabs-sync.toml as read
 
     files.slice().sort(function (a, b) { return a.path < b.path ? -1 : a.path > b.path ? 1 : 0; }).forEach(function (file) {
       file.problems.forEach(function (p) { m.problems.push(p); });
@@ -58,6 +60,7 @@
         case 'highlights': m.highlights = d.highlights; break;
         case 'contract': m.contracts.push(d); where['contract ' + d.id] = file.path; break;
         case 'tender': m.tenders.push(d); where['tender ' + d.id] = file.path; break;
+        case 'sync': syncData = d; break;
       }
     });
 
@@ -74,6 +77,7 @@
     checkLookups(m, warn);
     checkContracts(m, warn, fileOf);
     checkTenders(m, warn, fileOf);
+    deriveSync(m, syncData, warn, fileOf);
     return m;
   }
 
@@ -371,6 +375,29 @@
       checkEvents(t.events, file, IO.STATES, warn); // archiving writes no states (TND-0019)
     });
     uniqueIds(m.tenders, 'events', 'tender', fileOf, warn);
+  }
+
+  /* --------------------------------- the sync with WABS --------------------------------- */
+
+  // m.sync: the bindings of wabs-sync.toml as the adapter uses them ({present, unread, url, byWorkflow}, domain/sync.js),
+  // with what is left out of them reported; and the sync fields of each tender checked (SYN-0001, SYN-0002, SYN-0004).
+  // @relation(SYN-0001, scope=function)
+  // @relation(SYN-0002, scope=function)
+  // @relation(SYN-0004, scope=function)
+  function deriveSync(m, data, warn, fileOf) {
+    var path = IO.pathOf('sync');
+    m.sync = S.bindings(data, function (at, message) { warn(path, at, message); });
+    m.sync.unread = m.unread.has(path);
+    m.tenders.forEach(function (t) {
+      var file = fileOf('tender', t);
+      ['sync_workflow', 'sync_instance'].forEach(function (k) {
+        if (t[k] && !S.isName(t[k])) warn(file, k, 'is not a WABS id (letters, digits, ".", "_" and "-", at most 200, not starting with a dot or a hyphen); the tender can\'t be synced');
+        else if (t.sync && !t[k]) warn(file, k, 'is missing: the tender is marked for sync');
+      });
+      Object.keys(t.synced).forEach(function (k) {
+        if (/^phases\.[a-z]+\.real_on$/.test(k) && t.synced[k] && !U.isDate(t.synced[k])) warn(file, 'synced.' + k, 'is not a day YYYY-MM-DD');
+      });
+    });
   }
 
   return {
