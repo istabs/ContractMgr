@@ -2,9 +2,9 @@
 
 How the real dates of a tender's phases come from the WABS instance that runs its procedure, without tying the two applications together. WABS keeps how the procedure runs, step by step; ContractMgr2 keeps the tender in the portfolio. The sync is manual: a person asks for it, sees what would change, and applies it.
 
-The rules are SYN-0001 to SYN-0014 (`requirements/sync.sdoc`). The format is in [Data Format](Data%20Format.md#wabs-synctoml). The code is `app/js/domain/sync.js` (pure), `app/js/services/sync.js` (the only part that writes) and the sync fields of `save_tender` in `app/js/services/tenders.js`; the screens are in `app/js/ui/pages/tenders.js` and `app/js/ui/wabs-folder.js`.
+The rules are SYN-0001 to SYN-0016 (`requirements/sync.sdoc`). The format is in [Data Format](Data%20Format.md#wabs-synctoml). The code is `app/js/domain/sync.js` (pure), `app/js/services/sync.js` (the only part that writes) and the sync fields of `save_tender` in `app/js/services/tenders.js`; the screens are in `app/js/ui/pages/tenders.js` and `app/js/ui/wabs-folder.js`.
 
-Status: the format, the adapter and the services (milestone S1 of [PLAN.md](../PLAN.md#sync-with-wabs)) and the screens of one tender (S2, version 1.3.0) are built: the WABS folder, the form's group, the tender page's line, Sync, the review and Apply. The tender list's Sync with WABS, for many tenders at once, comes in S3. The binding file is still written by hand.
+Status: the format, the adapter and the services (milestone S1 of [PLAN.md](../PLAN.md#sync-with-wabs)) and the screens of one tender (S2, version 1.3.0) are built: the WABS folder, the form's group, the tender page's line, Sync, the review and Apply. The page for many tenders at once (S3, version 1.4.0) is built too. The binding file is still written by hand.
 
 ## Two folders, one direction
 
@@ -107,6 +107,17 @@ A tender **needs sync** when any field is *update* or *conflict*. At the first s
 **Sync, the review and Apply.** *Sync* calls `check` for this tender and shows the review below the facts, in place; nothing is written. The review is a table with one row per bound field: the WABS value, this tender's, the one of the last sync, and the verdict (*In sync*, *Changed here; stays as it is*, *Takes the WABS date*, *Changed in both: choose*). Each conflict has two required choices, *WABS* and *Keep this tender's*. **Apply** is offered only when the file would change; otherwise the review says *In sync with WABS: nothing to change.* A tender that can't be compared shows the reason. Apply calls `apply` with the choices and says *Synced '<title>' with WABS.*; a stale review, a missing choice or a role that can't write is the service's message, and nothing is written. The review is kept per data folder and tender while the page is drawn again, until Apply, *Cancel*/*Close* or the next *Sync*.
 
 **The demonstration** (SYN-0013). `example/` stays the converted fixture (STO-0018). `example-wabs/data/wabs-sync.toml` is added to the demonstration's files, and `example-wabs/wabs/` is its WABS folder, with three instances of `cprev-template`. `tools/gen-example.js` puts both into `app/js/example-data.js` (`CM.exampleData.wabs`). In the demo, mark *Outsystems — lote 1*, choose `2026-01-05-outsystems-lote-1` and press Sync: *Início* is a conflict (the tender has 2026-01-30, WABS 2026-01-29) and *Requisitos* takes the WABS date.
+
+## The page for all marked tenders (S3, SYN-0015, SYN-0016)
+
+The tender list has a button **Sync with WABS** for administrators and editors, but only when at least one tender is marked for sync and not archived; otherwise the list is as before. It opens `#/tenders/sync` (`ui/pages/tender-sync.js`):
+
+- **Check now** calls `check` with no ids: every marked tender that is not archived, against its instance, in one pass. Nothing is written. The result has three parts: the tenders that **need sync**, each with its rows (as the single tender's review), a tick box (ticked) and a choice for each conflict; the tenders **in sync**, as a count; and those that **could not be compared**, each with the reason (an instance not in the WABS folder, a bad file, and the rest of the reasons of `check`).
+- **Apply** takes the ticked tenders and their choices and calls `apply` once. It refuses, with nothing written, when nothing is ticked, when a conflict of a ticked tender has no choice, and when anything compared changed since the check (the same rules as for one tender). Each tender is its own file write. When one fails, the ones before it stay written and the message says which was saved and which was not; the review is dropped, and *Check now* shows what is left.
+- Only administrators and editors open the page (viewers get *403 Forbidden*). In a folder open for reading or a browser without a WABS folder it says so and offers nothing.
+- A tender in sync whose file would still change (a date typed equal to WABS's, which only Apply remembers, or a new title) is listed with the ones that need sync, so Apply can write it. A tender whose id is `sync`, `new` or `types` can't be opened by its address, because `#/tenders/sync` is this page (as `new` and `types` already were).
+- A `wabs-sync.toml` that is only partly read (a binding with an error) is not used: every tender says so.
+- The review is kept per data folder until Apply, *Close* or the next check; *Use another WABS folder…* chooses again and checks.
 
 ## Older versions
 

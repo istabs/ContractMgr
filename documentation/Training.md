@@ -94,6 +94,16 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 4. Press **Replan due dates** and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
 5. Press **Archive**, then **Restore**: the page stays, the badge and the button change, and the journal has both lines. Open a tender that a contract comes from and press **Delete**: the refusal links to the contract. Delete the new tender: *Deleted '…'.* and the list. Choose a viewer: no workflow box, Edit, Archive or Delete, and the New tender address shows *403 Forbidden*.
 
+## Module 7b: syncing tenders with WABS (editor, administrator)
+
+For tenders whose procedure runs in WABS. Practise in the demonstration (`index.html?demo`) as an administrator; it has a WABS folder of its own.
+
+1. Open the tender *Outsystems — lote 1* and press **Edit**. Under **Sync with WABS** press **Choose…**. Result to expect: the workflow `cprev-template` with three instances and their folders. Click `2026/2026-01-05-outsystems-lote-1`: both fields fill and the box is ticked. **Save**. Result to expect: the page has a line **WABS** with the workflow and instance as a link, *never synced*, and **Sync**.
+2. Press **Sync**. Result to expect: a table with *Início* in conflict (WABS 2026-01-29, the tender 2026-01-30) and *Requisitos* taking 2026-02-18. Press **Apply** without choosing: the browser asks for a choice. Choose **WABS** and press **Apply**: *Synced '…' with WABS.*, the dates are as WABS says and the line shows *last synced*. Press **Sync** again: *In sync with WABS: nothing to change.*
+3. Mark a second tender the same way (*Outsystems — lote 2 (formação)*, instance `2026-01-05-outsystems-lote-2`). Go to **Tenders**: the button **Sync with WABS** is there only because tenders are marked. Open it and press **Check now**. Result to expect: how many need sync, how many are in sync and, with the reason, any that could not be compared. Untick one tender, choose for each conflict and press **Apply**: only the ticked tenders are written; *Synced N tenders with WABS.*
+4. Choose a viewer: the tender's line is shown without **Sync**, and the page's address shows *403 Forbidden*.
+5. With a real folder (Chrome or Edge): the first **Choose…** or **Sync** asks for the WABS folder and the browser asks permission to *view* it, never to change it. Check the folder is not touched.
+
 ## Module 8: budgeting a contract (editor, administrator)
 
 Practise in the demonstration (`index.html?demo`), choosing an editor in **Who am I?**.

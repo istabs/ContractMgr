@@ -35,7 +35,7 @@
     'contracts:person-new': 'New person', 'contracts:person-edit': 'Edit person', 'contracts:titles': 'Titles',
     'contracts:title-new': 'New title', 'contracts:title-edit': 'Edit title', 'contracts:detail': 'Contract', 'contracts:edit': 'Edit contract',
     'contracts:journal-add': 'New journal entry', 'contracts:journal-edit': 'Edit journal entry', 'contracts:event-edit': 'Edit change of state',
-    'contracts:journal-notes': 'Notes', 'tenders:list': 'Tenders', 'tenders:create': 'New tender', 'tenders:types': 'Procedure types',
+    'contracts:journal-notes': 'Notes', 'tenders:list': 'Tenders', 'tenders:create': 'New tender', 'tenders:sync': 'Sync with WABS', 'tenders:types': 'Procedure types',
     'tenders:type-new': 'New procedure type', 'tenders:type-edit': 'Edit procedure type', 'tenders:detail': 'Tender', 'tenders:edit': 'Edit tender',
     'tenders:journal-add': 'New journal entry', 'tenders:journal-edit': 'Edit journal entry', 'tenders:event-edit': 'Edit change of state',
     'tenders:journal-notes': 'Notes', 'todos:list': 'Todos', 'tenant-settings': 'Settings', problems: 'Problems of the data folder'

@@ -162,7 +162,7 @@ What a folder can do that a database could not, found by the audit of M9 and ans
 Not in the original: a tender can take the real dates of its phases from the WABS instance that runs its procedure ([WABS Sync](WABS%20Sync.md)). Nothing changes for a folder without `wabs-sync.toml` and for tenders not marked: their forms and pages are as before.
 
 - The WABS folder is a second folder, chosen in the browser and only read; WABS is not changed.
-- The sync is manual: *Sync* on the tender's page shows a review; *Apply* writes, after a choice for each date changed in both places.
+- The sync is manual: *Sync* on the tender's page shows a review, and the page *Sync with WABS* (a button on the Tenders list, only when a tender is marked) checks all marked tenders at once; *Apply* writes, after a choice for each date changed in both places.
 - Version 1.2.0 and earlier report `wabs-sync.toml` as "not a file of the application" and advise moving it out of the data folder. **Do not move it** while anyone uses 1.3.0 or later: their sync stops. A tender marked for sync is shown by 1.2.0 with problems and not written, so nothing is lost.
 
 ## Addresses

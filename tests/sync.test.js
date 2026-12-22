@@ -730,3 +730,23 @@ test('the address of WABS has no character an HTML attribute or a reader could t
   }
   assert.equal(S.isSafeUrl('https://x.org/WABS/?a=1&b=2'), true);
 });
+
+test('a failed scan of a workflow is made once per check, not once per tender', async () => {
+  const tenders = {};
+  for (const n of ['a', 'b', 'c', 'd']) tenders['tenders/' + n + '.toml'] = tenderText();
+  const { repo, wabs } = await world({ data: tenders });
+  let calls = 0;
+  const bad = { name: 'W', list: async (p) => { calls++; if (p) throw new Error('boom'); return wabs.list(p); }, read: (p, m) => wabs.read(p, m) };
+  const rev = await SS.check(repo, bad, null);
+  assert.equal(rev.tenders.length, 4);
+  assert.ok(rev.tenders.every((e) => e.status === 'failed'));
+  assert.ok(calls <= 3, 'list called ' + calls + ' times');
+});
+
+test('a wabs-sync.toml that is only partly read is not used', async () => {
+  const bad = BINDINGS + '\n[[bindings]]\nworkflow = "' + WF + '"\nfrom = "activities.X.done"\nto = "phases.reqs.real_on"\n';
+  const { repo, wabs } = await world({ data: { 'wabs-sync.toml': bad, 'tenders/a.toml': tenderText() } });
+  const e = await one(repo, wabs);
+  assert.equal(e.status, 'failed');
+  assert.match(e.reason, /wabs-sync.toml/);
+});

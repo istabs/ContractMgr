@@ -17,7 +17,7 @@ test('every route of the table is reached by its own address, and href builds th
     const back = R.parse(hash);
     assert.equal(back.name, r.name, hash);
     assert.deepEqual(back.params, params, hash);
-    assert.match(r.milestone, /^M\d+[abc]?$/);
+    assert.match(r.milestone, /^[MS]\d+[abc]?$/);
   }
 });
 

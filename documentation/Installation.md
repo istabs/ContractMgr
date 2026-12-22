@@ -1,6 +1,6 @@
 # Installation
 
-For version 1.2.0. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
+For version 1.4.0. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
 
 ## What you need
 
@@ -59,6 +59,16 @@ It also writes three tables of the page: `app/js/domain/collation-data.js`, the 
 
 It connects with the original's database settings (`DB_HOST`, `DB_USER`...) and replaces any database already named `contractmgr2_oracle` on that server. Run it against a development server, never with the production environment loaded.
 
+## The second folder: syncing with WABS
+
+Only to sync tenders with WABS ([WABS Sync](WABS%20Sync.md)). Nothing is installed: the WABS folder is the data folder of a WABS instance, and the application chooses it itself.
+
+1. Put `wabs-sync.toml` in the data folder (hand written: [Data Format](Data%20Format.md#wabs-synctoml)). Keep it there: version 1.2.0 and earlier advise moving it out, and that must not be followed while anyone uses 1.3.0 or later.
+2. In Chrome or Edge, press **Choose…** in a marked tender's form or **Sync** on its page. The browser asks for the WABS folder and then for permission to *view* it. It is remembered for this data folder; after a restart the browser may ask again on the click.
+3. The WABS folder may be on the same synchronised drive as the data folder. The application never writes there (SYN-0009); to be sure, give the person only read access to it.
+4. Safari, Firefox and a folder opened for reading only have no second folder: Sync and Choose… are not offered there.
+5. Several people sharing one data folder each choose the WABS folder on their own computer; the choice is not stored in the data folder.
+
 ## The example and the migration
 
 `example/` is the conversion of `tools/oracle/fixture.json`, and `app/js/example-data.js` embeds it for the demonstration (`npm run gen-example`). Converting a real database is described in [Migration from ContractMgr](Migration%20from%20ContractMgr.md).
@@ -81,7 +91,7 @@ The M9 baseline ([Parity Audit](Parity%20Audit.md)) used ZAP 2.17.1 and the auto
    `sed -e 's/__PORT__/8785/g' -e 's|__REPORT_DIR__|/tmp/zap-report|g' tools/zap/baseline.yaml > /tmp/zap-plan.yaml`
 4. Run ZAP with a home folder of its own; the first run downloads the add-ons the plan uses and needs the network and Chrome:
    `<zap folder>/zap.sh -dir /tmp/zap-home -cmd -addoninstall automation -addoninstall spiderAjax -addoninstall pscanrules -addoninstall selenium -autorun /tmp/zap-plan.yaml`
-5. Read `zap-report.md`. Stop the server. The result accepted at 1.0.0: no high and no low alert; the informational *Suspicious Comments* is accepted.
+5. Read `zap-report.md`. Stop the server. The result accepted at 1.0.0: no high and no low alert; the informational *Suspicious Comments* is accepted. After 1.4.0 the plan is unchanged: the new page `#/tenders/sync` is reached by the spider only through the application's own scripts, so the baseline checks the files and headers that serve it.
 
 The scan only reads; it targets the port you gave and nothing else.
 
