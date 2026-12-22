@@ -34,7 +34,8 @@ A static page with no application server and no database: HTML, CSS and classic 
 | `app/js/domain/` | the ports of the original's pure modules (M3a and M3b, below), all loaded by the page |
 | `app/js/domain/reports/` | the data of the dashboard and the reports (M8a): one builder per report of the original's `dashboard/`, pure, as `CM.reports.<name>`; what each takes and returns is in [Reports](Reports.md) |
 | `app/js/repo.js` | the repository: reads the folder into the model, writes what the services give it, refuses to overwrite a change made outside (below) |
-| `app/js/services/` | the only code that writes: `scopes.js`, `lookups.js` (M4a), `contracts.js`, `tenders.js`, `highlights.js` (M4b), with `journal.js` for what both journals share, `todos.js` (reading only), `settings.js` (M5) and `common.js` for roles, form fields and errors; all loaded by the page |
+| `app/js/services/` | the only code that writes: `scopes.js`, `lookups.js` (M4a), `contracts.js`, `tenders.js`, `highlights.js` (M4b), with `journal.js` for what both journals share, `todos.js` (reading only), `settings.js` (M5), `sync.js` (the sync with WABS, S1) and `common.js` for roles, form fields and errors; all loaded by the page |
+| `app/js/domain/sync.js`, `app/js/services/sync.js` | the sync of tenders with WABS instances (S1, below and [WABS Sync](WABS%20Sync.md)): the pure adapter, and the check and Apply that read the WABS folder and write the tenders |
 
 ## The domain modules
 
@@ -129,6 +130,23 @@ The scripts that draw the reports (`gantt-scopes.js`, `budget.js`, `priority-map
 ## From WABS, adapted
 
 `storage.js` (English messages, `CM` namespace, paths with `.` or `..` refused, the read-only `FileListStorage` added) and `serve.js`.
+
+## The sync with WABS (S1)
+
+A second folder, the WABS folder, is read and never written ([WABS Sync](WABS%20Sync.md)). Nothing of WABS's code is copied or loaded: its instance files are read for stored facts only.
+
+```
+wabs-sync.toml ─toml-io─▶ model.sync (bindings by workflow)          WABS folder (any storage, only list and read)
+tenders/<id>.toml ─toml-io─▶ model.tender (sync fields, [synced])            │
+                                  └────────────▶ services/sync.check ◀──────┘ ──▶ review ──▶ services/sync.apply ──▶ repo.save (one per tender)
+```
+
+- `toml-io.js` declares the tender's sync fields (`sync`, `sync_workflow`, `sync_instance`, `sync_title`, `synced_at`, the map `[synced]`, whose keys are field paths) and a new kind of file, `sync`, at `wabs-sync.toml` (SYN-0001, SYN-0002). Empty sync fields are not written, so other tenders' files are unchanged.
+- `domain/sync.js` (`CM.sync`) is pure. It has the WABS id grammar and the check of the WABS address (SYN-0004); the adapter's table of supported bindings and `bindings()`, which `model.js` calls to build `model.sync` and report what it leaves out (SYN-0003); `readInstance()`, the facts of an instance file read with smol-toml (SYN-0005); `translate()`, `verdict()`, `compare()` and `needsSync()` (SYN-0006, SYN-0007); and `applied()`, the tender after Apply (SYN-0008). It loads after `toml-io.js` and before `model.js`, which needs it.
+- `model.js` builds `model.sync` (`{present, unread, url, byWorkflow}`) and warns about a tender's sync names that are not WABS ids, a marked tender without them, and a remembered date that is not a day.
+- `services/sync.js` (`CM.services.sync`) has `scan` (the instances of a workflow, found as WABS finds them, with limits on depth and on folders), `check` and `apply` (SYN-0005, SYN-0008, SYN-0009). Apply compares again and refuses a stale review, then saves one tender at a time; a failure in the middle is `SyncPartial` with the ids written and the one that failed.
+- `services/tenders.js` `save_tender` accepts `sync`, `sync_workflow` and `sync_instance` when the form sends `sync_workflow`, and clears what was synced when the instance changes (SYN-0010).
+- Both scripts are in `index.html` and `sw.js` from S1, because `model.js` needs `domain/sync.js` and every module of `services/` and `domain/` is loaded by the page (`tests/shell.test.js`). Nothing of the screens uses them yet (S2, S3).
 
 ## Reading the data folder
 

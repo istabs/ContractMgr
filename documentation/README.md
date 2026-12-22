@@ -16,6 +16,7 @@ Start here. Documentation of version 1.0.0.
 | [Tenders](Tenders.md) | know how a tender, its workflow, lots, plan and shared journal are kept and changed |
 | [Reports](Reports.md) | know what the dashboard and each report compute, from which records, and what the pages receive |
 | [Todos](Todos.md) | know how a todo works |
+| [WABS Sync](WABS%20Sync.md) | know how a tender's real dates come from the WABS instance that runs its procedure: the binding file, the verdicts, the review and Apply |
 | [Scope Tree](Scope%20Tree.md) | know how the scope tree is stored, changed and ordered |
 | [Visual Comparison](Visual%20Comparison.md) | photograph the original's pages and ContractMgr2's side by side, light and dark |
 | [Parity Audit](Parity%20Audit.md) | know how M9 checked that ContractMgr2 does what the original does, and each requirement's state: met, withdrawn or missing (M9) |

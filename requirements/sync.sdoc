@@ -1,0 +1,125 @@
+[DOCUMENT]
+TITLE: Sync with WABS
+
+[REQUIREMENT]
+UID: SYN-0001
+TITLE: A tender marked for sync
+STATEMENT: >>>
+A tender shall be able to be marked for sync with a WABS workflow instance, and
+shall then name the WABS workflow and the instance it syncs with. It shall keep
+the instance's title as last read, the moment of the last sync, and, for each of
+its fields that a sync copied, the value copied. All of these are optional, and
+a tender that is not marked and has never been synced shall be written exactly as
+before: its file has none of them.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0002
+TITLE: The binding file
+STATEMENT: >>>
+The data folder shall be able to hold a file, wabs-sync.toml, written by hand, that
+gives the address of WABS and, for each WABS workflow, which fact of its
+instances fills which field of a tender and how it is translated (its type). The
+application shall read it and check it as any other file of the folder, list its
+problems with the others, and never write it.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0003
+TITLE: What a binding can translate
+STATEMENT: >>>
+The application shall translate the bindings that its version supports and
+report every other one as a warning, leaving it out. This version supports one:
+the completion of an activity of the instance to the real date of a phase of the
+tender, as the day of the completion's moment in the organisation's time zone; an
+activity never completed, reopened or skipped gives an empty date, and one forced
+counts as completed. A cancelled instance is compared as any other. A second binding of
+the same field of the same workflow shall be reported and ignored: the first one
+counts.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0004
+TITLE: Names and addresses from the folders are safe
+STATEMENT: >>>
+A WABS workflow or instance id, from a tender or from the binding file, shall be
+used to build a path in the WABS folder only when it is made of letters, digits,
+dots, underscores and hyphens, does not start with a dot or a hyphen, has no two
+dots in a row and has at most 200 characters; any other is reported and the
+tender is not compared. The address of WABS shall be used only when it is an http
+or https address or a path relative to the application, made of printable ASCII
+characters, with no backslash and no character reference; any other is reported and
+no link to WABS is given.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0005
+TITLE: Reading an instance
+STATEMENT: >>>
+To compare a tender, the application shall find its instance in the WABS folder as
+WABS does (in the folder of its workflow and the folders inside it, at most 32
+levels deep and 10 000 folders per workflow, the first one found counting) and read
+only stored facts of its file: its id, workflow, title and the completion of its
+activities. The instance read shall be the one the tender names when it is
+compared. It shall not
+compare the tender, and shall say why, when there is no binding file or it is not
+understood, it binds nothing of the tender's workflow, the tender names no
+workflow or instance or one that is not safe, the tender's file has a problem, the
+tender changed while the instances were read, the WABS folder is no longer there,
+the instance is not found, its file can't be read, is larger than 5 MB, is not TOML,
+has another schema than 1, names another id or workflow, or holds a value of a
+bound fact that is not a date and time with its zone.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0006
+TITLE: The verdict of a bound field
+STATEMENT: >>>
+For each bound field, the application shall compare the WABS value translated (S),
+the value copied by the last sync (B, empty before the first one) and the tender's
+value now (T), and give: in sync when S, B and T are equal, or when S differs from
+B and T equals S; edited here when S equals B and T differs; update when S differs
+from B and T equals B; conflict when S differs from B and T differs from both.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0007
+TITLE: Needs sync
+STATEMENT: >>>
+A tender shall need sync when any of its bound fields is to update or in
+conflict. A date already typed in the tender shall never be replaced at its first
+sync without its conflict being shown.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0008
+TITLE: Apply
+STATEMENT: >>>
+Administrators and editors shall be able to apply a review: for each field to
+update the tender takes the WABS value; for each field in conflict the person
+chooses WABS (the tender takes it) or keep (the tender keeps its own), and nothing
+is written while a conflict has no choice; the values copied become the WABS
+values, the instance's title and the moment of the sync are kept. Each tender is
+one write, a tender that would not change is not written, and when anything
+compared changed since the review, in either folder, nothing is written and the
+person is asked to check again. When a write fails, the tenders written before it
+stay written and the application says which were saved and which was not.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0009
+TITLE: The WABS folder is only read
+STATEMENT: >>>
+The application shall never write, create or remove anything in the WABS folder.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0010
+TITLE: Marking a tender in its form
+STATEMENT: >>>
+Administrators and editors shall be able to mark or unmark a tender for sync and
+type its workflow and instance in the tender's form. A marked tender requires
+both; each must be a WABS id as SYN-0004 says. Naming another workflow or instance
+forgets what the last sync copied, its title and its moment; unmarking keeps them.
+A form that does not show the sync fields keeps what the tender has.
+<<<

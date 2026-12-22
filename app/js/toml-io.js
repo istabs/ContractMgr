@@ -49,6 +49,8 @@
   var FORECAST_DISTS = ['manual', '9x5', '24x7', 'monthly', 'annual'];
   var KINDS = ['note', 'todo'];
   var SMALL = 32767; // PositiveSmallIntegerField
+  // A key of [synced]: a field of the tender, as a path ("phases.go.real_on"): a name, then names or ids (SYN-0001)
+  var SYNCED_KEY = /^[a-z][a-z0-9_]{0,39}(?:\.[a-z0-9][a-z0-9_-]{0,39}){0,3}$/;
 
   /* ---------------------------------- schemas ---------------------------------- */
 
@@ -135,13 +137,26 @@
       top: [str('internal_id', { max: 60 }), str('reference', { max: 80 }), str('aka', { max: 300 }), str('description'),
         f('scope', 'id'), f('tender_type', 'id'), f('price_base', 'money', { min: 0 }),
         f('state', 'enum', { values: STATES, required: true }), f('state_due', 'date'),
-        f('focal_np', 'id'), f('focal_nac', 'id'), f('focal_umc', 'id'), f('lots', 'ids'), f('archived', 'bool'), created, str('notes')],
+        f('focal_np', 'id'), f('focal_nac', 'id'), f('focal_umc', 'id'), f('lots', 'ids'), f('archived', 'bool'), created,
+        // the sync with a WABS instance (SYN-0001): all optional and not written when empty
+        f('sync', 'bool'), str('sync_workflow', { max: 200 }), str('sync_instance', { max: 200 }), str('sync_title'), f('synced_at', 'datetime'),
+        str('notes')],
       maps: [{ name: 'phases', keys: PHASES, fill: true,
-        value: f('dates', 'inline', { fields: [f('due_on', 'date'), f('real_on', 'date')] }) }],
+        value: f('dates', 'inline', { fields: [f('due_on', 'date'), f('real_on', 'date')] }) },
+        // what the last sync copied, by field of the tender ("phases.go.real_on"): text, '' not written (SYN-0001)
+        { name: 'synced', keys: SYNCED_KEY, value: str('value') }],
       arrays: [
         { name: 'journal', sort: by('date'), fields: JOURNAL.concat([f('also', 'ids'), str('body')]) },
         { name: 'events', sort: by('at'), fields: EVENT }
       ]
+    },
+    // The bindings of the sync with WABS (SYN-0002): written by hand, read by the application, never written by it.
+    // @relation(SYN-0002, scope=line)
+    sync: {
+      path: 'wabs-sync.toml',
+      top: [str('url', { max: 2000 })],
+      arrays: [{ name: 'bindings', fields: [str('workflow', { required: true, max: 200, nonblank: true }), str('from', { required: true, max: 300 }),
+        str('to', { required: true, max: 100 }), str('type', { required: true, max: 30 })] }]
     }
   };
 
