@@ -123,3 +123,55 @@ both; each must be a WABS id as SYN-0004 says. Naming another workflow or instan
 forgets what the last sync copied, its title and its moment; unmarking keeps them.
 A form that does not show the sync fields keeps what the tender has.
 <<<
+
+[REQUIREMENT]
+UID: SYN-0011
+TITLE: Choosing the WABS folder
+STATEMENT: >>>
+The application shall ask for the WABS folder the first time a person uses Choose
+or Sync, open it for reading only, and remember it per data folder in the
+browser; when the browser no longer allows reading it, it shall ask again on the
+person's click, and "Use another WABS folder" shall choose a different one. A
+browser that cannot choose a folder offers neither Choose nor Sync. The
+demonstration has its own WABS folder in memory.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0012
+TITLE: The form's "Sync with WABS" group
+STATEMENT: >>>
+The tender's form shall show a "Sync with WABS" group, with the mark, the workflow
+and the instance, when the data folder has a wabs-sync.toml (read or not) or the
+tender has any sync field; otherwise the form is as before. For administrators and
+editors with a WABS folder available, Choose shall list the workflows of the WABS
+folder that have instances, saying which ones wabs-sync.toml binds nothing of, and
+their instances with their folders, and choosing one shall fill the workflow and
+instance and mark the tender. The search stops at 500 instances, 200 workflows or
+10000 folders in all, and says that more are not listed. A workflow that cannot be read is
+listed with the reason.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0013
+TITLE: The demonstration's sync
+STATEMENT: >>>
+The demonstration shall have a wabs-sync.toml and a WABS folder with instances of
+the cprev-template workflow, so that marking a tender, choosing its instance,
+Sync, a conflict and Apply can be tried without a folder.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0014
+TITLE: The tender page's WABS line and review
+STATEMENT: >>>
+The page of a tender marked for sync shall have a WABS line with the instance's
+title (or its workflow and id before a first sync) as a link to the instance in
+WABS, opened in a new tab, when wabs-sync.toml gives a safe address, and when it
+was last synced or "never synced". Administrators and editors of a folder open for
+writing, in a browser with a WABS folder available, shall have Sync, which shows
+the review (SYN-0007) in place with nothing written: a row per bound field with
+the WABS value, the tender's, the one of the last sync and the verdict, a choice
+for each conflict, and Apply (SYN-0008) when something would change; or the reason
+the tender cannot be compared. The page of a tender not marked is as it was
+before the sync with WABS.
+<<<

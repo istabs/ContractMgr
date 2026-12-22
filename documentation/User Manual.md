@@ -177,6 +177,13 @@ Viewers, and anyone while the folder is open for reading only, see the chart wit
 
 **New tender / Edit** (administrators and editors): everything is optional except the state, which is chosen only when creating (*Lead* by default) and later changes only through the workflow box. The base price is written like contract values (`10.000,50`); the scope must be one without sub-scopes, shown with its whole location; the **Workflow** table at the bottom holds the due and real dates of the nine phases. A refused form comes back with what you typed and the reason under each field (also under a phase's date). *Saved '…'.* and the tender's page.
 
+**Sync with WABS** (version 1.3.0). When the procedure of a tender runs in WABS, its real dates can come from there instead of being typed. It needs a file `wabs-sync.toml` in the data folder, written by whoever administers the folder, which says which WABS step fills which phase ([WABS Sync](WABS%20Sync.md)). Then the tender's form has a group **Sync with WABS**:
+
+- tick **Sync with WABS** and give the **WABS workflow** and **WABS instance**, or press **Choose…**: the first time, the browser asks for the WABS folder (it is only read, never changed) and remembers it for this data folder. Click an instance in the list to fill both fields; then **Save**.
+- The tender's page then has a line **WABS**: the instance's title, which opens it in WABS in a new tab, and when it was last synced. Press **Sync** to compare: a table shows, for each bound phase, the WABS date, this tender's, the one of the last sync and what will happen. *Takes the WABS date* fills it; *Changed here; stays as it is* keeps a date you changed on purpose; *Changed in both: choose* asks you to pick **WABS** or **Keep this tender's**. **Apply** writes it (*Synced '…' with WABS.*); **Cancel** writes nothing. If the tender or the WABS instance changed in the meantime, Apply is refused: press Sync again.
+- *Use another WABS folder…* chooses a different folder. Sync and Choose… need Chrome or Edge and a role that can edit; viewers see the line only.
+- **Keep `wabs-sync.toml` in the data folder.** Version 1.2.0 and earlier list it under *Problems of the folder* and advise moving it out. Don't: everyone on 1.3.0 or later would lose the sync.
+
 **Archive** hides a tender from *Open* (it stays under *Archived*; **Restore** brings it back); both act in place and add a line to the journal. **Delete** (administrators) asks for confirmation; it is refused while a contract comes from the tender (the message links to those contracts: change their tender first) or while another tender or contract file can't be read. A contract is linked to a tender in the contract's own form; the tender's page then lists it.
 
 ## The journal

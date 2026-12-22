@@ -507,7 +507,7 @@ test('save: every refusal goes back to the form with the message under its field
   assert.deepEqual(w.log.form.errors.price_base, ["The value can't be negative."]);
   // every field the service may refuse is one the form shows: nothing is left over
   assert.ok(TP.fieldNames(true).includes('state') && !TP.fieldNames(false).includes('state'));
-  assert.equal(TP.fieldNames(true).length, 15 + 18);
+  assert.equal(TP.fieldNames(true).length, 15 + 3 + 18); // main, sync with WABS, phase dates
 });
 
 test('save: a viewer and nobody are refused with a message; nothing is written', async () => {

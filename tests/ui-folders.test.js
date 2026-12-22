@@ -50,3 +50,12 @@ test('outside a browser nothing is remembered and nothing fails', async () => {
   assert.deepEqual(await F.load(), []);
   await F.save([{ key: 'a' }]);
 });
+
+// @relation(SYN-0011, scope=function)
+test('the WABS folders remembered for data folders no longer in the list are forgotten', () => {
+  const list = [{ key: 'k1' }, { key: 'k2' }];
+  assert.deepEqual(F.staleWabsKeys(['folders', 'wabs:folder:k1', 'wabs:folder:k3', 'wabs:folder:k2', 'wabs:files:x', 'other', 3], list),
+    ['wabs:folder:k3', 'wabs:files:x']);
+  assert.deepEqual(F.staleWabsKeys([], list), []);
+  assert.deepEqual(F.staleWabsKeys(['wabs:folder:k1'], []), ['wabs:folder:k1']);
+});

@@ -26,7 +26,8 @@
   'use strict';
 
   var MAX_DEPTH = 32; // levels of folders under instances/<workflow>/
-  var MAX_FOLDERS = 10000; // folders walked in one search: a hostile folder must not hang the page
+  var MAX_FOLDERS = 10000;
+  var MAX_WORKFLOWS = 200; // workflows listed by choices // folders walked in one search: a hostile folder must not hang the page
   var title = J.tender_title;
 
   function syncError(message, extra) { return C.ServiceError(message, Object.assign({ name: 'SyncError' }, extra || {})); }
@@ -39,9 +40,10 @@
   // the first one counts. Folders whose name starts with a dot are skipped, as WABS does. At most MAX_DEPTH levels and
   // MAX_FOLDERS folders per workflow, so that a hostile or huge workflow stops only its own search.
   // @relation(SYN-0005, scope=function)
-  async function scan(wabs, workflow) {
+  // `budget` (optional): {folders, max}, shared by the scans of one call, so that many workflows stop together.
+  async function scan(wabs, workflow, budget) {
     if (!S.isName(workflow)) throw syncError('"' + workflow + '" is not a WABS workflow id.');
-    var seen = { folders: 0 };
+    var seen = budget || { folders: 0, max: MAX_FOLDERS };
     var items = [], duplicates = [], first = new Map();
     async function walk(folder) {
       var entries = await wabs.list(['instances', workflow].concat(folder).join('/')), dirs = [];
@@ -55,7 +57,10 @@
       });
       if (folder.length >= MAX_DEPTH) return;
       for (var i = 0; i < dirs.length; i++) {
-        if (++seen.folders > MAX_FOLDERS) throw syncError('instances/' + workflow + '/ has more than ' + MAX_FOLDERS + ' folders; the search stopped.');
+        if (++seen.folders > seen.max) {
+          throw syncError(budget ? 'The WABS folder has more than ' + seen.max + ' folders of instances; the search stopped.'
+            : 'instances/' + workflow + '/ has more than ' + seen.max + ' folders; the search stopped.');
+        }
         await walk(folder.concat(dirs[i]));
       }
     }
@@ -103,6 +108,32 @@
     var inst = S.readInstance(r.text, { workflow: workflow, instance: instance });
     if (inst.error) return { error: path + ' ' + inst.error + '.', path: path };
     return { path: path, inst: inst };
+  }
+
+  // What the tender form's chooser offers (SYN-0012): every workflow of the WABS folder (the folders of instances/ whose
+  // name is a WABS id, in the order of their names) with its instances as scan finds them, at most `max` in all;
+  // `bound`: whether wabs-sync.toml binds anything of it. {workflows: [{workflow, bound, items, error}], more}: more is
+  // how many instances were left out. A workflow that can't be searched has its reason in `error`.
+  // @relation(SYN-0012, scope=function)
+  // At most MAX_WORKFLOWS workflows and `maxFolders` (MAX_FOLDERS) folders in all are searched, and the search stops
+  // when `max` instances are found: the rest is counted, as `more` (instances) and `unsearched` (workflows).
+  async function choices(m, wabs, max, maxFolders) {
+    var why = await rootProblem(wabs);
+    if (why) throw syncError(why);
+    var dirs = (await wabs.list('instances')).filter(function (e) { return e.kind === 'dir' && S.isName(e.name); });
+    var out = [], left = max, more = 0, budget = { folders: 0, max: maxFolders || MAX_FOLDERS };
+    for (var i = 0; i < dirs.length; i++) {
+      if (left <= 0 || out.length >= MAX_WORKFLOWS) return { workflows: out, more: more, unsearched: dirs.length - i };
+      var w = { workflow: dirs[i].name, bound: !!(m.sync && m.sync.byWorkflow.has(dirs[i].name)), items: [], error: '' };
+      try {
+        var items = (await scan(wabs, w.workflow, budget)).items.filter(function (x) { return S.isName(x.id); });
+        w.items = items.slice(0, Math.max(left, 0));
+        more += items.length - w.items.length;
+        left -= w.items.length;
+      } catch (e) { w.error = reasonOf(e) + '.'; }
+      out.push(w);
+    }
+    return { workflows: out, more: more, unsearched: 0 };
   }
 
   // ---- the review (SYN-0006, SYN-0007)
@@ -263,5 +294,5 @@
     });
   }
 
-  return { MAX_DEPTH: MAX_DEPTH, MAX_FOLDERS: MAX_FOLDERS, scan: scan, check: check, apply: apply };
+  return { MAX_DEPTH: MAX_DEPTH, MAX_FOLDERS: MAX_FOLDERS, MAX_WORKFLOWS: MAX_WORKFLOWS, scan: scan, choices: choices, check: check, apply: apply };
 });

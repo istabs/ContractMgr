@@ -289,3 +289,33 @@ test('the command line prints no control character that came from the dump', () 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+// @relation(SYN-0013, scope=function)
+test('gen-example: a link, a hidden file or a file over 5 MB under example/ or example-wabs/ is refused, not embedded', () => {
+  const os = require('node:os');
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'cm2-gen-'));
+  try {
+    const outside = path.join(base, 'secret.toml');
+    fs.writeFileSync(outside, 'schema = 1\n');
+    const mk = () => {
+      const ex = fs.mkdtempSync(path.join(base, 'ex-')), sy = fs.mkdtempSync(path.join(base, 'sy-'));
+      fs.writeFileSync(path.join(ex, 'settings.toml'), 'schema = 1\n');
+      fs.mkdirSync(path.join(sy, 'data')); fs.mkdirSync(path.join(sy, 'wabs', 'instances', 'wf'), { recursive: true });
+      return [ex, sy];
+    };
+    assert.ok(gen.build(...mk()).includes('settings.toml'));
+    for (const where of [['sy', 'wabs/instances/wf/leak.toml'], ['sy', 'data/people.toml'], ['ex', 'contracts.toml']]) {
+      const [ex, sy] = mk();
+      fs.symlinkSync(outside, path.join(where[0] === 'ex' ? ex : sy, where[1]));
+      assert.throws(() => gen.build(ex, sy), /link/, where.join(':'));
+    }
+    const [ex, sy] = mk();
+    fs.writeFileSync(path.join(sy, 'wabs', 'instances', 'wf', '.hidden.toml'), 'x');
+    fs.mkdirSync(path.join(sy, 'wabs', 'instances', '.git'));
+    fs.writeFileSync(path.join(sy, 'wabs', 'instances', '.git', 'a.toml'), 'x');
+    assert.ok(!/hidden|\.git/.test(gen.build(ex, sy)));
+    const [ex2, sy2] = mk();
+    fs.writeFileSync(path.join(sy2, 'wabs', 'instances', 'wf', 'big.toml'), 'x'.repeat(5 * 1024 * 1024 + 1));
+    assert.throws(() => gen.build(ex2, sy2), /5 MB/);
+  } finally { fs.rmSync(base, { recursive: true, force: true }); }
+});

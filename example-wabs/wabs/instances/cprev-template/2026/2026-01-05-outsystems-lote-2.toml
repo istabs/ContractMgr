@@ -1,0 +1,19 @@
+schema = 1
+id = "2026-01-05-outsystems-lote-2"
+workflow = "cprev-template"
+title = "Outsystems — lote 2"
+created = 2026-01-05T09:05:00Z
+updated = 2026-01-16T11:00:00Z
+cancelled = false
+
+[activities.Activity_1ubgbsy]
+done = 2026-01-16T11:00:00Z
+
+[[log]]
+at = 2026-01-05T09:05:00Z
+event = "create"
+
+[[log]]
+at = 2026-01-16T11:00:00Z
+event = "complete"
+element = "Activity_1ubgbsy"
