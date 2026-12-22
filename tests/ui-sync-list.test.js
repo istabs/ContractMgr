@@ -214,3 +214,44 @@ test('hostile titles, instance titles and reasons are text; Use another WABS fol
   assert.match(w.log.say[0][0], /The WABS folder could not be opened: no access/);
   assert.equal(TS.reviews.get('k'), before);
 });
+
+// ---- fixes of the final review
+
+test('Apply with a conflict left unchosen keeps the review, so the choices already made are not lost', async () => {
+  const w = await world();
+  await check(w);
+  await apply(w, { 't:s1': 'on', 't:s5': 'on' });
+  assert.equal(w.log.done.length, 0);
+  assert.match(w.log.say[w.log.say.length - 1][0], /Choose WABS or keep for every field in conflict/);
+  assert.equal(TS.reviews.size, 1);
+  assert.equal(w.tender('s1').phases.start.real_on, '2026-12-14');
+});
+
+test('a folder open for reading says why nothing can be synced, not 403; a viewer still gets 403', async () => {
+  const w = await world();
+  const c = Object.assign(H.ctx(w.repo.model, { hash: '#/tenders/sync', who: 'a', readOnly: true }), { demo: true });
+  assert.ok(!c.can.edit);
+  assert.match(s(TS.sync.render(c)), /open for reading only/);
+  assert.match(s(TS.sync.render(Object.assign(H.ctx(w.repo.model, { who: 'v' }), { demo: true }))), /403 Forbidden/);
+});
+
+test('an entry in sync whose file would still change (a date typed to equal WABS) is listed and can be applied', async () => {
+  const set = MANY();
+  set.texts['tenders/s1.toml'] = tender('i1', { real: '2026-12-15', synced: '2026-12-14' }); // tender = WABS, B behind
+  const w = await world({ set });
+  await check(w);
+  assert.match(w.page(), /name="t:s1" checked/);
+  await apply(w, { 't:s1': 'on' });
+  assert.deepEqual(w.log.done, [['Synced 1 tender with WABS.', null]]);
+  assert.equal(w.tender('s1').synced['phases.start.real_on'], '2026-12-15');
+});
+
+test('a review kept for an editor is not drawn for a viewer or nobody', async () => {
+  const w = await world();
+  await TP.detail.actions['wabs-sync'](w.make('#/tenders/s1'));
+  assert.match(w.page.call(w, undefined) && s(TP.detail.render(Object.assign(w.make('#/tenders/s1'), { model: w.repo.model }))), /sync-review/);
+  for (const who of ['v', null]) {
+    const c = Object.assign(H.ctx(w.repo.model, { who, hash: '#/tenders/s1' }), { demo: true, folderKey: 'k' });
+    assert.doesNotMatch(s(TP.detail.render(c)), /sync-review|wabs-apply/);
+  }
+});

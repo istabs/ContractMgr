@@ -94,8 +94,11 @@
     if (cache.root === undefined) cache.root = await rootProblem(wabs);
     if (cache.root) return { error: cache.root };
     try {
-      if (!cache.scans.has(key)) cache.scans.set(key, await scan(wabs, workflow));
-      found = cache.scans.get(key).items.filter(function (x) { return x.id === instance; })[0];
+      // a failed scan is kept too: it is made once per check, not once per tender
+      if (!cache.scans.has(key)) cache.scans.set(key, await scan(wabs, workflow).catch(function (e) { return { failed: e }; }));
+      var scanned = cache.scans.get(key);
+      if (scanned.failed) throw scanned.failed;
+      found = scanned.items.filter(function (x) { return x.id === instance; })[0];
     } catch (e) {
       return { error: 'The WABS folder could not be read: ' + reasonOf(e) + '.' };
     }
@@ -144,7 +147,7 @@
     if (!t && U.isId(id) && m.unread.has(IO.pathOf('tender', id))) return IO.pathOf('tender', id) + ' is not understood: its problems say what is wrong.';
     if (!t) return 'Tender ' + id + ' no longer exists.';
     if (!t.sync) return "'" + title(t) + "' is not marked for sync.";
-    if (m.sync.unread) return IO.pathOf('sync') + ' is not understood: its problems say what is wrong.';
+    if (m.sync.unread || m.blocked.has(IO.pathOf('sync'))) return IO.pathOf('sync') + ' is not understood: its problems say what is wrong.';
     if (!m.sync.present) return 'There is no ' + IO.pathOf('sync') + ' in the data folder: it says which fields come from WABS.';
     if (!S.isName(t.sync_workflow)) return "'" + title(t) + "' " + (t.sync_workflow ? 'names a workflow that is not a WABS id.' : 'names no workflow.');
     if (!S.isName(t.sync_instance)) return "'" + title(t) + "' " + (t.sync_instance ? 'names an instance that is not a WABS id.' : 'names no instance.');

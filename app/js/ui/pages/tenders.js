@@ -430,7 +430,7 @@ ${ctx.can.edit ? html`<div class="workflow-box">
   <dd>${links(d.contracts, function (id) { return R.href('contracts:detail', { id: id }); }, J.contract_title)}</dd>
   ${t.sync ? syncFact(ctx, t) : ''}<dt>Notes</dt><dd>${linebreaks(t.notes || '—')}</dd>
 </dl>
-${t.sync ? html`<div id="wabs-review" aria-live="polite">${reviewOf(ctx, t.id) ? syncReviewHtml(ctx, t, reviewOf(ctx, t.id)) : ''}</div>
+${t.sync ? html`<div id="wabs-review" aria-live="polite">${canSync(ctx) && reviewOf(ctx, t.id) ? syncReviewHtml(ctx, t, reviewOf(ctx, t.id)) : ''}</div>
 ` : ''}
 ${JP.section(ctx, 'tender', t, d.journal, JP.journalLookup(ctx.model))}
 

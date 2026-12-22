@@ -30,9 +30,13 @@
   var nameOf = function (ctx, id) { var t = TP.tenderOf(ctx.model, id); return t ? TP.titleOf(t) : id; };
   var link = function (ctx, id) { return html`<a href="${R.href('tenders:detail', { id: id })}">${nameOf(ctx, id)}</a>`; };
 
+  // Entries Apply can write: those that need sync and those in sync whose file would still change (a date typed to
+  // equal WABS's is remembered only by Apply, a new title is kept).
+  function applicable(e) { return e.status === 'needs-sync' || (e.status === 'in-sync' && e.writes); }
+
   // @relation(SYN-0015, scope=function)
   function reviewHtml(ctx, rev) {
-    var need = rev.tenders.filter(function (e) { return e.status === 'needs-sync'; });
+    var need = rev.tenders.filter(applicable);
     var failed = rev.tenders.filter(function (e) { return e.status === 'failed'; });
     var same = rev.tenders.length - need.length - failed.length;
     var head = html`<p class="muted">Checked ${FMT.datetime(rev.at, ctx.model.timeZone)}: ${need.length} to sync, ${same} in sync, ${failed.length} that could not be compared.</p>`;
@@ -59,10 +63,10 @@
   }
 
   function renderSync(ctx) {
-    if (!ctx.can.edit) return P.forbidden.render(ctx);
-    var marked = TP.markedCount(ctx.model), mine = reviews.get(key(ctx));
-    var body = !WF.available(ctx) ? html`<p class="msg error">This browser can't open a second folder: use Chrome or Edge to sync with WABS.</p>`
-      : ctx.readOnly ? html`<p class="msg error">This folder is open for reading only: nothing can be synced.</p>`
+    if (!ctx.readOnly && !ctx.can.edit) return P.forbidden.render(ctx);
+    var marked = TP.markedCount(ctx.model), mine = ctx.can.edit ? reviews.get(key(ctx)) : null;
+    var body = ctx.readOnly ? html`<p class="msg error">This folder is open for reading only: nothing can be synced.</p>`
+      : !WF.available(ctx) ? html`<p class="msg error">This browser can't open a second folder: use Chrome or Edge to sync with WABS.</p>`
         : html`<p>${marked} tender${marked === 1 ? ' is' : 's are'} marked for sync with WABS and not archived.
   <button type="button" data-action="wabs-all-check">Check now</button></p>
 <div id="wabs-all-review" aria-live="polite">${mine ? reviewHtml(ctx, mine) : ''}</div>`;
@@ -103,12 +107,17 @@ ${body}`;
     values = values || {};
     var picks = [];
     rev.tenders.forEach(function (e) {
-      if (e.status !== 'needs-sync' || !own(values, 't:' + e.id)) return;
+      if (!applicable(e) || !own(values, 't:' + e.id)) return;
       var choices = {};
       e.rows.forEach(function (r) { if (r.verdict === 'conflict' && own(values, 'c:' + e.id + ':' + r.to)) choices[r.to] = values['c:' + e.id + ':' + r.to]; });
       picks.push({ id: e.id, choices: choices });
     });
     if (!picks.length) { ctx.say('Tick at least one tender to apply.', 'error'); return; }
+    var unchosen = picks.some(function (p) {
+      var e = rev.tenders.filter(function (x) { return x.id === p.id; })[0];
+      return e.rows.some(function (r) { return r.verdict === 'conflict' && p.choices[r.to] !== 'wabs' && p.choices[r.to] !== 'keep'; });
+    });
+    if (unchosen) { ctx.say('Choose WABS or keep for every field in conflict of the ticked tenders.', 'error'); return; } // the review stays
     var wabs = await wabsOf(ctx);
     if (!wabs) return;
     reviews.delete(key(ctx));
