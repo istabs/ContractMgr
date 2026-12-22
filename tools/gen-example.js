@@ -10,9 +10,21 @@ const ROOT = path.join(__dirname, '..');
 const EX = path.join(ROOT, 'example');
 const OUT = path.join(ROOT, 'app', 'js', 'example-data.js');
 
+// The regular files under `dir`, in the order of their names. A link is refused (it could embed a file from elsewhere
+// on the machine that runs this), hidden names are skipped, and so is anything that is neither a file nor a folder;
+// a file over 5 MB is refused.
+const MAX_BYTES = 5 * 1024 * 1024;
 function walk(dir, rel = '') {
   return fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))
-    .flatMap((e) => (e.isDirectory() ? walk(dir, rel + e.name + '/') : [rel + e.name]));
+    .flatMap((e) => {
+      const p = rel + e.name;
+      if (e.isSymbolicLink()) throw new Error(path.join(dir, p) + ' is a link: the example is made of regular files only');
+      if (e.name.startsWith('.')) return [];
+      if (e.isDirectory()) return walk(dir, p + '/');
+      if (!e.isFile()) return [];
+      if (fs.statSync(path.join(dir, p)).size > MAX_BYTES) throw new Error(path.join(dir, p) + ' is over 5 MB');
+      return [p];
+    });
 }
 
 const SYNC = path.join(ROOT, 'example-wabs'); // what the demonstration adds for the sync with WABS (SYN-0013)

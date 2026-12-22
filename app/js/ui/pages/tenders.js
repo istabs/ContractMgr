@@ -571,13 +571,13 @@ ${F.actions({ canDelete: !!t && ctx.can.admin, deleteMessage: 'Delete this tende
   // What Choose… lists: each workflow with its instances, each a button that fills the two fields.
   // @relation(SYN-0012, scope=function)
   function choicesHtml(c) {
-    if (!c.workflows.length) return html`<p class="muted">The WABS folder has no workflow with instances (instances/&lt;workflow&gt;/).</p>`;
+    if (!c.workflows.length && !c.more && !c.unsearched) return html`<p class="muted">The WABS folder has no workflow with instances (instances/&lt;workflow&gt;/).</p>`;
     return html`${c.workflows.map(function (w) {
       return html`<p><strong>${w.workflow}</strong>${w.bound ? '' : html` <span class="muted">(wabs-sync.toml binds nothing of it)</span>`}</p>
 ${w.error ? html`<p class="msg error">${w.error}</p>` : w.items.length ? html`<ul class="wabs-choices">${w.items.map(function (x) {
         return html`<li><button type="button" class="link" data-action="wabs-pick" data-workflow="${w.workflow}" data-instance="${x.id}">${x.folder.length ? x.folder.join('/') + '/' : ''}${x.id}</button></li>`;
       })}</ul>` : html`<p class="muted">No instance.</p>`}`;
-    })}${c.more ? html`<p class="muted">${c.more} more not listed: type the instance id.</p>` : ''}`;
+    })}${c.more || c.unsearched ? html`<p class="muted">${c.unsearched ? 'More workflows (' + c.unsearched + ') and their instances' : c.more + ' more'} not listed: type the instance id.</p>` : ''}`;
   }
 
   // The reviews shown, per data folder and tender, until Apply, Close or the next check.
@@ -591,12 +591,12 @@ ${w.error ? html`<p class="msg error">${w.error}</p>` : w.items.length ? html`<u
   function syncFact(ctx, t) {
     var label = t.sync_title || (t.sync_workflow + ' / ' + t.sync_instance);
     var link = SY.instanceLink(ctx.model.sync ? ctx.model.sync.url : '', t.sync_workflow, t.sync_instance);
-    return html`<dt>WABS</dt><dd>${link ? html`<a href="${link}" target="_blank" rel="noopener noreferrer">${label}</a>` : label} <span class="muted">· ${t.synced_at ? 'last synced ' + FMT.datetime(t.synced_at, ctx.model.timeZone) : 'never synced'}</span>${canSync(ctx) ? html` <button type="button" data-action="wabs-sync">Sync</button>` : ''}</dd>
+    return html`<dt>WABS</dt><dd>${link ? html`<a href="${link}" target="_blank" rel="noopener noreferrer" title="Opens ${link}">${label}</a>` : label} <span class="muted">· ${t.synced_at ? 'last synced ' + FMT.datetime(t.synced_at, ctx.model.timeZone) : 'never synced'}</span>${canSync(ctx) ? html` <button type="button" data-action="wabs-sync">Sync</button>` : ''}</dd>
   `;
   }
 
   var VERDICT = { 'in-sync': 'In sync', 'edited-here': 'Changed here; stays as it is', update: 'Takes the WABS date', conflict: 'Changed in both: choose' };
-  var fieldLabel = function (r) { return r.phase ? W.PHASES[r.phase] + ' (real date)' : r.to; };
+  var fieldLabel = function (r) { return r.phase && own(W.PHASES, r.phase) ? W.PHASES[r.phase] + ' (real date)' : r.to; };
 
   // The review of one tender (SYN-0014): why it can't be compared, or a row per bound field with the WABS value, the
   // tender's, the one of the last sync and the verdict; a choice for each conflict; Apply when something would change.
@@ -607,7 +607,7 @@ ${w.error ? html`<p class="msg error">${w.error}</p>` : w.items.length ? html`<u
     if (!e || e.status === 'failed') return html`<div class="sync-review"><h3>Sync with WABS</h3><p class="msg error">${e ? e.reason : 'Nothing was checked.'}</p><p>${foot}</p></div>`;
     var row = function (r) {
       return html`<tr><td>${fieldLabel(r)}</td><td class="nowrap">${r.wabs || '—'}</td><td class="nowrap">${r.tender || '—'}</td><td class="nowrap">${r.synced || '—'}</td>
-      <td>${VERDICT[r.verdict] || r.verdict}${r.verdict === 'conflict' ? html`
+      <td>${own(VERDICT, r.verdict) ? VERDICT[r.verdict] : r.verdict}${r.verdict === 'conflict' ? html`
         <label><input type="radio" name="c:${r.to}" value="wabs" required> WABS</label> <label><input type="radio" name="c:${r.to}" value="keep" required> Keep this tender's</label>` : ''}</td></tr>`;
     };
     var table = html`<table class="data">
@@ -635,6 +635,7 @@ ${table}
   // Choose…: the workflows and instances of the WABS folder, in the form.
   // @relation(SYN-0012, scope=function)
   async function syncChoose(ctx, el) {
+    if (!canSync(ctx) || ctx.readOnly) return;
     var wabs = await wabsOf(ctx);
     if (!wabs) return;
     var box = el && el.ownerDocument ? el.ownerDocument.getElementById('wabs-choices') : null;
@@ -656,6 +657,7 @@ ${table}
   // Sync: the review of this tender, shown in place (nothing is written).
   // @relation(SYN-0014, scope=function)
   async function syncCheck(ctx, el, ev, opts) {
+    if (!canSync(ctx)) return;
     var id = ctx.route.params.id, wabs = await wabsOf(ctx, opts);
     if (!wabs) return;
     var rev = await ctx.run(function (repo) { return SS.check(repo, wabs, [id]); });

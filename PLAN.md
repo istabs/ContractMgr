@@ -271,6 +271,13 @@ Decided with the user: a skipped WABS activity is not done, a forced one is, and
 
 Done on 2026-12-22 (1.3.0), SYN-0011 to SYN-0014. The demo flow was driven in headless Chrome: mark, Choose…, Save, Sync (a conflict and an update), Apply, Sync again (in sync). The pages of every tender of the example, for each role and read-only, were compared with those of 1.2.0's `tenders.js`: identical without `wabs-sync.toml`; with it, only the editors' forms differ (the new group), as intended. Both 1.2.0 points (the advice to move `wabs-sync.toml` out) are in `Differences` and the User Manual.
 
+The security review of S2 (Fable 5.2, high effort, given the changed files only) and `/security-review` found nothing high or medium. Four low findings and two hardening notes, each fixed with a test that failed first:
+- *Choose…* searched every workflow whatever its limit: it now stops at 500 instances, 200 workflows and 10 000 folders shared by the whole call;
+- `tools/gen-example.js` followed links and took hidden files: it refuses links and files over 5 MB and skips hidden names;
+- the WABS folder of a data folder no longer remembered stayed in IndexedDB: it is forgotten with it;
+- the WABS link hid its destination: its hover title is the whole address. Accepted: the address may be relative or on any host, as `wabs-sync.toml` says. A page of the app's own origin is reached as well by an absolute address, so refusing relative ones would not help; it needs someone able to put a page on the app's origin;
+- Sync, *Use another WABS folder…* and *Choose…* check the role and the folder themselves; the review's labels are looked up as own properties only.
+
 ### S3 — The list, and closing · S–M · `feat/sync-list` · 1.4.0
 `#/tenders/sync` with *Check now* (every marked tender not archived: those that need sync with their rows and a tick box, those in sync as a count, those that could not be compared with the reason), the combined review and Apply. Training and Presentation; `Installation.md` (the second folder); OWASP ZAP baseline against `npm start`.
 *Criteria:* zero, one and many marked tenders; a failure in the middle of Apply; archived tenders skipped; the tender list with no marked tender is as before; ZAP has no new alert; the whole UAT suite passes.

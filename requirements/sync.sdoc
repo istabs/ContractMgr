@@ -145,8 +145,9 @@ and the instance, when the data folder has a wabs-sync.toml (read or not) or the
 tender has any sync field; otherwise the form is as before. For administrators and
 editors with a WABS folder available, Choose shall list the workflows of the WABS
 folder that have instances, saying which ones wabs-sync.toml binds nothing of, and
-their instances with their folders (at most 500), and choosing one shall fill the
-workflow and instance and mark the tender. A workflow that cannot be read is
+their instances with their folders, and choosing one shall fill the workflow and
+instance and mark the tender. The search stops at 500 instances, 200 workflows or
+10000 folders in all, and says that more are not listed. A workflow that cannot be read is
 listed with the reason.
 <<<
 

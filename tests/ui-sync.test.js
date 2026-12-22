@@ -122,14 +122,14 @@ test('Choose…: workflows with instances and their folders; the unbound said; a
   assert.match(out, /data-action="wabs-pick" data-workflow="cprev-template" data-instance="2027-01-01-a"/);
   assert.match(out, /<strong>other<\/strong> <span class="muted">\(wabs-sync.toml binds nothing of it\)<\/span>/);
   assert.match(out, /<p class="muted">No instance.<\/p>/);
-  // the limit: two listed, two more
-  const two = await SS.choices(m, wabs, 2);
-  assert.equal(two.workflows.reduce((n, w) => n + w.items.length, 0), 2);
-  assert.equal(two.more, 2);
-  assert.match(s(TP.choicesHtml(two)), /2 more not listed: type the instance id\./);
+  // the limit: one listed, one more in the same workflow; at two the other workflows are not searched
+  const one = await SS.choices(m, wabs, 1);
+  assert.deepEqual([one.workflows.length, one.workflows[0].items.length, one.more, one.unsearched], [1, 1, 1, 2]);
+  assert.match(s(TP.choicesHtml(one)), /More workflows \(2\) and their instances not listed/);
+  assert.match(s(TP.choicesHtml({ workflows: [], more: 2, unsearched: 0 })), /2 more not listed: type the instance id\./);
   // none, and a WABS folder that isn't one
   assert.match(s(TP.choicesHtml({ workflows: [], more: 0 })), /no workflow with instances/);
-  assert.deepEqual(await SS.choices(m, wabsOf({ 'x.txt': '' }), 10), { workflows: [], more: 0 });
+  assert.deepEqual(await SS.choices(m, wabsOf({ 'x.txt': '' }), 10), { workflows: [], more: 0, unsearched: 0 });
 });
 
 test('Choose… and a choice: the list in the form; the choice fills both fields and marks the tender', async () => {
@@ -169,7 +169,7 @@ test('page: an unmarked tender has no WABS line nor review (SYN-0014)', async ()
 test('page: the WABS line, its link to the instance in a new tab, the last sync; Sync only for editors where a WABS folder can be had', async () => {
   const w = await world();
   const out = w.page('s1');
-  assert.match(out, /<dt>WABS<\/dt><dd><a href="https:\/\/istabs.github.io\/WABS\/#\/w\/cprev-template\/i\/2026-12-14-fornecimento-de-mobiliario" target="_blank" rel="noopener noreferrer">Fornecimento de mobiliário<\/a>/);
+  assert.match(out, /<dt>WABS<\/dt><dd><a href="https:\/\/istabs.github.io\/WABS\/#\/w\/cprev-template\/i\/2026-12-14-fornecimento-de-mobiliario" target="_blank" rel="noopener noreferrer" title="Opens [^"]+">Fornecimento de mobiliário<\/a>/);
   assert.match(out, /last synced 2026-12-14 10:00/);
   assert.match(out, /<button type="button" data-action="wabs-sync">Sync<\/button>/);
   assert.match(out, /<div id="wabs-review" aria-live="polite"><\/div>/);
@@ -339,4 +339,53 @@ test('the demonstration: its binding file loads without problems; marking Outsys
   const verdicts = Object.fromEntries(rev.tenders[0].rows.map((r) => [r.to, r.verdict]));
   assert.equal(verdicts['phases.start.real_on'], 'conflict');
   assert.equal(verdicts['phases.reqs.real_on'], 'update');
+});
+
+// ---- fixes of the security review of S2
+
+test('Choose…: once the limit is reached no more workflows are searched; at most 200 workflows; one folder budget for the whole call', async () => {
+  const files = {};
+  for (let i = 0; i < 205; i++) files['instances/w' + String(i).padStart(3, '0') + '/i.toml'] = 'x';
+  const mem = new ST.MemoryStorage(files, 'W'), seen = [];
+  const counting = Object.assign(WF.readOnly(mem), { list: (p) => { seen.push(p); return mem.list(p); } });
+  const m = H.model(data());
+  const c = await SS.choices(m, counting, 3);
+  assert.equal(c.workflows.reduce((n, w) => n + w.items.length, 0), 3);
+  assert.ok(seen.length <= 5, 'searched ' + seen.length + ' folders for 3 instances');
+  assert.ok(c.workflows.length <= 3, 'workflows not searched are not listed: ' + c.workflows.length);
+  assert.ok(c.more > 0 || c.unsearched > 0);
+  assert.match(s(TP.choicesHtml(c)), /More workflows \(\d+\) and their instances not listed: type the instance id\./);
+  const all = await SS.choices(m, wabsOf(files), 10000);
+  assert.equal(all.workflows.length, SS.MAX_WORKFLOWS);
+  assert.equal(all.unsearched, 205 - SS.MAX_WORKFLOWS);
+  // the folder budget is shared: many workflows with many folders stop together
+  const deep = {};
+  for (let w = 0; w < 4; w++) for (let i = 0; i < 6; i++) deep['instances/w' + w + '/f' + i + '/x' + w + i + '.toml'] = 'x';
+  const tight = await SS.choices(m, wabsOf(deep), 1000, 10);
+  assert.ok(tight.workflows.some((w) => /folders/.test(w.error)), JSON.stringify(tight.workflows.map((w) => w.error)));
+});
+
+test('the WABS link shows where it goes; Sync, Use another WABS folder and Choose… do nothing for a viewer or a read-only folder', async () => {
+  const w = await world();
+  assert.match(w.page('s1'), /<a href="https:\/\/istabs.github.io\/WABS\/#\/w\/cprev-template\/i\/2026-12-14-fornecimento-de-mobiliario" target="_blank" rel="noopener noreferrer" title="Opens https:\/\/istabs.github.io\/WABS\/#\/w\/cprev-template\/i\/2026-12-14-fornecimento-de-mobiliario">/);
+  for (const [who, ro] of [['v', false], [null, false], ['a', true]]) {
+    const wv = await world({ who, readOnly: ro });
+    const box = { innerHTML: '' };
+    await TP.detail.actions['wabs-sync'](wv.make('#/tenders/s1'));
+    await TP.detail.actions['wabs-other'](wv.make('#/tenders/s1'));
+    await TP.edit.actions['wabs-choose'](wv.make('#/tenders/s1/edit'), { ownerDocument: { getElementById: () => box } });
+    assert.equal(wv.calls.length, 0, 'the WABS folder was not asked for: ' + who + ro);
+    assert.equal(TP.reviews.size, 0);
+    assert.equal(box.innerHTML, '');
+  }
+});
+
+test('the review: a verdict or field the page does not know is shown as itself, never as an inherited property', () => {
+  const t = { id: 's1', sync: true };
+  const rev = { at: '2026-12-22T10:00:00Z', tenders: [{ status: 'needs-sync', writes: false, title: 'T', path: 'p', instance: 'i',
+    rows: [{ to: 'constructor', phase: 'toString', verdict: '__proto__', wabs: 'a', tender: 'b', synced: 'c' }] }] };
+  const out = s(TP.syncReviewHtml(H.ctx(H.model(data())), t, rev));
+  assert.match(out, /<td>constructor<\/td>/);
+  assert.match(out, /<td>__proto__<\/td>/);
+  assert.doesNotMatch(out, /function|\[object/);
 });

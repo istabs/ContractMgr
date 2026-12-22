@@ -66,6 +66,18 @@
   async function save(list) {
     if (!root.indexedDB) return;
     try { await kv('readwrite', function (s) { return s.put(list, KEY); }); } catch (e) { /* not remembered: the chooser still works */ }
+    // the WABS folders of data folders no longer remembered are forgotten with them (SYN-0011)
+    try {
+      var stale = staleWabsKeys(await kv('readonly', function (s) { return s.getAllKeys(); }), list);
+      for (var i = 0; i < stale.length; i++) await kv('readwrite', function (s) { return s.delete(stale[i]); });
+    } catch (e) { /* kept until the next save */ }
+  }
+
+  // The keys of WABS folders (ui/wabs-folder.js, "wabs:<key of the data folder>") whose data folder is not in `list`.
+  // @relation(SYN-0011, scope=function)
+  function staleWabsKeys(keys, list) {
+    var keep = new Set(list.map(function (e) { return 'wabs:folder:' + e.key; }));
+    return keys.filter(function (k) { return typeof k === 'string' && k.indexOf('wabs:') === 0 && !keep.has(k); });
   }
 
   // Choose a folder with the chooser (needs a click) and remember it: {handle, key}.
@@ -102,5 +114,5 @@
     try { await kv('readwrite', function (s) { return s.put(value, key); }); } catch (e) { /* not remembered */ }
   }
 
-  return { MAX: MAX, remember: remember, newKey: newKey, load: load, save: save, pick: pick, permission: permission, reopen: reopen, get: get, put: put };
+  return { MAX: MAX, remember: remember, newKey: newKey, load: load, save: save, pick: pick, permission: permission, reopen: reopen, get: get, put: put, staleWabsKeys: staleWabsKeys };
 });
