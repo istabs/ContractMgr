@@ -282,6 +282,10 @@ The security review of S2 (Fable 5.2, high effort, given the changed files only)
 `#/tenders/sync` with *Check now* (every marked tender not archived: those that need sync with their rows and a tick box, those in sync as a count, those that could not be compared with the reason), the combined review and Apply. Training and Presentation; `Installation.md` (the second folder); OWASP ZAP baseline against `npm start`.
 *Criteria:* zero, one and many marked tenders; a failure in the middle of Apply; archived tenders skipped; the tender list with no marked tender is as before; ZAP has no new alert; the whole UAT suite passes.
 
+### S3 done
+
+Done on 2026-12-22 (1.4.0), SYN-0015 and SYN-0016: the list's button (only with a marked tender), the page `#/tenders/sync` with *Check now* and the combined *Apply*, tested for zero, one and many marked tenders, archived ones, a conflict each way, tick boxes, a failure in the middle, each role, a read-only folder and a browser without a WABS folder, and driven in headless Chrome in the demo. Training (module 7b), Presentation, Installation and the manuals are updated. The OWASP ZAP baseline was **not** run in this session (ZAP is not installed here); it is left to run with Installation's steps.
+
 | Session | `/model` | Effort | Tasks |
 |---|---|---|---|
 | S1 | opus | high | format, adapter, services, documents |

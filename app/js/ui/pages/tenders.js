@@ -83,6 +83,7 @@
     pages['tenders:edit'] = api.edit;
     pages['tenders:detail'] = api.detail;
     (root.CM.parts = root.CM.parts || {}).tenderPlan = { place: api.place }; // for app/js/plan-edit.js
+    root.CM.parts.tenderSync = { markedCount: api.markedCount, verdictText: api.verdictText, fieldLabel: api.fieldLabel, tenderOf: api.tenderOf, titleOf: api.titleOf }; // for tender-sync.js
   }
 })(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, MONEY, W, G, J, P, TS, SC, JP, SS, SY, WF, FMT) {
   'use strict';
@@ -286,7 +287,8 @@ ${T.pager(ctx.route, d.paged)}`;
   <h1>Tenders</h1>
   <span class="actions-row">
     ${DP.switchHtml()}
-    <a class="button" href="${R.href('tenders:types')}">Procedure types</a>
+    <a class="button" href="${R.href('tenders:types')}">Procedure types</a>${ctx.can.edit && markedCount(ctx.model) ? html`
+    <a class="button" href="${R.href('tenders:sync')}">Sync with WABS</a>` : ''}
     ${ctx.can.edit ? html`<a class="button" href="${R.href('tenders:create')}">New tender</a>` : ''}
   </span>
 </div>
@@ -595,6 +597,9 @@ ${w.error ? html`<p class="msg error">${w.error}</p>` : w.items.length ? html`<u
   `;
   }
 
+  // The tenders marked for sync and not archived: what the page "Sync with WABS" checks (SYN-0015).
+  function markedCount(m) { return m.tenders.filter(function (t) { return t.sync && !t.archived; }).length; }
+
   var VERDICT = { 'in-sync': 'In sync', 'edited-here': 'Changed here; stays as it is', update: 'Takes the WABS date', conflict: 'Changed in both: choose' };
   var fieldLabel = function (r) { return r.phase && own(W.PHASES, r.phase) ? W.PHASES[r.phase] + ' (real date)' : r.to; };
 
@@ -825,5 +830,6 @@ ${table}
   return { GROUPS: GROUPS, STATE_CHOICES: STATE_CHOICES, statusGroup: statusGroup, filtersOf: filtersOf, listRows: listRows,
     listData: listData, detailData: detailData, formFields: formFields, phaseFields: phaseFields, fieldNames: fieldNames, formValues: formValues,
     reviewData: reviewData, place: place, pyFloat: pyFloat, syncShown: syncShown, choicesHtml: choicesHtml, syncReviewHtml: syncReviewHtml,
-    reviews: reviews, list: list, create: create, edit: edit, detail: detail };
+    reviews: reviews, markedCount: markedCount, verdictText: function (v) { return own(VERDICT, v) ? VERDICT[v] : v; }, fieldLabel: function (r) { return fieldLabel(r); },
+    tenderOf: tenderOf, titleOf: titleOf, list: list, create: create, edit: edit, detail: detail };
 });

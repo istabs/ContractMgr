@@ -52,7 +52,19 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ---
 
-## Status: version 1.2.0
+## Status: version 1.4.0
+
+Since 1.2.0 ContractMgr2 has one thing ContractMgr does not: tenders can take the real dates of their phases from the WABS instance that runs their procedure ([WABS Sync](WABS%20Sync.md)). It is manual and reviewed: a person marks a tender and names its instance, presses *Sync* on the tender or *Check now* on the page of all marked tenders, reads what would change, chooses for each date changed in both places, and applies. A second folder, WABS's, is only read; nothing in WABS changes, and none of its code runs here. A folder without `wabs-sync.toml` and tenders not marked are exactly as before. A heavier design (a plugin mechanism, a live panel, WABS's engine inside ContractMgr2, two-way sync) was rejected.
+
+### Release 1.4.0
+
+- The page **Sync with WABS** (`#/tenders/sync`, SYN-0015, SYN-0016): *Check now* for every marked tender that is not archived, one review with a tick box per tender and a choice per conflict, and *Apply* for the ticked ones. A failure in the middle leaves the earlier ones written and says which.
+
+### Release 1.3.0
+
+- The form's *Sync with WABS* group and *Choose…*, the tender page's WABS line, *Sync*, the review and *Apply*, the WABS folder chosen read-only and remembered per data folder, and a WABS folder in the demonstration (SYN-0011 to SYN-0014). The security review found nothing high or medium; four low findings were fixed.
+
+### Status of 1.2.0
 
 ContractMgr2 1.2.0 does what ContractMgr does, page for page: every page of the original, in both themes, was photographed beside the original's (55 pages and 11 further states), the 228 acceptance tests were walked in headless Chrome, and each of the 230 requirements was walked and recorded (206 met, 5 met with a clause that only a browser shows, 19 withdrawn with their reason, none missing). 1 062 automated tests pass. The documentation is complete: [User Manual](User%20Manual.md), [Training](Training.md) (eleven modules with exercises on the example data), [Installation](Installation.md) and the technical documents. It is published as a static site (GitHub Pages workflow ready; no remote yet).
 

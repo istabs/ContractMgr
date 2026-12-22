@@ -131,7 +131,7 @@ The scripts that draw the reports (`gantt-scopes.js`, `budget.js`, `priority-map
 
 `storage.js` (English messages, `CM` namespace, paths with `.` or `..` refused, the read-only `FileListStorage` added) and `serve.js`.
 
-## The sync with WABS (S1, S2)
+## The sync with WABS (S1 to S3)
 
 A second folder, the WABS folder, is read and never written ([WABS Sync](WABS%20Sync.md)). Nothing of WABS's code is copied or loaded: its instance files are read for stored facts only.
 
@@ -145,6 +145,7 @@ tenders/<id>.toml ─toml-io─▶ model.tender (sync fields, [synced])         
 - `domain/sync.js` (`CM.sync`) is pure. It has the WABS id grammar and the check of the WABS address (SYN-0004); the adapter's table of supported bindings and `bindings()`, which `model.js` calls to build `model.sync` and report what it leaves out (SYN-0003); `readInstance()`, the facts of an instance file read with smol-toml (SYN-0005); `translate()`, `verdict()`, `compare()` and `needsSync()` (SYN-0006, SYN-0007); and `applied()`, the tender after Apply (SYN-0008). It loads after `toml-io.js` and before `model.js`, which needs it.
 - `model.js` builds `model.sync` (`{present, unread, url, byWorkflow}`) and warns about a tender's sync names that are not WABS ids, a marked tender without them, and a remembered date that is not a day.
 - S2 adds the screens ([Tenders](Tenders.md#sync-with-wabs-s2-syn-0011-to-syn-0014)): `ui/wabs-folder.js` (`CM.wabsFolder`, loaded after `ui/folders.js`) gives the services the WABS folder through `readOnly()`; `services/sync.js` gains `choices` for *Choose…*; `ui/pages/tenders.js` draws the form's group, the page's line, the review and Apply. The demonstration's binding file and WABS folder come from `example-wabs/`, which `tools/gen-example.js` embeds next to `example/` (`CM.exampleData.wabs`).
+- S3 adds `ui/pages/tender-sync.js` (`CM.pages['tenders:sync']`, route `/tenders/sync`, loaded after `ui/pages/tenders.js`, which publishes what it shares in `CM.parts.tenderSync`): `check` with no ids and one `apply` for the ticked tenders; the services are unchanged.
 - `services/sync.js` (`CM.services.sync`) has `scan` (the instances of a workflow, found as WABS finds them, with limits on depth and on folders), `check` and `apply` (SYN-0005, SYN-0008, SYN-0009). Apply compares again and refuses a stale review, then saves one tender at a time; a failure in the middle is `SyncPartial` with the ids written and the one that failed.
 - `services/tenders.js` `save_tender` accepts `sync`, `sync_workflow` and `sync_instance` when the form sends `sync_workflow`, and clears what was synced when the instance changes (SYN-0010).
 - Both scripts are in `index.html` and `sw.js` from S1, because `model.js` needs `domain/sync.js` and every module of `services/` and `domain/` is loaded by the page (`tests/shell.test.js`). Nothing of the screens uses them yet (S2, S3).

@@ -175,3 +175,29 @@ for each conflict, and Apply (SYN-0008) when something would change; or the reas
 the tender cannot be compared. The page of a tender not marked is as it was
 before the sync with WABS.
 <<<
+
+[REQUIREMENT]
+UID: SYN-0015
+TITLE: The page "Sync with WABS"
+STATEMENT: >>>
+The tender list shall offer "Sync with WABS" to administrators and editors only
+when at least one tender is marked for sync and not archived; with none, the list
+is as before. The page #/tenders/sync, for administrators and editors, shall have
+Check now, which compares every marked tender that is not archived with its WABS
+instance and writes nothing. It shows the tenders that need sync with their
+rows (as SYN-0014), a tick box each and a choice for each conflict; the tenders
+in sync as a count; and the tenders that could not be compared with the reason.
+With no tender marked it says so. A viewer is refused, and in a folder open for
+reading or a browser without a WABS folder it says why nothing can be synced.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0016
+TITLE: Applying the combined review
+STATEMENT: >>>
+Apply shall write the ticked tenders of the review, each as in SYN-0008, with the
+choices made for their conflicts, and say how many were synced. With nothing
+ticked, or a conflict of a ticked tender without a choice, nothing is written.
+When a tender cannot be saved the ones before it stay written, the message says
+which, and the review is dropped so that Check now shows what is left.
+<<<

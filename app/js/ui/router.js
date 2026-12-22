@@ -57,6 +57,7 @@
     ['contracts:journal-notes', '/contracts/:id/journal/:entry/notes', 'M6c'],
     ['tenders:list', '/tenders', 'M6c'],
     ['tenders:create', '/tenders/new', 'M6c'],
+    ['tenders:sync', '/tenders/sync', 'S3'],
     ['tenders:types', '/tenders/types', 'M6a'],
     ['tenders:type-new', '/tenders/types/new', 'M6a'],
     ['tenders:type-edit', '/tenders/types/:id/edit', 'M6a'],
