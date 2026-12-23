@@ -564,10 +564,11 @@ ${F.actions({ canDelete: !!t && ctx.can.admin, deleteMessage: 'Delete this tende
     return html`
   <h2>Sync with WABS</h2>
   ${F.field({ name: 'sync', label: 'Sync with WABS', type: 'checkbox', help: 'The real dates bound in wabs-sync.toml come from the WABS instance, after a review', helpClass: 'muted' }, val('sync'), errors)}
+  ${canSync(ctx) ? html`<p><button type="button" data-action="wabs-choose">Choose…</button> <span class="muted">from the WABS folder</span></p>
+  <div id="wabs-choices" aria-live="polite"></div>` : ''}
   ${F.field({ name: 'sync_workflow', label: 'WABS workflow', max: 200, help: 'The workflow id, e.g. cprev-template', helpClass: 'muted' }, val('sync_workflow'), errors)}
   ${F.field({ name: 'sync_instance', label: 'WABS instance', max: 200, help: 'The instance id, e.g. 2026-01-05-outsystems-lote-1', helpClass: 'muted' }, val('sync_instance'), errors)}
-  ${canSync(ctx) ? html`<p><button type="button" data-action="wabs-choose">Choose…</button> <span class="muted">from the WABS folder</span></p>
-  <div id="wabs-choices" aria-live="polite"></div>` : ''}`;
+  `;
   }
 
   // What Choose… lists: each workflow with its instances, each a button that fills the two fields.
