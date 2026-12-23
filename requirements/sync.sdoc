@@ -201,3 +201,12 @@ ticked, or a conflict of a ticked tender without a choice, nothing is written.
 When a tender cannot be saved the ones before it stay written, the message says
 which, and the review is dropped so that Check now shows what is left.
 <<<
+
+[REQUIREMENT]
+UID: SYN-0017
+TITLE: A mark in the tender list
+STATEMENT: >>>
+The tender list shall show a small mark (⇄, with the text "Marked for sync with
+WABS") after the identifier of every tender marked for sync, archived or not, to
+every role. A tender not marked has no mark, and the list is otherwise as before.
+<<<
