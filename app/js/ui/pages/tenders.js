@@ -118,7 +118,7 @@
         description: t.description, scope: sc ? sc.id : null, scope__name: sc ? sc.name : null, tender_type: ty ? ty.id : null,
         tender_type__code: ty ? ty.code : null,
         state: t.state, state_rank: LO.state_rank(t.state), state_due: t.state_due || null, price_base: t.price_base,
-        archived: t.archived, group: statusGroup(t) };
+        archived: t.archived, group: statusGroup(t), sync: !!t.sync };
     });
   }
 
@@ -267,7 +267,7 @@
     var d = listData(ctx.model, ctx.route);
     var rowHtml = function (t) {
       return html`<tr>
-      <td class="nowrap row-link"><a data-detail href="${detailHref(t.id)}">${t.ref_display || '(no id)'}</a></td>
+      <td class="nowrap row-link"><a data-detail href="${detailHref(t.id)}">${t.ref_display || '(no id)'}</a>${t.sync ? html` <small class="muted sync-mark" title="Marked for sync with WABS" aria-label="Marked for sync with WABS">⇄</small>` : ''}</td>
       <td>${t.aka || t.description || ''}</td>
       <td>${t.scope ? html`<a href="${R.href(LIST, {}, { group: 'all', scope: t.scope })}">${t.scope__name}</a>` : ''}</td>
       <td>${t.tender_type__code || ''}</td>

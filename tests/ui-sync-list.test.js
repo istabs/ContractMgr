@@ -3,6 +3,7 @@
 // middle of Apply; each role, a folder for reading, a browser without a WABS folder; hostile text; the list as before.
 // @relation(SYN-0015, scope=file)
 // @relation(SYN-0016, scope=file)
+// @relation(SYN-0017, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('./m6a-helpers.js');
@@ -254,4 +255,16 @@ test('a review kept for an editor is not drawn for a viewer or nobody', async ()
     const c = Object.assign(H.ctx(w.repo.model, { who, hash: '#/tenders/s1' }), { demo: true, folderKey: 'k' });
     assert.doesNotMatch(s(TP.detail.render(c)), /sync-review|wabs-apply/);
   }
+});
+
+test('the list marks every tender marked for sync, and only those', async () => {
+  const w = await world();
+  const list = (who) => s(TP.list.render(H.ctx(w.repo.model, { hash: '#/tenders?group=all', who })));
+  for (const who of ['a', 'e', 'v']) {
+    const marks = list(who).match(/class="muted sync-mark"/g) || [];
+    assert.equal(marks.length, 5, who); // s1, s2, s3, s4 (archived) and s5; u1 is not marked
+  }
+  assert.match(list('a'), /title="Marked for sync with WABS"/);
+  const none = H.model(H.folder({ extra: { 'tenders/u1.toml': 'schema = 1\nstate = "lead"\n' } }));
+  assert.doesNotMatch(s(TP.list.render(H.ctx(none, { hash: '#/tenders', who: 'a' }))), /sync-mark/);
 });
