@@ -2,6 +2,9 @@
 	"folders": [
 		{
 			"path": "."
+		},
+		{
+			"path": "../../Work/CtrMgr-data/2027"
 		}
 	],
 	"settings": {
