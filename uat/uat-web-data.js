@@ -816,6 +816,9 @@ window.UAT_DATA = {
         { id: "WEB-UI-028", title: "The app starts at once, also offline (1.2.0)",
           steps: ["Open the installed app (WEB-UI-014) on the real data folder, allowed on every visit, and close it", "Open it again and watch the page", "Turn the network off (or stop npm start) and open it again", "Open it from a slow network (Chrome DevTools > Network > Slow 4G) and again"],
           expected: "After the first visit the page does not stay on 'Loading…': the Dashboard of the folder shows within about a second, with the network on, off or slow. Only the very first visit after installing, or after clearing the browser's data, downloads the files and takes longer. The theme is right from the first frame (no light flash in dark mode) (UI-0029)." },
+        { id: "WEB-UI-029", title: "The version in the menubar",
+          steps: ["Open the page before choosing a folder", "Open the example data and go to several pages"],
+          expected: "The version (v and three numbers, as in the README) stands in small grey text right after ContractMgr, on every page (UI-0030)." },
       ],
     },
     {

@@ -414,3 +414,11 @@ the server, also when the network is slow or down, and the service worker shall
 answer only with files of its own version. The network is asked only for a file
 the cache does not have. A new version is then announced as UI-0028 says.
 <<<
+
+[REQUIREMENT]
+UID: UI-0030
+TITLE: The version is shown in the menubar
+STATEMENT: >>>
+The menubar shall show the version of the application (for example v1.8.0) in
+small text beside its name, on every page, also before a data folder is open.
+<<<
