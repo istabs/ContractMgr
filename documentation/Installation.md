@@ -1,6 +1,6 @@
 # Installation
 
-For version 1.9.0. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
+For version 1.10.0. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
 
 ## What you need
 

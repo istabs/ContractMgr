@@ -1,6 +1,6 @@
 # Training
 
-The course for ContractMgr2 1.9.0. Its modules follow the roles, which in ContractMgr2 decide what is shown and are not access control. Every module from 2 on is practised in the demonstration (`index.html?demo`, nothing is saved, reloading the page starts again), so nobody can spoil real data while learning; the *result to expect* after each step is what the example data shows. Do Module 0 and Module 1 first, then the modules for your role in any order. The [User Manual](User%20Manual.md) has the full description of each page.
+The course for ContractMgr2 1.10.0. Its modules follow the roles, which in ContractMgr2 decide what is shown and are not access control. Every module from 2 on is practised in the demonstration (`index.html?demo`, nothing is saved, reloading the page starts again), so nobody can spoil real data while learning; the *result to expect* after each step is what the example data shows. Do Module 0 and Module 1 first, then the modules for your role in any order. The [User Manual](User%20Manual.md) has the full description of each page.
 
 | Module for | Will teach |
 |---|---|
