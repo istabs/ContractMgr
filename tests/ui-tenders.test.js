@@ -644,3 +644,19 @@ test('list: a name opens to show the description, when there are both', () => {
   assert.match(out, /<td>Blank<\/td>/);
   assert.equal(out.match(/<details class="name-more">/g).length, 1);
 });
+
+// @relation(TND-0031, scope=function)
+test('list: the mark beside Name shows or hides every description; there is none without descriptions', () => {
+  const m = fold(base({ t1: tender({ aka: 'A', description: 'x', state: 'lead' }), t2: tender({ aka: 'B', description: 'y', state: 'lead' }) }));
+  assert.match(listOf(m), /<button type="button" class="name-all" data-action="toggle-descriptions" aria-expanded="false" title="Show or hide all descriptions" aria-label="Show or hide all descriptions"><\/button>\s*<a class="sort" href="[^"]*" title="Sort by name">Name<\/a>/);
+  assert.doesNotMatch(listOf(fold(base({ t1: tender({ aka: 'A', state: 'lead' }) }))), /name-all/);
+
+  // the action: any closed one opens all; all open closes all
+  const rows = [{ open: true }, { open: false }], attrs = {};
+  const button = { closest: () => ({ querySelectorAll: () => rows }), setAttribute: (k, v) => { attrs[k] = v; } };
+  const act = () => TP.list.actions['toggle-descriptions']({}, button);
+  act();
+  assert.deepEqual([rows.map((r) => r.open), attrs['aria-expanded']], [[true, true], 'true']);
+  act();
+  assert.deepEqual([rows.map((r) => r.open), attrs['aria-expanded']], [[false, false], 'false']);
+});

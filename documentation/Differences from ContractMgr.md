@@ -22,7 +22,7 @@ The original's pages work without JavaScript: they are links and forms that its 
 | Page | Original | ContractMgr2 |
 |---|---|---|
 | Menubar | no version | the version beside the name, as in WABS (UI-0030) |
-| Tender list, Name | the name only | opens to show the description (TND-0030) |
+| Tender list, Name | the name only | opens to show the description (TND-0030); the header opens them all (TND-0031) |
 | Tender list | the first column is headed "Reference" | headed "Identifier": it shows the reference or, without one, the identifier (TND-0008) |
 | Tender page | Description is listed after the focal points | listed between Reference and Scope (TND-0029) |
 | Not Found (an address that is no page) | Django's bare 404 page: white, serif, no menubar, white in the dark theme too | the same two lines inside the application, with the menubar, the theme and a link to the Dashboard (UI-0019): a static page has no server page to fall back to |

@@ -663,6 +663,9 @@ window.UAT_DATA = {
         { id: "WEB-TND-030", title: "The description under a tender's name",
           steps: ["Open Tenders in the example data with Group = All", "Click the Name of a tender that has a description, then click it again", "Look at a tender without a description"],
           expected: "The description appears under the name, with its line breaks, and hides again; the tender is not opened; a name without a description has no triangle." },
+        { id: "WEB-TND-031", title: "All descriptions at once",
+          steps: ["Open Tenders in the example data with Group = All", "Click the triangle beside the header Name, then again", "Open one description, then click the header's triangle"],
+          expected: "All descriptions show, then all hide; with only some open, the header's triangle opens the rest; the header still sorts by name; both triangles are small and grey, also in the dark theme." },
       ],
     },
     {

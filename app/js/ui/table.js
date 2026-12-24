@@ -89,7 +89,7 @@
   function sortHeader(col) {
     var lower = col.label.toLowerCase(), added = col.direction ? '' : ', added to the sort';
     return html`<th scope="col"${H.attr('class', col.num && 'num')}${H.attr('aria-sort', col.aria)}>
-  <a class="sort" href="${col.href}" title="Sort by ${lower}">${col.label}</a>
+  ${col.before || ''}<a class="sort" href="${col.href}" title="Sort by ${lower}">${col.label}</a>
   <span class="sort-dirs"><a class="sort-up${col.direction === 'asc' ? ' is-on' : ''}" href="${col.asc_href}" title="${col.label} ascending${added}" aria-label="${col.label} ascending">&#9652;</a><a class="sort-down${col.direction === 'desc' ? ' is-on' : ''}" href="${col.desc_href}" title="${col.label} descending${added}" aria-label="${col.label} descending">&#9662;</a></span>
   ${col.direction ? html`<span class="sort-mark" title="${col.direction === 'asc' ? 'Ascending' : 'Descending'}${col.priority ? ', key ' + col.priority : ''}">${col.direction === 'asc' ? '▲' : '▼'}${col.priority ? html`<sup>${col.priority}</sup>` : ''}</span><a class="sort-remove" href="${col.remove_href}" title="Remove ${lower} from the sort" aria-label="Remove ${lower} from the sort">×</a>` : ''}
 </th>`;

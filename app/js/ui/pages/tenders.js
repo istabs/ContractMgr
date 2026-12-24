@@ -268,12 +268,24 @@
     return html`<details class="name-more"><summary title="Show or hide the description">${t.aka}</summary><div class="muted">${linebreaks(t.description)}</div></details>`;
   }
 
+  // The mark beside "Name" (TND-0031): open every description of the table, or close them all when all are open.
+  // @relation(TND-0031, scope=function)
+  function toggleDescriptions(ctx, button) {
+    var all = Array.prototype.slice.call(button.closest('table').querySelectorAll('details.name-more'));
+    var open = all.some(function (d) { return !d.open; });
+    all.forEach(function (d) { d.open = open; });
+    button.setAttribute('aria-expanded', String(open));
+  }
+
   // list.html
   // @relation(TND-0008, scope=function)
   // @relation(UI-0005, scope=function)
   // @relation(UI-0009, scope=function)
   function renderList(ctx) {
     var d = listData(ctx.model, ctx.route);
+    var mark = html`<button type="button" class="name-all" data-action="toggle-descriptions" aria-expanded="false" title="Show or hide all descriptions" aria-label="Show or hide all descriptions"></button>`;
+    var columns = d.paged.rows.some(function (r) { return r.aka && (r.description || '').trim(); })
+      ? d.columns.map(function (c) { return c.key === 'name' ? Object.assign({}, c, { before: mark }) : c; }) : d.columns;
     var rowHtml = function (t) {
       return html`<tr>
       <td class="nowrap row-link"><a data-detail href="${detailHref(t.id)}">${t.ref_display || '(no id)'}</a>${t.sync ? html` <small class="muted sync-mark" title="Marked for sync with WABS" aria-label="Marked for sync with WABS">⇄</small>` : ''}</td>
@@ -289,7 +301,7 @@
 
 <p class="muted">${d.count} tender${d.count === 1 ? '' : 's'} · base price total <strong>${d.total === null ? '0,00 €' : euro(d.total)}</strong>${d.clearSort ? html` · <a href="${d.clearSort}">Clear sort</a>` : ''}</p>
 
-${d.paged.rows.length ? T.table({ columns: d.columns, rows: d.paged.rows, row: rowHtml }) : html`<p class="muted">No tenders match.</p>`}
+${d.paged.rows.length ? T.table({ columns: columns, rows: d.paged.rows, row: rowHtml }) : html`<p class="muted">No tenders match.</p>`}
 
 ${T.pager(ctx.route, d.paged)}`;
     return html`<div class="page-head">
@@ -807,7 +819,8 @@ ${table}
   var list = {
     title: function () { return 'Tenders'; },
     render: renderList,
-    forms: { 'tender-filter': filterSubmit }
+    forms: { 'tender-filter': filterSubmit },
+    actions: { 'toggle-descriptions': toggleDescriptions }
   };
 
   var create = {
