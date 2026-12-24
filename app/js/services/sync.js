@@ -10,19 +10,23 @@
  *   apply(repo, wabs, actor, review, picks)  picks: [{id, choices: {to: 'wabs'|'keep'}}]: one file written per tender
  *                                         that changes, in order; returns {written, unchanged} (ids)
  *
+ * A tender whose dates change gets a line in its journal (SYN-0018): what was taken from WABS and what was kept.
+ *
  * Apply does the comparison again on the folders as they are now; when anything differs from the review (a value of
  * the tender, of the instance, the instance's title) it is refused and nothing is written: the person checks again.
  */
 // @relation(SYN-0005, scope=file)
 // @relation(SYN-0008, scope=file)
 // @relation(SYN-0009, scope=file)
+// @relation(SYN-0018, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../util.js') : root.CM.util, node ? require('../toml-io.js') : root.CM.tomlIo, node ? require('../domain/sync.js') : root.CM.sync,
-    node ? require('../domain/journal-links.js') : root.CM.journalLinks, node ? require('./common.js') : root.CM.services.common);
+    node ? require('../domain/journal-links.js') : root.CM.journalLinks, node ? require('./common.js') : root.CM.services.common,
+    node ? require('../domain/workflow.js') : root.CM.workflow);
   if (node) module.exports = api;
   else ((root.CM = root.CM || {}).services = root.CM.services || {}).sync = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, S, J, C) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, S, J, C, W) {
   'use strict';
 
   var MAX_DEPTH = 32; // levels of folders under instances/<workflow>/
@@ -271,7 +275,10 @@
         if (!t) throw new Error('it no longer exists');
         var after = S.applied(t, rowsNow(t, e), choices.get(id), e.title, now.at);
         if (!after.changed) { unchanged.push(id); continue; }
-        await repo.save([tenderFile(after.tender)]);
+        var line = journalText(t, rowsNow(t, e), choices.get(id), e.title), next = after.tender;
+        if (line) next = Object.assign({}, next, { events: next.events.concat([{ id: repo.newId(), at: repo.instant(), author: C.actorName(repo.model, actor),
+          from_state: '', to_state: '', text: line }]) });
+        await repo.save([tenderFile(next)]);
         written.push(id);
       } catch (err) {
         var failed = IO.pathOf('tender', id), saved = written.map(function (x) { return IO.pathOf('tender', x); });
@@ -286,6 +293,23 @@
     return { written: written, unchanged: unchanged };
   }
 
+  // The line of the tender's journal for a sync that changed a date (SYN-0018): each date taken from WABS, and each
+  // conflict kept as it was. '' when no date of the tender changes (only what is remembered does). At most 300
+  // characters, the size of the text of a change.
+  function journalText(t, rows, choices, instanceTitle) {
+    var parts = [];
+    rows.forEach(function (r) {
+      var label = r.phase && Object.prototype.hasOwnProperty.call(W.PHASES, r.phase) ? W.PHASES[r.phase] + ' (real date)' : r.to;
+      var take = r.verdict === 'update' || (r.verdict === 'conflict' && choices[r.to] === 'wabs');
+      if (take && r.tender !== r.wabs) parts.push(label + ': ' + (r.tender || '—') + ' → ' + (r.wabs || '—'));
+      else if (r.verdict === 'conflict' && choices[r.to] === 'keep') parts.push(label + ': kept ' + (r.tender || '—') + ' (WABS ' + (r.wabs || '—') + ')');
+    });
+    if (!parts.some(function (x) { return x.indexOf(' → ') >= 0; })) return '';
+    var text = 'Synced with WABS (' + t.sync_workflow + ' / ' + t.sync_instance + '): ' + parts.join('; ');
+    var chars = Array.from(text);
+    return chars.length > 300 ? chars.slice(0, 299).join('') + '…' : text;
+  }
+
   // The rows of entry `e` for the tender as it is now; refused when it is no longer marked for that instance, or its
   // values are no longer those compared.
   function rowsNow(t, e) {
@@ -297,5 +321,5 @@
     });
   }
 
-  return { MAX_DEPTH: MAX_DEPTH, MAX_FOLDERS: MAX_FOLDERS, MAX_WORKFLOWS: MAX_WORKFLOWS, scan: scan, choices: choices, check: check, apply: apply };
+  return { MAX_DEPTH: MAX_DEPTH, MAX_FOLDERS: MAX_FOLDERS, MAX_WORKFLOWS: MAX_WORKFLOWS, scan: scan, choices: choices, check: check, apply: apply, journalText: journalText };
 });

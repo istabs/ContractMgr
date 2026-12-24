@@ -90,6 +90,8 @@ A tender **needs sync** when any field is *update* or *conflict*. At the first s
 
 ## The review and Apply (SYN-0008)
 
+**The journal (SYN-0018).** When Apply changes a date of a tender, the same write adds a line to the tender's journal (an event without states, signed by the person acting, as *Archived* is): *Synced with WABS (workflow / instance): Início (real date): 2026-12-10 → 2026-12-14*, with a `; `-separated part for each date, and *kept <date> (WABS <date>)* for a conflict whose choice was to keep. A tender whose dates don't change (only what is remembered does) gets no line. The line is cut at 300 characters, the size of the text of an event.
+
 `services/sync.js`:
 
 - `check(repo, wabs, ids)` reads the data folder again, then each instance. It then compares on the model of that moment, so one review sees one state of the folder. A tender whose workflow or instance changed while its instance was read fails, so it is never compared with another instance's values. `ids` null means every tender marked for sync and not archived. Named ids are checked even when archived. It returns `{at, tenders}`; each entry has its `status` (`needs-sync`, `in-sync` or `failed`), its `reason`, its `rows` (`to`, `from`, `wabs`, `synced`, `tender`, `verdict`), the instance's `title` and `path`, and `writes`, whether Apply would change the file. Apply can change the file even when the tender is in sync: B catching up, or a new title. Nothing is written by a check.
