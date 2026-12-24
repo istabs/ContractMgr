@@ -13,7 +13,12 @@
    the Budget and the Priority map. Forms keep their own width (form.narrow) and journal text its 60rem. */
 main { max-width: none; } /* @relation(UI-0027, scope=line) */
 
-.name-more > summary { cursor: pointer; } /* the description under a tender's name, in the list (TND-0030) */
+.name-more > summary { cursor: pointer; }
+.name-more > summary::marker { color: var(--muted); font-size: .7em; } /* a quiet triangle */
+/* the same mark beside the header "Name": every description at once (TND-0031) */
+.name-all { border: 0; background: none; padding: 0; margin-right: .3rem; color: var(--muted); font-size: .7em; vertical-align: middle; }
+.name-all::before { content: "\25B6"; }
+.name-all[aria-expanded="true"]::before { content: "\25BC"; } /* the description under a tender's name, in the list (TND-0030) */
 .name-more > div { max-width: 40rem; margin-top: .25rem; }
 
 .banner { padding: .45rem .75rem; border-radius: 4px; margin: .25rem 0 .75rem; border: 1px solid var(--line); background: var(--ok-bg); }

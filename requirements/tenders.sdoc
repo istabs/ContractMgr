@@ -397,3 +397,13 @@ In the tender list, a tender with both a name and a description shall have its
 name open and close to show the description under it, closed at first. Without
 a name, the description shall be shown in its place.
 <<<
+
+[REQUIREMENT]
+UID: TND-0031
+TITLE: All descriptions of the tender list at once
+STATEMENT: >>>
+The header Name of the tender list shall have, when a tender on the page has a
+description under its name (TND-0030), a mark that shows all the descriptions
+of the page, or hides them all when all are shown. The triangles of the header
+and of the names shall be grey and small.
+<<<
