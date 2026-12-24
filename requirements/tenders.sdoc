@@ -380,3 +380,11 @@ also from the side panel; a refused Apply says why and draws the chart again as 
 was. Viewers, nobody chosen in Who am I?, and a folder open for reading shall see
 none of these controls. The positions written while dragging are numbers only.
 <<<
+
+[REQUIREMENT]
+UID: TND-0029
+TITLE: Description on the tender's page
+STATEMENT: >>>
+Among the facts of a tender's page, the description shall be shown after the
+reference and before the scope.
+<<<
