@@ -657,6 +657,9 @@ window.UAT_DATA = {
         { id: "WEB-TND-028", title: "Apply after the due dates were changed elsewhere (M7)",
           steps: ["As an editor open a tender in two windows; in the first press Edit plan and drag a bar, leaving the window You are updating base plan. open", "In the second window edit a due date of the tender (and, in another try, only its notes) and save", "In the first window press Apply"],
           expected: "With a due date changed: The due dates were changed by someone else meanwhile. Reload the page and try again., nothing is written and the chart is drawn with the dates as they are now; with only the notes changed: Due dates replaced: N changed. and the new notes are kept." },
+        { id: "WEB-TND-029", title: "The Identifier column of the tender list",
+          steps: ["Open Tenders with Group = All", "Click the header Identifier, then its small down arrow"],
+          expected: "The first column is headed Identifier (not Reference) and shows the reference of a tender or, without one, its identifier; the header and the arrows sort by what is shown." },
       ],
     },
     {

@@ -182,6 +182,9 @@ test('list: the default order is the completion due first, those without last, t
   assert.deepEqual(ids(listOf(m, '#/tenders?sort=state,-price')), ['t2', 't4', 't1', 't3']);
   assert.deepEqual(ids(listOf(m, '#/tenders?sort=bogus')), ['t3', 't1', 't4', 't2']);
   assert.match(listOf(m, '#/tenders?sort=state'), /Clear sort/);
+  // the first column is headed Identifier; its key in the address stays "reference"
+  assert.match(listOf(m), /<a class="sort" href="#\/tenders\?sort=reference" title="Sort by identifier">Identifier<\/a>/);
+  assert.doesNotMatch(listOf(m), />Reference<\/a>/);
   assert.match(listOf(m, '#/tenders?sort=state'), /<th scope="col" class="num"[^>]*>\s*<a class="sort" href="[^"]*" title="Sort by base price">Base price<\/a>/);
 });
 
