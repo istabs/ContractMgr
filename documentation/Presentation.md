@@ -58,6 +58,7 @@ Since 1.2.0 ContractMgr2 has one thing ContractMgr does not: tenders can take th
 
 ### Release 1.4.0
 
+- Every sync that changes a date is written in the tender's journal, signed, with the old and new dates (SYN-0018).
 - A small ⇄ in the tender list marks the tenders set up to sync (SYN-0017).
 - The page **Sync with WABS** (`#/tenders/sync`, SYN-0015, SYN-0016): *Check now* for every marked tender that is not archived, one review with a tick box per tender and a choice per conflict, and *Apply* for the ticked ones. A failure in the middle leaves the earlier ones written and says which.
 

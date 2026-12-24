@@ -210,3 +210,15 @@ The tender list shall show a small mark (⇄, with the text "Marked for sync wit
 WABS") after the identifier of every tender marked for sync, archived or not, to
 every role. A tender not marked has no mark, and the list is otherwise as before.
 <<<
+
+[REQUIREMENT]
+UID: SYN-0018
+TITLE: The sync is written in the tender's journal
+STATEMENT: >>>
+When Apply changes a date of a tender, it shall add to the tender's journal, in
+the same write, a line signed by the person acting that names the WABS workflow
+and instance, each date taken from WABS (the old and the new value) and each
+conflict whose choice was to keep the tender's value. A tender whose dates do
+not change (only what is remembered of the last sync does) gets no line. The
+line has at most 300 characters.
+<<<

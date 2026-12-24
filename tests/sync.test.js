@@ -11,6 +11,7 @@
 // @relation(SYN-0008, scope=file)
 // @relation(SYN-0009, scope=file)
 // @relation(SYN-0010, scope=file)
+// @relation(SYN-0018, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const io = require('../app/js/toml-io.js');
@@ -444,9 +445,12 @@ test('apply: an editor writes the tender; the next check says in sync and has no
   await assert.rejects(SS.apply(repo, wabs, VIEWER, rev, [{ id: 'a' }]), (e) => e.name === 'Forbidden');
   await assert.rejects(SS.apply(repo, wabs, { role: 'nobody' }, rev, [{ id: 'a' }]), (e) => e.name === 'Forbidden');
   assert.deepEqual(await SS.apply(repo, wabs, EDITOR, rev, [{ id: 'a' }]), { written: ['a'], unchanged: [] });
-  assert.equal(repo.storage.files['tenders/a.toml'].text, 'schema = 1\nstate = "modelacao"\nsync = true\nsync_workflow = "cprev-template"\n' +
+  assert.equal(repo.storage.files['tenders/a.toml'].text.replace(/\n\n\[\[events\]\][^]*$/, '\n'), 'schema = 1\nstate = "modelacao"\nsync = true\nsync_workflow = "cprev-template"\n' +
     'sync_instance = "2026-12-14-fornecimento-de-mobiliario"\nsync_title = "Fornecimento de mobiliário"\nsynced_at = 2026-12-22T10:00:02Z\n\n' +
     '[phases]\nstart = { real_on = 2026-12-14 }\n\n[synced]\n"phases.start.real_on" = "2026-12-14"\n');
+  // the sync is in the tender's journal (SYN-0018), in the same write
+  assert.deepEqual(repo.model.tender.get('a').events.map((e) => [e.text, e.from_state, e.to_state]),
+    [['Synced with WABS (' + WF + ' / ' + INST + '): Início (real date): — → 2026-12-14', '', '']]);
   const again = await one(repo, wabs);
   assert.deepEqual([again.status, again.writes], ['in-sync', false]);
   assert.deepEqual(await SS.apply(repo, wabs, ADMIN, await SS.check(repo, wabs, ['a']), [{ id: 'a' }]), { written: [], unchanged: ['a'] });
@@ -749,4 +753,27 @@ test('a wabs-sync.toml that is only partly read is not used', async () => {
   const e = await one(repo, wabs);
   assert.equal(e.status, 'failed');
   assert.match(e.reason, /wabs-sync.toml/);
+});
+
+test('apply: the journal says what was taken and what was kept; nothing when no date changes; at most 300 characters (SYN-0018)', async () => {
+  const text = (w, id = 'a') => w.repo.model.tender.get(id).events.map((e) => e.text);
+  // a conflict kept: the dates stay, so there is nothing to say
+  const data = { 'tenders/a.toml': tenderText({ phases: 'start = { real_on = 2026-12-10 }\n' }) };
+  const kept = await world({ data });
+  await SS.apply(kept.repo, kept.wabs, EDITOR, await SS.check(kept.repo, kept.wabs, ['a']), [{ id: 'a', choices: { 'phases.start.real_on': 'keep' } }]);
+  assert.deepEqual(text(kept), []);
+  // a conflict taken: old and new value
+  const took = await world({ data });
+  await SS.apply(took.repo, took.wabs, EDITOR, await SS.check(took.repo, took.wabs, ['a']), [{ id: 'a', choices: { 'phases.start.real_on': 'wabs' } }]);
+  assert.deepEqual(text(took), ['Synced with WABS (' + WF + ' / ' + INST + '): Início (real date): 2026-12-10 → 2026-12-14']);
+  // only what is remembered changes (the tender already has the date): no line
+  const same = await world({ data: { 'tenders/a.toml': tenderText({ phases: 'start = { real_on = 2026-12-14 }\n' }) } });
+  assert.deepEqual((await SS.apply(same.repo, same.wabs, EDITOR, await SS.check(same.repo, same.wabs, ['a']), [{ id: 'a' }])).written, ['a']);
+  assert.deepEqual(text(same), []);
+  // long workflow and instance ids: the line is cut to 300 characters, ending in an ellipsis
+  const rows = [{ to: 'phases.start.real_on', phase: 'start', tender: '2026-12-10', wabs: '2026-12-14', verdict: 'update' }];
+  const cut = SS.journalText({ sync_workflow: 'w'.repeat(200), sync_instance: 'i'.repeat(200) }, rows, {}, '');
+  assert.equal(Array.from(cut).length, 300);
+  assert.ok(cut.endsWith('…'));
+  assert.equal(SS.journalText({ sync_workflow: 'w', sync_instance: 'i' }, [], {}, ''), '');
 });
