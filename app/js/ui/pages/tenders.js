@@ -419,13 +419,13 @@ ${ctx.can.edit ? html`<div class="workflow-box">
 <dl class="facts">
   <dt>Identifier</dt><dd>${t.internal_id || '—'}</dd>
   <dt>Reference</dt><dd>${t.reference || '— (not numbered yet)'}</dd>
+  <dt>Description</dt><dd>${linebreaks(t.description || '—')}</dd>
   <dt>Scope</dt>
   <dd>${d.trail.length ? d.trail.map(function (s) { return html`/<a href="${R.href(LIST, {}, { group: 'all', scope: s.id })}">${s.name}</a>`; }) : '—'}</dd>
   <dt>Procedure type</dt><dd>${d.type ? typeLabel(d.type) : '—'}</dd>
   <dt>Base price</dt><dd>${euro(t.price_base) || '—'}</dd>
   <dt>Completion due</dt><dd>${t.state_due || '—'}</dd>
   <dt>Focal points</dt><dd>NP: ${focalHtml(d.focal.np)} · NAC: ${focalHtml(d.focal.nac)} · UMC: ${focalHtml(d.focal.umc)}</dd>
-  <dt>Description</dt><dd>${linebreaks(t.description || '—')}</dd>
   <dt>Lots</dt>
   <dd>${links(d.lots, detailHref, titleOf)}</dd>
   <dt>Contracts</dt>
@@ -449,6 +449,7 @@ ${ganttHtml(d.gantt, d.planBase, ctx.can.edit)}
   }
 
   // detail.html: "‹ Back" and the body; in the side panel the shell adds the panel's bar and the body is all there is.
+  // @relation(TND-0029, scope=function)
   function renderDetail(ctx) {
     var d = detailData(ctx.model, ctx.route.params.id, ctx.today ? ctx.today() : null, ctx.can.edit);
     if (!d) return P.notfound.render(ctx);

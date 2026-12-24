@@ -241,7 +241,7 @@ test('detail: every section as _detail.html draws it, for an editor', () => {
   assert.match(out, /<p class="muted">Esclarecimentos, relatório preliminar, audiência prévia, relatório final, adjudicação<\/p>/);
   assert.match(out, /<div class="workflow-box">\s*<form method="post" class="row" data-form="state">\s*<label for="to-state">Change state<\/label>\s*<select name="to" id="to-state"><option value="contrato" title="[^"]+">Contrato<\/option><option value="base" title="[^"]+">BASE<\/option><option value="perdido" title="Projeto abortado">Perdido<\/option><\/select>\s*<button type="submit">Change<\/button>/);
   assert.match(out, /<form method="post" class="inline" data-form="replan" data-confirm="Replan the due dates from the real Go date and the procedure type\? The existing due dates are replaced\.">/);
-  assert.match(out, /<dt>Identifier<\/dt><dd>DGA-1<\/dd>\s*<dt>Reference<\/dt><dd>168\/UMC\/2024<\/dd>/);
+  assert.match(out, /<dt>Identifier<\/dt><dd>DGA-1<\/dd>\s*<dt>Reference<\/dt><dd>168\/UMC\/2024<\/dd>\s*<dt>Description<\/dt><dd>[\s\S]*?<\/dd>\s*<dt>Scope<\/dt>/);
   assert.match(out, /<dd>\/<a href="#\/tenders\?group=all&amp;scope=1">DGA<\/a>\/<a href="#\/tenders\?group=all&amp;scope=2">Apps<\/a>\/<a href="#\/tenders\?group=all&amp;scope=3">Adobe<\/a><\/dd>/);
   assert.match(out, /<dt>Procedure type<\/dt><dd>cPub - Concurso público<\/dd>/);
   assert.match(out, /<dt>Base price<\/dt><dd>50\.000,00[\s\u00a0]€<\/dd>/);
@@ -302,7 +302,7 @@ test('detail: nothing known shows dashes; no real Go date replaces the chart by 
   const m = fold(base({ t1: tender({ state: 'lead' }) }));
   const out = detailOf(m, 't1');
   assert.match(out, /<h1>Tender t1 <span class="badge open">Lead<\/span><\/h1>/);
-  assert.match(out, /<dt>Identifier<\/dt><dd>—<\/dd>\s*<dt>Reference<\/dt><dd>— \(not numbered yet\)<\/dd>\s*<dt>Scope<\/dt>\s*<dd>—<\/dd>\s*<dt>Procedure type<\/dt><dd>—<\/dd>\s*<dt>Base price<\/dt><dd>—<\/dd>\s*<dt>Completion due<\/dt><dd>—<\/dd>\s*<dt>Focal points<\/dt><dd>NP: — · NAC: — · UMC: —<\/dd>\s*<dt>Description<\/dt><dd>—<\/dd>/);
+  assert.match(out, /<dt>Identifier<\/dt><dd>—<\/dd>\s*<dt>Reference<\/dt><dd>— \(not numbered yet\)<\/dd>\s*<dt>Description<\/dt><dd>—<\/dd>\s*<dt>Scope<\/dt>\s*<dd>—<\/dd>\s*<dt>Procedure type<\/dt><dd>—<\/dd>\s*<dt>Base price<\/dt><dd>—<\/dd>\s*<dt>Completion due<\/dt><dd>—<\/dd>\s*<dt>Focal points<\/dt><dd>NP: — · NAC: — · UMC: —<\/dd>/);
   assert.match(out, /<dt>Notes<\/dt><dd>—<\/dd>/);
   assert.match(out, /<p class="muted">The Gantt chart starts at the real date of the Go phase; set it \(Edit, Workflow\) to see it\.<\/p>/);
   assert.doesNotMatch(out, /class="gw"/);

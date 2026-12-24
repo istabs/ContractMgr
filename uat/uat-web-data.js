@@ -584,7 +584,7 @@ window.UAT_DATA = {
           expected: "The header clicked last is the first key: State sorts in workflow order (Lead first), then Price from dearest within each state; arrows and numbers show the criteria; Clear sort returns to the default order." },
         { id: "WEB-TND-004", title: "A tender's page",
           steps: ["Open a tender that has contracts and a history"],
-          expected: "The workflow box shows its state with a description and a Change state list of the allowed next states with a Change button; the properties come first, then the Journal, then the nine phases with planned and real dates; the scope is a path of links; contracts and lots are listed." },
+          expected: "The workflow box shows its state with a description and a Change state list of the allowed next states with a Change button; the properties come first (Description between Reference and Scope), then the Journal, then the nine phases with planned and real dates; the scope is a path of links; contracts and lots are listed." },
         { id: "WEB-TND-005", title: "Change the state",
           steps: ["As an editor, create a tender and press Go, then Start", "Look at the phases and the history"],
           expected: "A toast confirms each move; the real date of the Go phase is today; the Journal has two lines with your name; a tender in Lead offers only Go and Cancelado." },
