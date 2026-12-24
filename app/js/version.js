@@ -5,5 +5,5 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else (root.CM = root.CM || {}).version = api;
 })(typeof self !== 'undefined' ? self : globalThis, function () {
-  return '1.6.0';
+  return '1.7.0';
 });
