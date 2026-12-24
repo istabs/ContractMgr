@@ -29,7 +29,7 @@ Whoever can open the data folder can change anything in it, with this applicatio
 
 ## The menubar
 
-At the top of every page, and always visible while the page scrolls: **ContractMgr** (back to the Dashboard), the name of your organisation, then **Dashboard**, **Contracts**, **Tenders**, **Todos** (with the number of open todos) and **Settings**.
+At the top of every page, and always visible while the page scrolls: **ContractMgr** (back to the Dashboard), the version of the application (such as v1.8.0), the name of your organisation, then **Dashboard**, **Contracts**, **Tenders**, **Todos** (with the number of open todos) and **Settings**.
 
 At the right: the number of **problems** found in the folder, if there are any (see below), the **theme**, and **Who am I?** with your role.
 

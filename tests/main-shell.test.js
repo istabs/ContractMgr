@@ -82,7 +82,7 @@ function formEl(name, fields, confirm) {
 // The shell started over `files` ({path: text}), as a demonstration when `demo`, else on the start view.
 async function shell(files, opts = {}) {
   const ids = {};
-  for (const id of ['view', 'messages', 'banner', 'update', 'main-nav', 'tenant', 'who', 'problems-link', 'nav-todos']) ids[id] = new El('div', id);
+  for (const id of ['view', 'messages', 'banner', 'update', 'version', 'main-nav', 'tenant', 'who', 'problems-link', 'nav-todos']) ids[id] = new El('div', id);
   const header = new El('header');
   const body = new El('body'), root = new El('html');
   const docListeners = {}, winListeners = {};
@@ -216,6 +216,16 @@ test('the start view: the menubar hidden, Choose a folder, the demonstration lin
   assert.match(v, /Version 9\.9\.9\./);
   const ro = await shell(texts(), { demo: false, canPick: false });
   assert.match(ro.ids.view.innerHTML, /<input type="file" webkitdirectory multiple hidden data-change="open-files">/);
+});
+
+// @relation(UI-0030, scope=function)
+test('menubar: the version, with a folder open and on the start view', async () => {
+  for (const opts of [{}, { demo: false }]) {
+    const s = await shell(texts(), opts);
+    assert.equal(s.ids.version.textContent, 'v9.9.9');
+  }
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(page, /<a class="brand" href="#\/">ContractMgr<\/a>\s*<span class="version" id="version" title="Version"><\/span>/);
 });
 
 // @relation(STO-0003, scope=function)

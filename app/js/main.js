@@ -23,6 +23,8 @@
   var DLG = CM.dialog, DP = CM.detailPanel, FOLDERS = CM.folders, RT = window.ReturnToCore;
   var $ = function (id) { return document.getElementById(id); };
   var view = $('view'), messages = $('messages'), banner = $('banner');
+  // shown from the start, also before a folder is open (UI-0030)
+  $('version').textContent = 'v' + CM.version;
 
   var shell = {
     repo: null, storage: null, folder: null, demo: false, readOnly: false, who: null,
