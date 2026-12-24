@@ -52,14 +52,33 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ---
 
-## Status: version 1.4.0
+## Status: version 1.9.0
 
 Since 1.2.0 ContractMgr2 has one thing ContractMgr does not: tenders can take the real dates of their phases from the WABS instance that runs their procedure ([WABS Sync](WABS%20Sync.md)). It is manual and reviewed: a person marks a tender and names its instance, presses *Sync* on the tender or *Check now* on the page of all marked tenders, reads what would change, chooses for each date changed in both places, and applies. A second folder, WABS's, is only read; nothing in WABS changes, and none of its code runs here. A folder without `wabs-sync.toml` and tenders not marked are exactly as before. A heavier design (a plugin mechanism, a live panel, WABS's engine inside ContractMgr2, two-way sync) was rejected.
 
-### Release 1.4.0
+### Release 1.9.0
+
+- In the tender list, a name with a description opens to show it (TND-0030).
+
+### Release 1.8.0
+
+- The version is shown in the menubar, beside the name, as in WABS (UI-0030).
+
+### Release 1.7.0
+
+- The first column of the tender list is headed *Identifier* (TND-0008).
+- A tender's page lists the description between the reference and the scope (TND-0029).
+
+### Release 1.6.0
 
 - Every sync that changes a date is written in the tender's journal, signed, with the old and new dates (SYN-0018).
+
+### Release 1.5.0
+
 - A small ⇄ in the tender list marks the tenders set up to sync (SYN-0017).
+
+### Release 1.4.0
+
 - The page **Sync with WABS** (`#/tenders/sync`, SYN-0015, SYN-0016): *Check now* for every marked tender that is not archived, one review with a tick box per tender and a choice per conflict, and *Apply* for the ticked ones. A failure in the middle leaves the earlier ones written and says which.
 
 ### Release 1.3.0

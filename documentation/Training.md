@@ -1,6 +1,6 @@
 # Training
 
-The course for ContractMgr2 1.0.0. Its modules follow the roles, which in ContractMgr2 decide what is shown and are not access control. Every module from 2 on is practised in the demonstration (`index.html?demo`, nothing is saved, reloading the page starts again), so nobody can spoil real data while learning; the *result to expect* after each step is what the example data shows. Do Module 0 and Module 1 first, then the modules for your role in any order. The [User Manual](User%20Manual.md) has the full description of each page.
+The course for ContractMgr2 1.9.0. Its modules follow the roles, which in ContractMgr2 decide what is shown and are not access control. Every module from 2 on is practised in the demonstration (`index.html?demo`, nothing is saved, reloading the page starts again), so nobody can spoil real data while learning; the *result to expect* after each step is what the example data shows. Do Module 0 and Module 1 first, then the modules for your role in any order. The [User Manual](User%20Manual.md) has the full description of each page.
 
 | Module for | Will teach |
 |---|---|
@@ -14,7 +14,7 @@ First follow [Installation](Installation.md) as far as *Open the application*: a
 
 1. Open `index.html` in Chrome or Edge.
 2. Press **Choose a folder…**, pick an empty folder and allow the browser to view and edit it.
-3. Result to expect: the menubar (Dashboard, Contracts, Tenders, Todos, Settings) and no message about problems. Widen the window: the page widens with it, to the right edge.
+3. Result to expect: the menubar (the version beside *ContractMgr*, then Dashboard, Contracts, Tenders, Todos, Settings) and no message about problems. Widen the window: the page widens with it, to the right edge.
 4. Open **Settings**, type the name of your organisation and press **Save**: a toast says *Saved the settings.*, the name appears in the menubar and `settings.toml` appears in the folder.
 5. To practise without a folder, open `index.html?demo` (the demonstration: nothing is saved).
 6. To work with your organisation's records, choose the data folder that holds them (**Choose a folder…**, or **Reopen folder** next time). A folder made from ContractMgr's database is prepared as in [Migration from ContractMgr](Migration%20from%20ContractMgr.md). Result to expect: the menubar with the organisation's name, the Dashboard with its numbers, and no **⚠ problems**; if the browser says it cannot edit, you are in a browser that reads only.
@@ -88,7 +88,7 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 
 Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
 
-1. Open **Tenders**. Result to expect: the open tenders, the earliest completion due first, with their count and the total of their base prices. Choose *All* in the group list, a type in *Any type* and press **Filter**: the list narrows and the choices are in the address. Click the header **State**: the tenders in workflow order.
+1. Open **Tenders**. Result to expect: the open tenders, the earliest completion due first, with their count and the total of their base prices. Choose *All* in the group list, a type in *Any type* and press **Filter**: the list narrows and the choices are in the address. Click the header **State**: the tenders in workflow order. The first column, **Identifier**, shows the reference of a tender or, without one, its identifier. Click the name with a small triangle (*Adobe CC*): its description shows under it; click again to hide it. Open that tender: the description stands between the reference and the scope. Go back to **Tenders**.
 2. Press **New tender**, give an identifier, a short name, a scope and, as base price, `abc`; in **Workflow** give a due date to *Go*. Press **Save**. Result to expect: the form comes back with what you typed and a message under the base price. Write `10.000,50`, choose another tender under **Lots of the same procedure** and save: *Saved '…'.* and the new tender's page, *Lead*, with that tender under *Lots*; open the lot: it lists the new tender too.
 3. In the workflow box choose **Go** and press **Change**. Result to expect: *'…' is now Go.*, the badge *Go*, the journal line *Lead → Go* with your name. Press **Edit**, give a real date to *Go* and save: the **Workflow** chart appears. Hover a row: its dates and durations.
 4. Press **Replan due dates** and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
