@@ -388,3 +388,12 @@ STATEMENT: >>>
 Among the facts of a tender's page, the description shall be shown after the
 reference and before the scope.
 <<<
+
+[REQUIREMENT]
+UID: TND-0030
+TITLE: Description under the name in the tender list
+STATEMENT: >>>
+In the tender list, a tender with both a name and a description shall have its
+name open and close to show the description under it, closed at first. Without
+a name, the description shall be shown in its place.
+<<<

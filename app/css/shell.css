@@ -13,6 +13,9 @@
    the Budget and the Priority map. Forms keep their own width (form.narrow) and journal text its 60rem. */
 main { max-width: none; } /* @relation(UI-0027, scope=line) */
 
+.name-more > summary { cursor: pointer; } /* the description under a tender's name, in the list (TND-0030) */
+.name-more > div { max-width: 40rem; margin-top: .25rem; }
+
 .banner { padding: .45rem .75rem; border-radius: 4px; margin: .25rem 0 .75rem; border: 1px solid var(--line); background: var(--ok-bg); }
 .banner.read-only { background: var(--err-bg); }
 .banner.update { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; } /* a new version is ready (UI-0028) */
