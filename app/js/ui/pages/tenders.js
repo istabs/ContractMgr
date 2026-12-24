@@ -261,6 +261,13 @@
 </form>`;
   }
 
+  // The name; with a description too, it opens to show it (TND-0030). Without a name, the description stands for it.
+  // @relation(TND-0030, scope=function)
+  function nameHtml(t) {
+    if (!t.aka || !(t.description || '').trim()) return t.aka || t.description || '';
+    return html`<details class="name-more"><summary title="Show or hide the description">${t.aka}</summary><div class="muted">${linebreaks(t.description)}</div></details>`;
+  }
+
   // list.html
   // @relation(TND-0008, scope=function)
   // @relation(UI-0005, scope=function)
@@ -270,7 +277,7 @@
     var rowHtml = function (t) {
       return html`<tr>
       <td class="nowrap row-link"><a data-detail href="${detailHref(t.id)}">${t.ref_display || '(no id)'}</a>${t.sync ? html` <small class="muted sync-mark" title="Marked for sync with WABS" aria-label="Marked for sync with WABS">⇄</small>` : ''}</td>
-      <td>${t.aka || t.description || ''}</td>
+      <td>${nameHtml(t)}</td>
       <td>${t.scope ? html`<a href="${R.href(LIST, {}, { group: 'all', scope: t.scope })}">${t.scope__name}</a>` : ''}</td>
       <td>${t.tender_type__code || ''}</td>
       <td><span class="badge ${t.group}">${W.label(t.state)}</span></td>

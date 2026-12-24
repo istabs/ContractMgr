@@ -660,6 +660,9 @@ window.UAT_DATA = {
         { id: "WEB-TND-029", title: "The Identifier column of the tender list",
           steps: ["Open Tenders with Group = All", "Click the header Identifier, then its small down arrow"],
           expected: "The first column is headed Identifier (not Reference) and shows the reference of a tender or, without one, its identifier; the header and the arrows sort by what is shown." },
+        { id: "WEB-TND-030", title: "The description under a tender's name",
+          steps: ["Open Tenders in the example data with Group = All", "Click the Name of a tender that has a description, then click it again", "Look at a tender without a description"],
+          expected: "The description appears under the name, with its line breaks, and hides again; the tender is not opened; a name without a description has no triangle." },
       ],
     },
     {

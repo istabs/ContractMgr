@@ -628,3 +628,19 @@ test('form: a scope, procedure type, focal point and lot that are not in the fol
   assert.match(out, /<option value="t404" selected>t404 \(not found\)<\/option>\n<\/select>/);
   assert.doesNotMatch(formOf(m, 't2', { who: 'e' }), /not found/);
 });
+
+// @relation(TND-0030, scope=function)
+test('list: a name opens to show the description, when there are both', () => {
+  const m = fold(base({
+    t1: tender({ aka: 'Short', description: 'Linha <1>\nLinha 2', state: 'lead' }),
+    t2: tender({ aka: 'Only a name', state: 'lead' }),
+    t3: tender({ description: 'Only a description', state: 'lead' }),
+    t4: tender({ aka: 'Blank', description: '  \n ', state: 'lead' })
+  }));
+  const out = listOf(m);
+  assert.match(out, /<td><details class="name-more"><summary title="Show or hide the description">Short<\/summary><div class="muted">Linha &lt;1&gt;<br>Linha 2<\/div><\/details><\/td>/);
+  assert.match(out, /<td>Only a name<\/td>/);
+  assert.match(out, /<td>Only a description<\/td>/);
+  assert.match(out, /<td>Blank<\/td>/);
+  assert.equal(out.match(/<details class="name-more">/g).length, 1);
+});
