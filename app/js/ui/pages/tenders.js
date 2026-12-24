@@ -165,7 +165,9 @@
     var ordered = T.order('tenders', rows, f.keys);
     var total = ordered.reduce(function (s, r) { return r.price_base === null || r.price_base === undefined ? s : (s || 0) + r.price_base; }, null);
     var h = T.headers(route, f.keys, LS.TENDER_COLUMNS, LS.TENDER_NUMERIC);
-    return { filters: f, columns: h[0], clearSort: h[1], ordered: ordered, paged: T.paginate(ordered, f.page), count: ordered.length, total: total, options: optionsOf(m) };
+    // the first column shows the reference or, without one, the identifier: headed "Identifier" (TND-0008)
+    var columns = h[0].map(function (c) { return c.key === 'reference' ? Object.assign({}, c, { label: 'Identifier' }) : c; });
+    return { filters: f, columns: columns, clearSort: h[1], ordered: ordered, paged: T.paginate(ordered, f.page), count: ordered.length, total: total, options: optionsOf(m) };
   }
 
   // _scope_trail: the scope's levels from the top, each {id, name}

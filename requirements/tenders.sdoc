@@ -91,8 +91,8 @@ in place.)
 UID: TND-0008
 TITLE: List, search, filter and sort tenders
 STATEMENT: >>>
-The system shall list the tenders of the data folder with their reference or identifier,
-name, scope, type, state, due date and base price, with the total base price of
+The system shall list the tenders of the data folder with their reference or identifier
+(in a column headed "Identifier"), name, scope, type, state, due date and base price, with the total base price of
 those listed. The person shall be able to search by identifier, reference, name,
 description or scope, to filter by group of states (open, closed, archived, all),
 by state, by scope (including its sub-scopes) and by procedure type, to sort by the
