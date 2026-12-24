@@ -1,6 +1,6 @@
 {
   "name": "contractmgr2",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "license": "EUPL-1.2",
   "description": "Public-procurement contract management without a server or a database",
