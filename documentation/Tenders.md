@@ -53,6 +53,14 @@ The journal pages of a tender are those of contracts (`app/js/ui/pages/journal.j
 
 The *Forecast* box is CSS (`.gw:has(.gw-forecast-toggle:checked)`): nothing is stored and no script runs.
 
+## The grid of real dates (TND-0032 to TND-0034)
+
+The page `#/tenders/dates` (`app/js/ui/pages/tender-dates.js`) shows the tenders of the list with a column per phase. It takes the filters, the search and the filter form from `tenders.js` (`CM.parts.tenderList`) and its columns and order from `list-orders.js` (`TENDER_DATE_COLUMNS`, the list `tender-dates`). `cellOf(tender, phase)` gives the real date, whether it is after the planned one, and the hover text. Editors get `<td class="cell" data-id data-phase data-value>`; the others plain cells.
+
+- `app/js/tender-dates-core.js` decides without the DOM: how a date is read (`readDate`: year first or day first, never the month first), what a clipboard block holds (`parseBlock`), where it goes (`targets`), and undo and redo (`history`, `invert`).
+- `app/js/tender-dates.js` listens on the document. Each change is shown at once and joins a queue, because the shell refuses an action while another runs. After a save the cells are updated in place, so a cell being typed in is not lost; after a refusal the page is drawn again, or updated in place while someone types, the changes waiting behind it are dropped, and the reason stays at the foot of the window until a click in the table or Escape. Changes still waiting when the page is left are saved.
+- `set_real_dates(repo, actor, cells)` in `services/tenders.js` saves `{tender: {phase: {from, to}}}`, 500 tenders at most. It reads the folder again first and compares `from`, the date the page showed, with the date there now: a date changed elsewhere refuses the whole change, and anything else changed in the tender is kept. It writes only the tenders that change, one file each; a write that fails after others is said as in STO-0020. As in the form, the state, the journal and the order of the phases are not touched or checked.
+
 ## Editing the plan on the page (M7, TND-0016 to TND-0018, TND-0028)
 
 For editors and administrators `_detail.html`'s Gantt has the box *Edit plan* (with *Push*, *Squeeze* and the hint, hidden until it is pressed), the review box `#plan-review`, `data-editable` on each row whose bar `replanning.editable` allows to change and, on those rows, a handle (`.gw-handle`, a focusable slider) at the end of the planned bar. Viewers, nobody chosen and a folder open for reading get the chart alone. The chart carries what the script needs: `data-t0`, `data-days`, `data-go` and `data-base` (`plan_base`), and each row its `data-due` and `data-real`.

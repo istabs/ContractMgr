@@ -11,6 +11,7 @@
 // @relation(TND-0014, scope=file)
 // @relation(TND-0018, scope=file)
 // @relation(TND-0019, scope=file)
+// @relation(TND-0034, scope=file)
 // @relation(JTD-0004, scope=file)
 // @relation(JRN-0001, scope=file)
 // @relation(STO-0020, scope=file)
@@ -268,6 +269,92 @@ test('plan and replan read the folder again first: a due date changed outside re
   await S.save_tender(other, EDITOR, t.id, { tender_type: 'y1', real_go: '2026-03-01', due_start: '2026-01-12' });
   assert.equal(await S.replan(repo, EDITOR, t.id), 3);
   assert.equal(phase(repo, t.id, 'go').due_on, '2026-03-01');
+});
+
+// ---- the real dates of the grid (TND-0034)
+
+const cell = (from, to) => ({ from, to });
+test('real dates: one and many tenders, several phases, set, changed and emptied; the rest of the tender stays', async () => {
+  const repo = await world();
+  const a = await create(repo, { aka: 'A', state: 'go', real_go: '2026-01-01', due_go: '2026-01-01', due_start: '2026-02-01', notes: 'n' }), b = await create(repo, { aka: 'B' });
+  const was = get(repo, a.id), bText = repo.storage.files[file(b.id)].text;
+  assert.deepEqual(await S.set_real_dates(repo, EDITOR, { [a.id]: { start: cell('', '2026-02-03') } }), [a.id]);
+  assert.equal(repo.storage.files[file(b.id)].text, bText, 'only the tender changed is written');
+  assert.deepEqual(phase(repo, a.id, 'start'), { due_on: '2026-02-01', real_on: '2026-02-03' });
+  assert.deepEqual(await S.set_real_dates(repo, ADMIN, { [b.id]: { go: cell('', '2028-02-29'), handover: cell('', '9999-12-31') }, [a.id]: { go: cell('2026-01-01', ''), start: cell('2026-02-03', '0001-01-01') } }), [a.id, b.id]);
+  assert.equal(phase(repo, a.id, 'go').real_on, null);
+  assert.equal(phase(repo, a.id, 'go').due_on, '2026-01-01');
+  assert.equal(phase(repo, a.id, 'start').real_on, '0001-01-01');
+  assert.equal(phase(repo, b.id, 'go').real_on, '2028-02-29');
+  assert.equal(phase(repo, b.id, 'handover').real_on, '9999-12-31');
+  const now = get(repo, a.id);
+  assert.deepEqual([now.state, now.notes, now.events, now.journal], [was.state, was.notes, was.events, was.journal]);
+});
+
+test('real dates: a date that is already the one asked writes nothing', async () => {
+  const repo = await world();
+  const t = await create(repo, { real_go: '2026-01-01' }), before = snapshot(repo);
+  assert.deepEqual(await S.set_real_dates(repo, EDITOR, { [t.id]: { go: cell('', '2026-01-01'), start: cell('', '') } }), []);
+  assert.equal(snapshot(repo), before);
+});
+
+test('real dates: refused whole, writing nothing: roles, nothing asked, no phase, no day, a tender gone, too many, a request not understood', async () => {
+  const repo = await world();
+  const t = await create(repo, { aka: 'A' }), good = { start: cell('', '2026-02-03') }, before = snapshot(repo);
+  const no = async (cells, re, actor = EDITOR, name = 'TendersError') => {
+    await assert.rejects(S.set_real_dates(repo, actor, cells), refused(name, re));
+    assert.equal(snapshot(repo), before);
+  };
+  await no({ [t.id]: good }, /Only an editor/, VIEWER, 'Forbidden');
+  await no({ [t.id]: good }, /Only an editor/, null, 'Forbidden');
+  for (const c of [{}, null, undefined, [], 'x']) await no(c, /^Nothing to change\.$/);
+  await no({ [t.id]: { nothing: cell('', '2026-02-03') } }, /Choose a phase/);
+  await no({ [t.id]: Object.assign({ constructor: cell('', '2026-02-03') }, good) }, /Choose a phase/);
+  for (const d of ['2026-02-30', '03/02/2026', '0000-01-01', 'x', '<b>', ' ']) {
+    await no({ [t.id]: Object.assign({ go: cell('', d) }, good) }, /^The real date of Go of 'A' must be a day/);
+  }
+  for (const c of [null, 'x', [], { to: '2026-01-01' }, { from: '', to: null }, { from: 1, to: '2026-01-01' }]) await no({ [t.id]: { go: c } }, /not understood/);
+  for (const c of [null, 'x', []]) await no({ [t.id]: c }, /not understood/);
+  for (const id of ['gone', 'constructor', '../x']) await no({ [t.id]: good, [id]: good }, /A tender no longer exists, so nothing was saved/);
+  await no(Object.fromEntries(Array.from({ length: 501 }, (_, i) => ['n' + i, good])), /At most 500 tenders/);
+});
+
+test('real dates: the folder is read again first: a date changed outside refuses all, another change outside is kept, a tender deleted outside refuses', async () => {
+  const repo = await world();
+  const a = await create(repo, { aka: 'A' }), b = await create(repo, { aka: 'B' });
+  const other = new Repo(repo.storage, { now: () => Date.UTC(2026, 0, 2) });
+  await other.load();
+  await S.save_tender(other, EDITOR, a.id, { aka: 'A2', real_go: '2026-01-07' });
+  const before = snapshot(repo);
+  await assert.rejects(S.set_real_dates(repo, EDITOR, { [b.id]: { go: cell('', '2026-01-01') }, [a.id]: { go: cell('', '2026-01-01') } }),
+    refused('TendersError', /Go of 'A2' was changed elsewhere meanwhile, and is now 2026-01-07/));
+  assert.equal(snapshot(repo), before);
+  await S.save_tender(other, EDITOR, a.id, { aka: 'A3', real_go: '2026-01-07' });
+  await S.set_real_dates(repo, EDITOR, { [a.id]: { start: cell('', '2026-01-09') } });
+  assert.equal(get(repo, a.id).aka, 'A3');
+  assert.equal(phase(repo, a.id, 'go').real_on, '2026-01-07');
+  assert.equal(phase(repo, a.id, 'start').real_on, '2026-01-09');
+  await other.refresh();
+  await S.delete_tender(other, ADMIN, b.id);
+  await assert.rejects(S.set_real_dates(repo, EDITOR, { [b.id]: { go: cell('', '2026-01-01') } }), refused('TendersError', /no longer exists/));
+});
+
+test('real dates: the second of two files fails: the first is saved and said, and the model is the folder', async () => {
+  const repo = await world();
+  const a = await create(repo), b = await create(repo);
+  const mend = failing(repo.storage, file(b.id)), cells = { [a.id]: { go: cell('', '2026-01-01') }, [b.id]: { go: cell('', '2026-01-02') } };
+  await assert.rejects(S.set_real_dates(repo, EDITOR, cells), (e) => e.code === 'partial' && e.paths[0] === file(a.id) && e.failed === file(b.id));
+  assert.equal(phase(repo, a.id, 'go').real_on, '2026-01-01');
+  assert.equal(phase(repo, b.id, 'go').real_on, null);
+  mend();
+  assert.deepEqual(await S.set_real_dates(repo, EDITOR, cells), [b.id], 'tried again, only what was missing is written');
+});
+
+test('real dates: a tender whose file has a problem is not written, nor the others with it', async () => {
+  const repo = await world({ 'tenders/x.toml': 'schema = 1\nstate = "go"\naka = "X"\nprice_base = "abc"\n' });
+  const a = await create(repo), before = snapshot(repo);
+  await assert.rejects(S.set_real_dates(repo, EDITOR, { [a.id]: { go: cell('', '2026-01-01') }, x: { go: cell('', '2026-01-01') } }), (e) => e.code === 'blocked');
+  assert.equal(snapshot(repo), before);
 });
 
 // ---- archive and the changes of state (test_events)

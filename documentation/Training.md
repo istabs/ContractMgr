@@ -94,6 +94,8 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 4. Press **Replan due dates** and accept. Result to expect: without a procedure type a red message says to choose one first; give the tender the type *cPub* (Edit) and replan again: the due dates follow the real Go date.
 5. Press **Archive**, then **Restore**: the page stays, the badge and the button change, and the journal has both lines. Open a tender that a contract comes from and press **Delete**: the refusal links to the contract. Delete the new tender: *Deleted '…'.* and the list. Choose a viewer: no workflow box, Edit, Archive or Delete, and the New tender address shows *403 Forbidden*.
 
+6. Back in **Tenders** choose *All*, press **Filter** and then **Real dates**. Result to expect: the same tenders, with a column per phase; hover a date to see the planned one. Click an empty cell, type `16/11/2026` and press Enter: *Saved 1 date.*, the cell shows `2026-11-16` and the one below is selected. Type `31/02/2026` and press Enter: the message says it is not a date and the cell stays open; press Escape. Copy two columns of dates from a spreadsheet, click a cell and paste: they fall in place. Press Ctrl/Cmd-Z twice: the dates are as they were. Choose a viewer: the same table, without editing.
+
 ## Module 7b: syncing tenders with WABS (editor, administrator)
 
 For tenders whose procedure runs in WABS. Practise in the demonstration (`index.html?demo`) as an administrator; it has a WABS folder of its own.
