@@ -1,0 +1,119 @@
+[DOCUMENT]
+TITLE: Tasks (from TABS; written by npm run tabs-copy)
+
+[REQUIREMENT]
+UID: TSK-0001
+TITLE: What a task holds
+STATEMENT: >>>
+A task shall be one file of the data folder, with a title (required), notes in plain text,
+at most one list, a status (to do, doing, waiting or done), a priority (none, low, medium,
+high or urgent), a start and a due date, a due time, a repetition, at most one assignee,
+tags, links to records, a position, whether it is archived, and who created and completed
+it and when.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0002
+TITLE: The rules of a task are reported, not enforced on reading
+STATEMENT: >>>
+The system shall report as a warning, and keep as written, a title, a tag or a line of a
+checklist that is blank or too long, a start after the due date, a due time without a due
+date, and the moment or the person of a completion on a task that is not done.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0003
+TITLE: A checklist in the order of the person
+STATEMENT: >>>
+A task shall hold a checklist of lines, each with a text and whether it is done, kept in
+the order the person gave them.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0004
+TITLE: When two names are the same
+STATEMENT: >>>
+The system shall treat two names (of a list, a title, a tag, the reference of a person) as
+the same when they differ only in case, in blanks at the ends or repeated, or in how
+Unicode composes their accents, exactly as ContractMgr2 does, and shall sort names by the
+Unicode collation, ignoring case.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0005
+TITLE: The file of a task changes only where the task changed
+STATEMENT: >>>
+A change to one field of a task shall change only the lines of that field in the task's
+file, and the file shall hold no value that every save rewrites (such as the moment of the
+last change), so that changes two people make to different fields of one task, each in a
+copy of the folder, can be merged line by line.
+<<<
+
+[REQUIREMENT]
+UID: LST-0001
+TITLE: Lists of tasks
+STATEMENT: >>>
+The data folder shall hold lists, each with a name no other list has, a colour among those
+offered, a position and whether it is archived. A name used twice shall be reported.
+<<<
+
+[REQUIREMENT]
+UID: LST-0002
+TITLE: Tags need no record of their own
+STATEMENT: >>>
+A tag shall exist while a task has it. The same tag written in different ways (TSK-0004)
+shall be one tag, shown as most tasks write it. A tag repeated in one task shall be
+reported.
+<<<
+
+[REQUIREMENT]
+UID: REC-0001
+TITLE: How a task repeats
+STATEMENT: >>>
+A task shall repeat every so many days, weeks, months or years (1 to 999); on chosen days
+of the week when in weeks; on a chosen day of the month when in months or years, which is
+not lost when a month is shorter; counted from the due date or from the day it was
+completed; and until a last day, if one is given. A repetition that is not fully
+understood shall be left out whole and reported, and one whose parts contradict each other
+(a day of the week or of the month with a repetition counted from the completion, a last
+day before the due date) shall be reported as a warning. In memory a task that does not
+repeat shall have no repetition at all.
+<<<
+
+[REQUIREMENT]
+UID: REC-0002
+TITLE: Each completion of a repeating task is kept
+STATEMENT: >>>
+A repeating task shall keep, in its own file, each time it was completed: when, by whom
+and the due date it had.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0001
+TITLE: The reminders of a task
+STATEMENT: >>>
+A task shall hold any number of reminders, each either a number of minutes before the due
+moment (0 to 525600) or a fixed moment. Whole days before shall be days of the calendar, at
+the same time of the day, also when the clock changes in between. A reminder with neither or both, or that counts
+from a due date the task does not have, shall be reported as a warning.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0002
+TITLE: What the folder says about reminders
+STATEMENT: >>>
+The data folder shall give the time of the day at which a task with a due date and no time
+counts as due (09:00 when it gives none) and, if wanted, how many minutes before it a task
+without reminders of its own reminds.
+<<<
+
+[REQUIREMENT]
+UID: LNK-0001
+TITLE: Links from a task to records
+STATEMENT: >>>
+A task shall link to other tasks, to people and to the contracts, tenders, suppliers and
+scopes of ContractMgr2, each by its kind and id. A link to a task or a person that does
+not exist, to the task itself or of an unknown kind shall be reported and kept as written;
+a link to a record of ContractMgr2, which TABS does not read, shall not be reported as
+missing.
+<<<

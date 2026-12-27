@@ -15,7 +15,8 @@
  *                                                       (CTR-0023: "Change it in: ..."); reload: the folder was
  *                                                       read again or partly written, so the view is drawn again;
  *                                                       keep: a form drawn again keeps what was typed (a save
- *                                                       written in part, STO-0020); gone: the data folder is no
+ *                                                       written in part, STO-0020, or a file in use or no longer
+ *                                                       understood, STO-0025, STO-0049); gone: the data folder is no
  *                                                       longer there, and the message offers to choose it again
  *                                                       (STO-0037)
  *
@@ -65,8 +66,10 @@
     if (e && e.name === 'RepoError') {
       switch (e.code) {
         case 'conflict': return { show: 'conflict', text: text, paths: e.paths || [], overwrite: e.overwrite !== false };
-        // the folder was read again (busy) or a part was written: what the page shows is no longer what it drew
-        case 'blocked': return { show: 'message', text: text, links: [], reload: !!e.busy };
+        // the folder was read again (a file in use, or no longer understood: STO-0025, STO-0049): what the page shows is no
+        // longer what it drew; the form keeps what was typed, as nothing was written
+        // @relation(STO-0049, scope=line)
+        case 'blocked': return { show: 'message', text: text, links: [], reload: !!(e.busy || e.changed), keep: !!(e.busy || e.changed) };
         // written in part: drawn again as it is now, the form with what was typed (the record was not written)
         case 'partial': return { show: 'message', text: text, links: [], reload: true, keep: true };
         case 'gone': return { show: 'message', text: text + ' Nothing was saved.', links: [], reload: false, gone: true };

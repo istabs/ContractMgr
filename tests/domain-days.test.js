@@ -41,3 +41,14 @@ test('the wall clock of a moment and the moment of a wall clock in the organisat
   assert.equal(D.instant('2026-10-25', '01:30:00', 'Europe/Lisbon'), '2026-10-25T00:30:00Z', 'repeated hour: its first time');
   assert.equal(D.instant('2026-07-02', '12:00:00', 'Atlantic/Azores'), '2026-07-02T12:00:00Z');
 });
+
+test('a day in words; the clock of a zone is the same however often it is asked for', () => {
+  assert.equal(D.plain('2027-01-08'), 'Fri 8 Jan 2027');
+  assert.equal(D.plain('2024-02-29'), 'Thu 29 Feb 2024');
+  assert.deepEqual([D.MONTHS.length, D.DAYS.length], [12, 7]);
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(D.parts('2027-07-01T12:00:00Z', 'Europe/Lisbon'), { date: '2027-07-01', time: '13:00:00' });
+    assert.deepEqual(D.parts('2027-07-01T12:00:00Z', 'America/New_York'), { date: '2027-07-01', time: '08:00:00' });
+  }
+  assert.throws(() => D.parts('2027-07-01T12:00:00Z', 'Mars/Base'), RangeError);
+});

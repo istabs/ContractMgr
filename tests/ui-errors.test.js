@@ -32,7 +32,12 @@ test('the other codes of the repository: a message that stays; drawn again when 
     assert.equal(d.reload, reload, code);
   }
   assert.equal(E.describe(RepoError('blocked', 'has a problem')).reload, false, 'a file to fix: nothing was read again');
-  assert.equal(E.describe(RepoError('blocked', 'in use', { busy: true })).reload, true, 'a busy file: the folder was read again');
+  assert.equal(E.describe(RepoError('blocked', 'has a problem')).keep, false);
+  // the folder was read again: a busy file, and one changed into what is no longer understood (STO-0049); the form keeps what was typed
+  for (const why of [{ busy: true }, { changed: true }]) {
+    const d = E.describe(RepoError('blocked', 'x', why));
+    assert.deepEqual([d.show, d.reload, d.keep], ['message', true, true], JSON.stringify(why));
+  }
 });
 
 test('a FormError goes back to its form, with the message of each field', () => {

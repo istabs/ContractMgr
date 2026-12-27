@@ -76,8 +76,11 @@
     return d <= [31, isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
   }
 
+  // A time of the day of 24 hours written HH:MM (24:00 is not one).
+  function isTime(s) { return typeof s === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s); }
+
   // An instant as UTC text without fractions, 2026-01-02T09:00:00Z, from a Date or from text with a zone;
-  // undefined otherwise. Fractions of a second are dropped (rounded down).
+  // undefined otherwise, also when its year in UTC is not 1 to 9999. Fractions of a second are dropped (rounded down).
   var INSTANT = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i;
   function instantOf(v) {
     var ms;
@@ -88,7 +91,8 @@
       ms = Date.parse(v.trim());
     } else return undefined;
     if (!isFinite(ms)) return undefined;
-    return new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+    var text = new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+    return isDate(text.slice(0, 10)) && text.charAt(10) === 'T' ? text : undefined;
   }
 
   /* ---------- text ---------- */
@@ -102,10 +106,16 @@
   // Length in characters (code points), as the database counts them, not in UTF-16 units.
   function charLength(s) { return Array.from(String(s)).length; }
 
+  // A name as a disk that ignores capitals compares it (macOS, Windows): also the long s, the sharp s and the ligatures,
+  // which lower case alone leaves apart.
+  // @relation(STO-0048, scope=function)
+  function fold(name) { return String(name).normalize('NFC').toUpperCase().toLowerCase(); }
+
   return {
+    fold: fold,
     ID: ID, isId: isId, newId: newId, compareIds: compareIds,
     centsOf: centsOf, moneyText: moneyText,
-    isDate: isDate, instantOf: instantOf,
+    isDate: isDate, isTime: isTime, instantOf: instantOf,
     collapse: collapse, charLength: charLength
   };
 });

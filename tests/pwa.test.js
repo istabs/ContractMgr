@@ -205,16 +205,16 @@ test('stamp: what carries the fingerprint and line ends do not change it; a file
 });
 
 // @relation(UI-0028, scope=function)
-test('the worker keeps the files as the server has them now, in a cache named by its fingerprint, and drops the others', async () => {
+test('the worker keeps the files as the server has them now, in a cache named by its fingerprint, and drops its older ones', async () => {
   const build = stamp.written().sw;
-  const w = worker(true, ['contractmgr-1.0.1', 'contractmgr-' + build, 'other']);
+  const w = worker(true, ['contractmgr-1.0.1', 'contractmgr-' + build, 'tabs-1a2b', 'other', 'xcontractmgr-1']);
   await w.install();
   assert.deepEqual(w.opened, ['contractmgr-' + build]);
   assert.equal(w.added.length, stamp.files().length);
   assert.ok(w.added.every((r) => r.cache === 'reload'), 'install: not from the HTTP cache');
   assert.equal(w.added[1].url, 'https://example.org/app/index.html');
   await w.activate();
-  assert.deepEqual(w.deleted, ['contractmgr-1.0.1', 'other']);
+  assert.deepEqual(w.deleted, ['contractmgr-1.0.1'], 'not those of another application of the same origin, such as TABS');
   assert.deepEqual(w.calls, ['skipWaiting', 'claim'], 'the new worker takes over the open pages at once');
   await w.get('https://example.org/app/app/js/main.js?x=1');
   assert.equal(w.fetched.length, 1);

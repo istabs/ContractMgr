@@ -1,0 +1,9 @@
+schema = 1
+title = "Renovar o cartão de cidadão"
+list = "3"
+due = 2027-02-28
+repeat = { every = 5, unit = "years", day = 29 }
+assignee = "1"
+position = 6144
+created_at = 2026-12-14T10:00:00Z
+created_by = "1"

@@ -11,6 +11,7 @@
     "stamp": "node tools/stamp.js",
     "oracle": "../ContractMgr/code/.venv/bin/python tools/oracle/oracle.py",
     "gen-example": "node tools/gen-example.js",
+    "tabs-copy": "node tools/tabs/copy.js",
     "convert": "node tools/migrate/convert.js",
     "visual": "node tools/visual/run.js"
   }

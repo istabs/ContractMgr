@@ -352,6 +352,19 @@ test('Reload then keeps what was typed, shows what changed elsewhere in the othe
   assert.match(w.text(), /^2026 = 77$/m);
 });
 
+// @relation(STO-0049, scope=function)
+test('a file no longer understood: nothing is written nor asked, the page is drawn again with the problem and what was typed', async () => {
+  const w = await settingsForm();
+  await w.outside(/^schema = 1$/m, 'schema = 2');
+  const theirs = w.text();
+  await w.submit({ organisation: 'Mine' });
+  assert.equal(w.text(), theirs);
+  assert.deepEqual(w.asked, [], 'no question, for there is nothing to choose');
+  assert.ok(w.s.messages().some((m) => /settings\.toml was changed outside the application and is no longer understood/.test(m)), w.s.messages().join());
+  assert.equal(w.fields().organisation, 'Mine');
+  assert.ok(w.s.last().ctx.model.blocked.has('settings.toml'));
+});
+
 // @relation(STO-0045, scope=function)
 test('Cancel leaves the form; Reload without the form any more, or of a record with its own file, keeps nothing', async () => {
   const w = await settingsForm();

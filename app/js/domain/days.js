@@ -27,7 +27,12 @@
   function make(y, m, d) { return String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
   function year(day) { return +day.slice(0, 4); }
   function month(day) { return +day.slice(5, 7); }
+
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   function weekday(day) { return ((number(day) + 3) % 7 + 7) % 7; } // 0 is Monday, as Python's date.weekday()
+  // "Fri 8 Jan 2027": as the pages and the notifications write a day.
+  function plain(day) { return DAYS[weekday(day)] + ' ' + Number(day.slice(8)) + ' ' + MONTHS[month(day) - 1] + ' ' + year(day); }
 
   // Python compares strings by code point, JavaScript by UTF-16 unit; they differ only past U+FFFF.
   function compare(a, b) {
@@ -126,10 +131,17 @@
   }
 
   // The wall clock of an instant (a Date or "…Z" text) in a time zone.
+  // One formatter is kept for each zone: making one takes far longer than using it, and the alerts of a folder ask for
+  // the clock thousands of times (M2).
+  var formatters = new Map();
+  function formatter(timeZone) {
+    if (!formatters.has(timeZone)) formatters.set(timeZone, new Intl.DateTimeFormat('en-US', { timeZone: timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    return formatters.get(timeZone);
+  }
   function parts(instant, timeZone) {
     var out = {};
-    new Intl.DateTimeFormat('en-US', { timeZone: timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(instant)).forEach(function (p) { out[p.type] = p.value; });
+    formatter(timeZone).formatToParts(new Date(instant)).forEach(function (p) { out[p.type] = p.value; });
     return { date: String(out.year).padStart(4, '0') + '-' + out.month + '-' + out.day, time: out.hour + ':' + out.minute + ':' + out.second };
   }
 
@@ -147,6 +159,6 @@
     return new Date(ms).toISOString().replace('.000Z', 'Z');
   }
 
-  return { SPACE: SPACE, strip: strip, number: number, iso: iso, add: add, between: between, make: make, year: year, month: month, weekday: weekday,
+  return { SPACE: SPACE, strip: strip, number: number, iso: iso, add: add, between: between, make: make, year: year, month: month, weekday: weekday, MONTHS: MONTHS, DAYS: DAYS, plain: plain,
     compare: compare, fixed: fixed, round: round, sum: sum, floordiv: floordiv, digits: digits, g: g, parts: parts, instant: instant };
 });

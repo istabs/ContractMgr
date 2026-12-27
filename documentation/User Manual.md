@@ -261,6 +261,14 @@ If a save wrote some files and failed on another (the drive filled up, a file wa
 
 If the data folder itself is **no longer there** (moved, renamed or deleted, or the drive or network share that holds it is not connected), the page never shows it as empty: a red message says so, nothing is saved, and the page keeps showing what it read before. Put the folder back, or press **Choose the folder again…** in the message to pick it where it is now.
 
+A file that was changed elsewhere into something this application does not understand (by a newer version, in another encoding, with a mistake typed by hand) is **never written over**, and no question is asked: the message says which file and why, the ⚠ link in the menubar gives the problem, and your form keeps what you typed. Fix that file, or ask who changed it, then save again.
+
+Some problems come from the programs that keep the folder:
+
+- **Not UTF-8 text.** An editor saved the file with another encoding. Open it in that editor and save it again as UTF-8. Until then the file is left out, so that its accented letters are not spoiled.
+- **Written with other capitals.** `Contracts` for `contracts`, or `Suppliers.toml` for `suppliers.toml`. macOS and Windows take both names for the same file, so nothing is saved there until you rename it as the message says.
+- **The marks of a git merge.** Two changes met in the file and nobody chose between them. The problem gives the line: keep what is right and remove the lines that begin with `<<<<<<<`, `=======` and `>>>>>>>`. If such a line belongs to a text of yours, put a space before it.
+
 What a folder without a server can't do, and you should know when you share one:
 
 - **The check and the write are two steps.** A change that a colleague's save or a synchronisation client writes in the instant between the check and the write (a few milliseconds) is overwritten without a question, and a record deleted in that instant is written again. It is rare, but keep separate people on separate records where you can, and look at the journal of a record if something seems to have gone back.

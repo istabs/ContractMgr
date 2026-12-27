@@ -2,7 +2,7 @@
 
 Every record of ContractMgr2 is a text file in the data folder that the person chooses. This document describes each file and each field, the rules of the writer, and what the reader does with a file that is wrong. It is the reference for the migration (M2), for anyone who edits a file by hand, and for the code: the fields are declared once, in `SCHEMAS` of `app/js/toml-io.js`, and `tests/data-format.test.js` fails when a field is missing here.
 
-A complete folder that uses every field and relation is in [`example/`](../example/settings.toml). It is the conversion of a synthetic export of the original's database, `tools/oracle/fixture.json` ([Migration](Migration%20from%20ContractMgr.md#the-example-folder)).
+A complete folder that uses every field and relation is in [`example/`](../example/settings.toml). It is the conversion of a synthetic export of the original's database, `tools/oracle/fixture.json` ([Migration](Migration%20from%20ContractMgr.md#the-example-folder)). The tasks that go with it are in [`example-tasks/`](../example-tasks/README.md).
 
 ## The folder
 
@@ -19,9 +19,12 @@ A complete folder that uses every field and relation is in [`example/`](../examp
   contracts/<id>.toml    a contract with its charges, its journal and its changes of state
   tenders/<id>.toml      a tender with its phases, its journal and its changes of state
   images/<id>.<ext>      pictures of journal notes: png, jpg, gif or webp
+  tasks/tasks.toml       the lists of the tasks (optional, as all of tasks/)
+  tasks/items/<id>.toml  a task with its checklist, reminders and completions
+  tasks/calendar.ics     the tasks as a calendar, written when asked and never read
 ```
 
-Hidden files (`.DS_Store`), files in other folders and files at the top that are not TOML (`notes.txt`, `README.md`) are ignored. Anything else inside those three folders, such as `12 (conflicted copy).toml` left by a synchronisation client or a PDF kept beside the records, and a file at the top whose name ends in `.toml` (in any case) but is not exactly one of the names above, such as `suppliers (conflicted copy).toml`, `settings (1).toml` or `Suppliers.toml`, is reported (see [Problems](#problems)) and not read.
+Hidden files (`.DS_Store`), files in other folders and files at the top that are not TOML (`notes.txt`, `README.md`) are ignored, and so are the calendar and the temporary file a browser keeps beside a file while it writes it (`1.toml.crswap`). Anything else inside those folders, such as `12 (conflicted copy).toml` left by a synchronisation client or a PDF kept beside the records, and a file at the top whose name ends in `.toml` (in any case) but is not exactly one of the names above, such as `suppliers (conflicted copy).toml`, `settings (1).toml` or `Suppliers.toml`, is reported (see [Problems](#problems)) and not read.
 
 ## Rules of every file
 
@@ -29,7 +32,7 @@ Hidden files (`.DS_Store`), files in other folders and files at the top that are
 2. **Ids.** An id is 1 to 40 lower-case letters, digits and hyphens, not starting with a hyphen (lower case because macOS and Windows do not tell `A1` from `a1` in file names). It never changes and is never reused. It is never derived from a field a person can edit.
    - Records migrated from ContractMgr keep their database key as id (`"12"`), so the journal links `[[tender:12]]`, `[[supplier:4]]` and `[[scope:7]]` keep working (`[[tender:012]]` too, as in ContractMgr). A journal link names any other record by its id as written (`[[tender:n0mbx2k4w1a7f3q]]`, which *Link to…* gives for a record made here; CTR-0019).
    - New records get `n`, then 9 base-36 digits of the moment of creation in milliseconds, then 5 random characters (`"n0mbx2k4w1a7f3q"`, 15 characters). Starting with a letter, they can't equal a migrated key; the random part makes them unique without a counter shared by several people; and they sort in the order the records were made, so lists that ContractMgr shows newest first (by database key) keep that order for new records.
-   - The id of a contract or a tender is its file name and is not written inside the file. The others are written as `id`.
+   - The id of a contract, a tender or a task is its file name and is not written inside the file. The others are written as `id`.
    - Journal entries and changes of state have ids that are unique among all the contracts, and among all the tenders; pictures have ids unique in `images/`.
 3. **Relations are stored on one side only**, and the other side is derived when the folder is read (`app/js/model.js`):
 
@@ -42,6 +45,7 @@ Hidden files (`.DS_Store`), files in other folders and files at the top that are
    | a tender | `lots` | lots are symmetrical: a pair is stored in the file of either tender and holds for both |
    | a tender journal entry | `also` | the entry is stored once, in its first tender, and belongs also to the tenders in `also` |
    | a person | `title` | the people who hold a title |
+   | a task | `list`, `assignee`, `links` | the tasks of a list, of a person, and those that link to a record; the tags in use |
 
    Almost every action then writes a single file, which matters because a folder has no transactions.
 4. **Types.**
@@ -53,6 +57,8 @@ Hidden files (`.DS_Store`), files in other folders and files at the top that are
    | moment | a TOML date-time in UTC, whole seconds | `created_at = 2025-03-02T11:20:00Z` | `"2025-03-02T11:20:00Z"` |
    | money | a string with two decimals, at most 12 digits before the point | `value = "45000.00"` | integer cents, `4500000` |
    | whole number | a TOML integer | `months = 7` | the number |
+   | time | a string `HH:MM`, 24 hours | `due_time = "14:30"` | the string |
+   | texts | a list of strings | `tags = ["legal"]` | the list |
    | yes/no | `true`; false is not written | `archived = true` | `true` / `false` |
    | id, ids | a string; a list of strings | `inherits = ["3"]` | the string; the list |
    | choice | one of a fixed list of strings | `state = "tramitacao"` | the string |
@@ -61,11 +67,11 @@ Hidden files (`.DS_Store`), files in other folders and files at the top that are
 5. **Canonical layout.** The writer always produces the same text for the same content, so that a file changes only where its content changed and synchronisation and `git diff` show exactly that:
    - `schema = 1`, then the fields in the order of the tables below, then the tables (`[phases]`, `[counters]`, `[roles]`), then the lists of tables (`[[charges]]`, `[[journal]]`, `[[events]]`) with a blank line between blocks;
    - empty fields are left out: empty text, no day, no amount, `false`, an empty list, and a choice equal to its default (`forecast_dist = "manual"`, `kind = "note"`);
-   - lists of ids are sorted and without repeats; lists of tables are sorted (journal entries by day, changes of state by moment, charges by the text of their key, ignoring case, the others by id). Ids sort numbers by value first, then the others by their characters;
-   - a text with a line break is written between `"""` lines, and its last line ends with a backslash (`\`) so that the line break before the closing `"""` is not part of the text. The text is exactly what TOML says it is: nothing is trimmed, so a text that ends with a line break, a carriage return or spaces keeps them. Line feeds and tabs are written as they are; quotes are written as they are except three in a row; backslashes, carriage returns and other control characters are escaped;
+   - lists of ids and of texts are sorted and without repeats (days of the week from Monday); lists of tables are sorted (journal entries by day, changes of state by moment, charges by the text of their key, ignoring case, completions of a task by moment, the others by id), except the checklist of a task, which keeps the order of the person. Ids sort numbers by value first, then the others by their characters;
+   - a text with a line break is written between `"""` lines, and its last line ends with a backslash (`\`) so that the line break before the closing `"""` is not part of the text. The text is exactly what TOML says it is: nothing is trimmed, so a text that ends with a line break, a carriage return or spaces keeps them. Line feeds and tabs are written as they are; quotes are written as they are except three in a row; the first character of a line that starts like a mark of a git merge (`<<<<<<<`, `>>>>>>>`) is escaped, so that such a line in a file was not written by this version of the application (STO-0052; those before 1.12 did not escape it, and their files are read); backslashes, carriage returns and other control characters are escaped;
    - a required field is always written, even when it is empty, so that the record is never lost on the next read (an empty required text is a warning, not a missing field);
    - the file ends with one line break and uses line feeds only.
-6. **Text survives exactly.** Any text is read back exactly as it was written: quotes, backslashes, line breaks (including Windows `\r\n`), `#`, `"""`, accents in composed or decomposed Unicode, emoji and control characters. The one exception is half of a surrogate pair, which UTF-8 can't hold and becomes U+FFFD. Names are compared in composed Unicode (SCP-0012) but stored as written; the services store new names composed.
+6. **Text survives exactly.** Any text is read back exactly as it was written: quotes, backslashes, line breaks (including Windows `\r\n` typed in a text, which is written escaped; those that end the lines of a file, as git may give them, are the file's and not part of its texts), `#`, `"""`, accents in composed or decomposed Unicode, emoji and control characters. The one exception is half of a surrogate pair, which UTF-8 can't hold and becomes U+FFFD. Names are compared in composed Unicode (SCP-0012) but stored as written; the services store new names composed.
 7. **Hand edits.** A file can be edited by hand. Keys and tables may be in any order and comments may be added, but comments do not survive the next save by the application, and the file is rewritten in the canonical layout.
 
 ## Problems
@@ -74,8 +80,10 @@ Everything read from the folder is untrusted. The reader never fails on a bad fi
 
 | Level | When | What happens |
 |---|---|---|
-| error | the file is not valid TOML; is empty (a record file with no text at all, as a save interrupted half-way can leave: it is no record); has no `schema` line; has a date that is not a day of the calendar (2026-02-30); has another schema; its name is not an id; is larger than 5 MB (counted in bytes, before the file is read); could not be read (another program holds it); is not a file of the application (in `contracts/`, `tenders/` or `images/`, or a `.toml` at the top); a required field is missing; a value has the wrong type or format; there is a key that is not a field (including names such as `constructor` or `__proto__`); two entries of a list have the same id | what was not understood is left out (the field, the entry, or the whole file). The file is **blocked**: the application does not write it until it is fixed, because writing it would lose what was left out |
+| error | the file is not UTF-8 text (saved in another encoding: its accents can't be told); has the marks of an unfinished git merge (the three in their order, or any of them when the file is not valid TOML or is one of `tasks/`: STO-0052); has a key of more than 4 parts; is not valid TOML; is empty (a record file with no text at all, as a save interrupted half-way can leave: it is no record); has no `schema` line; has a date that is not a day of the calendar (2026-02-30); has another schema; its name is not an id; is larger than 5 MB (counted in bytes, before the file is read); could not be read (another program holds it); is not a file of the application (in `contracts/`, `tenders/`, `images/` or `tasks/`, or a `.toml` at the top); a folder of the application has its name in other capitals (`Contracts`), or a file is in its place; a required field is missing; a value has the wrong type or format; there is a key that is not a field (including names such as `constructor` or `__proto__`); two entries of a list have the same id | what was not understood is left out (the field, the entry, or the whole file). The file is **blocked**: the application does not write it until it is fixed, because writing it would lose what was left out |
 | warning | a rule is broken (too long, blank, negative, end before start, a name used twice, a scope with sub-scopes where a leaf is needed, a note with an owner, notes that point at an address of the ContractMgr server); a reference names something that does not exist; a cycle of parents; a scope more than 32 levels deep, which is shown at the top level | the value is kept as written and saved again as it is, by every save, the record's own form included: the form offers a reference to a record that does not exist chosen and marked *(not found)*, and a save that does not change it keeps it (STO-0040). A reference that names nothing is left out of the derived relations; it is found again when the missing file arrives, for instance through synchronisation |
+
+Of one file at most 100 errors and 100 warnings are listed, and one more line says how many there are besides.
 
 The impossible date is checked by the application because the TOML library turns 2026-02-30 into 2026-03-02 without a word.
 
@@ -89,10 +97,22 @@ A file whose problem depends on its name alone is not read, only its size and ti
 |---|---|
 | a record whose name is not an id, `contracts/12 (conflicted copy).toml` | has a name that is not an id: compare it with the record it copies, then remove or rename it |
 | anything else in `contracts/`, `tenders/` or `images/`, `contracts/signed.pdf` | is not a file of the data folder |
-| a `.toml` at the top whose name starts with the name of one of the files above (the longest that fits, ignoring case): the copies Dropbox (`suppliers (Ana's conflicted copy 2026-12-20).toml`), OneDrive (`suppliers-DESKTOP-7Q.toml`), Google Drive (`settings (1).toml`), iCloud (`people 2.toml`) and Syncthing (`scopes.sync-conflict-20261220-101500-ABCDEFG.toml`) leave, or `Suppliers.toml` | looks like a copy of suppliers.toml, such as a synchronisation client leaves when two people change it at once, and is not read: compare it with suppliers.toml, copy into that file what is missing, then remove the copy |
+| anything else in `tasks/` or `tasks/items/`, `tasks/plan.pdf` | is not a file of the application and is not read: move it out of this folder |
+| the name of one of the files above in other capitals, `Suppliers.toml` | is suppliers.toml written with other capitals, so it is not read: rename it to suppliers.toml |
+| a `.toml` at the top whose name starts with the name of one of the files above (the longest that fits, ignoring case): the copies Dropbox (`suppliers (Ana's conflicted copy 2026-12-20).toml`), OneDrive (`suppliers-DESKTOP-7Q.toml`), Google Drive (`settings (1).toml`), iCloud (`people 2.toml`) and Syncthing (`scopes.sync-conflict-20261220-101500-ABCDEFG.toml`) leave; the same for `tasks/tasks (1).toml` | looks like a copy of suppliers.toml, such as a synchronisation client leaves when two people change it at once, and is not read: compare it with suppliers.toml, copy into that file what is missing, then remove the copy |
 | any other `.toml` at the top, `backup.toml` | is not a file of the application and is not read: move it out of the data folder |
 
-These files are blocked and counted among the files that could not be read (`model.unread`), as before. A copy at the top does not stop the application writing the file it copies, and no deletion waits for it: deletions wait only for the record files that may refer to the one deleted (below, STO-0022). A copy of a list file only holds what the person must merge by hand; a reference it makes to a record deleted meanwhile becomes a warning once merged, not a loss (STO-0029). A file in `contracts/` that is not a record, such as a PDF, holds no deletion back either.
+These files are blocked and counted among the files that could not be read (`model.unread`), as before. A copy at the top does not stop the application writing the file it copies (one with the same name in other capitals does: below), and no deletion waits for it: deletions wait only for the record files that may refer to the one deleted (below, STO-0022). A copy of a list file only holds what the person must merge by hand; a reference it makes to a record deleted meanwhile becomes a warning once merged, not a loss (STO-0029). A file in `contracts/` that is not a record, such as a PDF, holds no deletion back either.
+
+A copy of a task whose name is still an id (`n0mbx2k4w1a7f3q-macbook.toml` beside `n0mbx2k4w1a7f3q.toml`) is read as a task, with a warning that it looks like a copy.
+
+### What is never written over
+
+A save checks each file it writes as it is at that moment. Besides a change made elsewhere, about which the person is asked (STO-0006, STO-0044), it is refused, asked or not, when
+
+- the file is now one the application does not understand whole: another encoding, too large, not TOML, a newer schema, empty, or with a field this version does not know. The message says which file and why, and the folder is read again so that the problem shows (STO-0049);
+- the folder has a problem where the file goes: `Contracts` for `contracts`, a file named `tasks`, a folder named `suppliers.toml`. On a disk that ignores capitals the file would go where the application never looks (STO-0048);
+- another file has its name in other capitals (`Suppliers.toml` for `suppliers.toml`): such a disk would write over it (STO-0048).
 
 ### What waits for a file that is not fully known
 
@@ -419,9 +439,133 @@ A binding this version does not support (another `type`, or a `from` or `to` of 
 
 A picture of the notes of a journal entry (JRN-0005), with the extension of its type: `png`, `jpg`, `gif` or `webp`, never `svg`. Its bytes are read only when it is shown, and checked then by their first bytes. A picture is written before the entry that shows it, so that an interrupted save leaves at worst a picture nobody shows.
 
+## tasks/tasks.toml
+
+The lists of the tasks (LST-0001) and what the folder says about reminders (ALR-0002). `tasks/` is optional: a folder without it has no tasks and is read and written as before (INT-0001). Everything in it is TABS's format, unchanged, so TABS opens the same folder; TABS's own *Data Format* describes the same fields.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `remind_at` | time | the moment of the day that counts as due for a task with a due day and no time; 09:00 when absent |
+| `remind_before` | whole number, 0 to 525600 | minutes before the due moment at which a task with no reminders of its own reminds; absent, such a task does not remind |
+
+Each `[[lists]]`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | id, required | |
+| `name` | text, required, at most 100 | not used by another list |
+| `colour` | choice | `grey` (the default), `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`: a name, so that each theme gives it a readable shade |
+| `position` | whole number | the order of the lists; see [Positions](#positions) |
+| `archived` | yes/no | the list is no longer offered; its tasks keep it |
+| `created_at` | moment | |
+
+```toml
+# tasks/tasks.toml
+schema = 1
+remind_at = "09:00"
+remind_before = 60
+
+[[lists]]
+id = "1"
+name = "Work"
+colour = "blue"
+position = 1024
+```
+
+## tasks/items/&lt;id&gt;.toml
+
+One task (TSK-0001). Its file changes only on the lines of what changed, so changes two people make to different fields can be merged (TSK-0005).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `title` | text, required, at most 300 | |
+| `list` | id | a list; absent, the task is in none |
+| `status` | choice | `todo` (the default), `doing`, `waiting`, `done` |
+| `priority` | choice | `none` (the default), `low`, `medium`, `high`, `urgent` |
+| `start` | day | not before this day; not after `due`. It moves with `due` when a repeating task is completed |
+| `due` | day | |
+| `due_time` | time | used only with `due` |
+| `repeat` | table | see below; absent, the task does not repeat |
+| `assignee` | id | a person |
+| `tags` | texts, each at most 50 | "Legal" and "legal" are one tag |
+| `links` | texts | each `kind:id`, with the kind `task`, `person`, `contract`, `tender`, `supplier` or `scope`. A task or a person that does not exist is a warning. The last four are not checked: the tasks may be in a folder apart from the contracts (LNK-0001) |
+| `position` | whole number | the order on the board; see [Positions](#positions) |
+| `archived` | yes/no | hidden from the lists |
+| `created_at` | moment | |
+| `created_by` | id | a person; one since deleted is nobody, without a warning. The same for `done_by` and `by` |
+| `done_at` | moment | only when `status` is done |
+| `done_by` | id | a person, only when `status` is done |
+| `notes` | text | plain text, with links written `[[kind:key]]` or `[[kind:key\|label]]`, as in a journal: `task`, `tender`, `supplier` and `scope` by id, `person` by reference, `contract` by number (and `report` by name); HTML in it is shown as text |
+
+`repeat = { every = 2, unit = "weeks", weekdays = ["mon", "thu"] }`. With anything wrong in it, all of it is left out. In memory a task that does not repeat has `repeat` null. Weeks start on Monday.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `every` | whole number, required, 1 to 999 | how many units between dates |
+| `unit` | choice, required | `days`, `weeks`, `months`, `years` |
+| `weekdays` | texts | with weeks counted from the due date only: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`; absent, the weekday of `due` |
+| `day` | whole number, 1 to 31 | with months and years counted from the due date only: the day of the month aimed at. A shorter month uses its last day, and `day` is what brings the 31st back after February; absent, the day of `due` |
+| `from` | choice | `due` (the default): the next date is the first of the pattern after the due date and after the day it was completed; `done`: the next date is the day it was completed plus the interval |
+| `until` | day | the last day a date may fall on |
+
+Each `[[checklist]]`, in the order of the person:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | id, required | unique in the task |
+| `text` | text, required, at most 300 | |
+| `done` | yes/no | |
+
+Each `[[reminders]]` has one of `before` and `at`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | id, required | unique in the task |
+| `before` | whole number, 0 to 525600 | minutes before the due moment. Whole days (1440) are days of the calendar: the same time of the day, also when the clock changes in between |
+| `at` | moment | a fixed moment. When a repeating task is completed it moves by as many days as `due`, at the same time of the day |
+
+Each `[[completions]]` is one time a repeating task was completed:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `at` | moment, required | when |
+| `by` | id | the person |
+| `due` | day | the due date it had then |
+
+```toml
+# tasks/items/n0mbx2k4w1a7f3q.toml
+schema = 1
+title = "Monthly report"
+list = "1"
+priority = "high"
+due = 2027-01-31
+due_time = "17:00"
+repeat = { every = 1, unit = "months", day = 31 }
+tags = ["reports"]
+links = ["contract:12"]
+position = 1024
+created_at = 2027-01-02T09:00:00Z
+
+[[checklist]]
+id = "c1"
+text = "Collect the figures"
+
+[[reminders]]
+id = "r1"
+before = 1440
+
+[[completions]]
+at = 2026-12-30T17:20:00Z
+due = 2026-12-31
+```
+
+## Positions
+
+A position is any whole number between -9007199254740991 and 9007199254740991. Lower comes first; equal positions, and records without one (which come last), are ordered by id. A record put between two others takes a number between theirs, so only its own file changes. When two neighbours leave no number free between them, the application gives new positions to as many neighbours as it needs, and their files change too.
+
 ## The size limit when writing
 
-The application never writes a file it would refuse to read: a save whose text for any file is larger than 5 MB, counted in UTF-8 bytes as on disk (an accented letter is two bytes, an emoji four), is refused before anything is written, naming the file and saying to make the notes or journal entries of the record shorter or to delete entries no longer needed. A file of exactly 5 MB is written (STO-0026).
+The application never writes a file it would refuse to read: a save whose text for any file is larger than 5 MB, counted in UTF-8 bytes as on disk (an accented letter is two bytes, an emoji four), is refused before anything is written, naming the file and saying to make the notes or journal entries of the record shorter or to delete entries no longer needed. A file of exactly 5 MB is written (STO-0026). Nor does it write a value it would refuse to read: a number out of its range, a choice that is not one of its list, a key that is not valid, the same id twice in a list; in a file of the tasks, also a property that is no field.
 
 ## Actions that write two files
 

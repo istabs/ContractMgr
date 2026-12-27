@@ -4,11 +4,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const io = require('../app/js/toml-io.js');
-const { texts } = require('./example.js');
+const { withTasks } = require('./example.js');
 const SYNC = require('./sync-fixture.js');
 
-// the example folder and the files of the sync with WABS, which the example (the original's data) does not have
-const example = Object.assign(texts(), SYNC.DATA);
+// the example folder with its tasks, and the files of the sync with WABS, which the example (the original's data) does not have
+const example = Object.assign(withTasks(), SYNC.DATA);
 const parse = (path, text) => io.parseFile(path, text);
 const errors = (r) => r.problems.filter((p) => p.level === 'error').map((p) => p.where + ' ' + p.message);
 const wheres = (r) => r.problems.filter((p) => p.level === 'error').map((p) => p.where);
@@ -207,6 +207,7 @@ test('tables of fixed or checked keys refuse anything else, without polluting ob
 test('the rule of each field is a warning and the value is kept: maximum length, blank, not negative', () => {
   let checked = 0;
   for (const [kind, schema] of Object.entries(io.SCHEMAS)) {
+    if (schema.strict) continue; // the files of the tasks: tasks-format.test.js
     const groups = [{ fields: schema.top || [], array: null }].concat((schema.arrays || []).map((a) => ({ fields: a.fields, array: a.name })));
     for (const { fields, array } of groups) {
       const base = (array ? '[[' + array + ']]\n' : '') + fields.filter((f) => f.required && f.name !== 'state').map((f) =>
@@ -296,9 +297,6 @@ test('a TOML file at the top of the folder that is not one of the application is
     'tender-types 2.toml': 'tender-types.toml', // iCloud
     'scopes-history (1).toml': 'scopes-history.toml', // the longest name that fits, not scopes.toml
     'scopes-PC.toml': 'scopes.toml',
-    'highlights.TOML': 'highlights.toml',
-    'Suppliers.toml': 'suppliers.toml', // differs only by case
-    'SETTINGS.Toml': 'settings.toml',
   };
   for (const [name, original] of Object.entries(copies)) {
     assert.equal(io.roleOf(name), 'report', name);
@@ -307,6 +305,11 @@ test('a TOML file at the top of the folder that is not one of the application is
     assert.equal(r.data, null, name);
     assert.deepEqual(r.problems.map((p) => [p.level, p.file, p.where]), [['error', name, '']], name);
     assert.equal(r.problems[0].message, 'looks like a copy of ' + original + ', such as a synchronisation client leaves when two people change it at once, and is not read: compare it with ' + original + ', copy into that file what is missing, then remove the copy', name);
+  }
+  // the same name in other capitals is the same file on a disk that ignores them: said so (STO-0048)
+  for (const [name, original] of [['highlights.TOML', 'highlights.toml'], ['Suppliers.toml', 'suppliers.toml'], ['SETTINGS.Toml', 'settings.toml']]) {
+    assert.equal(io.roleOf(name), 'report', name);
+    assert.deepEqual(io.pathFile(name).problems, [{ level: 'error', file: name, where: '', message: 'is ' + original + ' written with other capitals, so it is not read: rename it to ' + original }]);
   }
   for (const name of ['random.toml', 'backup.toml', '__proto__.toml', 'constructor (1).toml', '<img src=x onerror=alert(1)>.toml', ' suppliers.toml']) {
     assert.equal(io.roleOf(name), 'report', name);

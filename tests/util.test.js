@@ -94,3 +94,17 @@ test('collapse and name_key split on Python\'s white space', () => {
   assert.equal(N.name_key('\x85Apps\x1c'), N.name_key('apps'));
   assert.notEqual(N.name_key('\ufeffApps'), N.name_key('apps'));
 });
+
+// @relation(TSK-0001, scope=function)
+test('a time of the day is HH:MM of 24 hours', () => {
+  for (const s of ['00:00', '09:05', '19:59', '23:59']) assert.equal(U.isTime(s), true, s);
+  for (const s of ['24:00', '9:00', '12:60', '12:5', '12:30:00', ' 12:30', '12:30\n', '', null, undefined, 1230]) assert.equal(U.isTime(s), false, String(s));
+});
+
+test('an instant whose year in UTC is not 1 to 9999 is none', () => {
+  assert.equal(U.instantOf('9999-12-31T23:59:59-01:00'), undefined);
+  assert.equal(U.instantOf('0001-01-01T00:00:00+01:00'), undefined);
+  assert.equal(U.instantOf(new Date(8.64e15)), undefined);
+  assert.equal(U.instantOf('9999-12-31T23:59:59Z'), '9999-12-31T23:59:59Z');
+  assert.equal(U.instantOf('0001-01-01T00:00:00Z'), '0001-01-01T00:00:00Z');
+});
