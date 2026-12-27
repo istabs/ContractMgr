@@ -331,6 +331,26 @@ test('a new address draws its view, scrolled to the top', async () => {
   assert.equal(s.w.document.title, 'ContractMgr · Ministério Exemplo');
 });
 
+// A save of the page left that ended after a form of the next page was drawn would read the folder again under it, and
+// the form would then overwrite a colleague's change without asking (STO-0035).
+// @relation(TND-0034, scope=function)
+// @relation(STO-0035, scope=function)
+test('a new address waits for the saves of the page that is left; nothing waiting, it is drawn at once', async () => {
+  const s = await shell(texts(), { hash: '#/tenders/dates' });
+  let end;
+  const saves = new Promise((r) => { end = r; });
+  s.CM.shell.settled = () => saves;
+  const go = s.hash('#/tenders/12');
+  await settle();
+  assert.equal(s.last().name, 'tenders:dates', 'still the page that is saving');
+  end();
+  await go;
+  assert.equal(s.last().name, 'tenders:detail');
+  s.CM.shell.settled = () => null;
+  await s.hash('#/tenders');
+  assert.equal(s.last().name, 'tenders:list');
+});
+
 // @relation(UI-0014, scope=function)
 test('back on a view left with the side panel open: the panel is opened again first, then the page is scrolled back', async () => {
   const s = await shell(texts(), { hash: '#/contracts', panel: true });

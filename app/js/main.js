@@ -496,9 +496,17 @@ ${CM.storage.canPick
     if (ev.target.closest && ev.target.closest('#view form[data-form]:not([data-form="table-filter"])')) shell.dirty = true;
   });
 
-  window.addEventListener('hashchange', function () {
+  // A page that saves by itself (the grid of real dates) sets shell.settled: a promise while its changes are being
+  // saved, null when none is. The next page waits for them: a save that ended under a form already drawn would read
+  // the folder again, and the form would no longer see what somebody else changed (STO-0035).
+  // @relation(STO-0035, scope=function)
+  // @relation(TND-0034, scope=function)
+  window.addEventListener('hashchange', async function () {
     if (!shell.repo) return;
     clearMessages();
+    var saving = shell.settled ? shell.settled() : null;
+    if (saving) await saving;
+    if (!shell.repo) return;
     if (shell.formState && shell.route && shell.formState.url !== R.parse(location.hash).url) shell.formState = null;
     document.body.classList.remove('has-panel');
     render(true);

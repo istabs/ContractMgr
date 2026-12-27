@@ -452,5 +452,6 @@ in the same tender shall be kept. The state, the planned dates and the journal s
 stay as they are. When a change is refused, those waiting behind it shall be dropped
 and the table shall show the dates as they are. Ctrl or Cmd and Z shall undo the
 changes made since the page was opened, the last first, and with Shift, or Ctrl and
-Y, redo them, under the same rules.
+Y, redo them, under the same rules. Leaving the page shall save what still waits
+before the next page is shown.
 <<<

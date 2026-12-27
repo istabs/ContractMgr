@@ -73,8 +73,9 @@ test('targets: a selection of whole blocks is filled; another takes the block on
 
 test('blockText: what is copied is read back the same', () => {
   const rows = [['2026-01-02', ''], ['', '2026-01-03']];
-  assert.equal(C.blockText(rows), '2026-01-02\t\n\t2026-01-03');
-  assert.deepEqual(C.parseBlock(C.blockText(rows)), rows);
+  assert.equal(C.blockText(rows), '2026-01-02\t\n\t2026-01-03\n', 'every row ends, as a spreadsheet writes it');
+  // a last row that is empty is a row too: without its end it was lost, and the date above filled the selection
+  for (const r of [rows, [['2026-01-02'], ['']], [['']], [[''], ['']], [['2026-01-02']], [['', '']]]) assert.deepEqual(C.parseBlock(C.blockText(r)), r, JSON.stringify(r));
 });
 
 test('invert: from and to change places, twice gives the same; an id may be the name of a property', () => {

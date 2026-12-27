@@ -6,7 +6,7 @@
  *
  * Changes are saved one after the other, in the order made: the shell refuses an action while another runs, and who
  * types fast would lose dates. When one is refused, those waiting behind it are dropped with it. What waits when the
- * page is left is saved all the same, unless the folder was closed.
+ * page is left is saved first: the next page is drawn after it (settled, main.js).
  */
 // @relation(TND-0033, scope=file)
 // @relation(TND-0034, scope=file)
@@ -97,22 +97,31 @@
       var cells = mine === round && CM.shell.repo === ctx.repo ? make() : null, result = null;
       if (!cells) return;
       try { result = await CM.pages['tenders:dates'].actions['dates-save'](ctx, null, cells); } catch (e) { console.error(e); }
-      var here = !!document.getElementById('dates-status');
+      // the page left while it was saving, or the folder closed: nothing to show, nor to undo
+      var here = onPage() && CM.shell.repo === ctx.repo;
       if (!result || !result.ok) {
         round++;
         latest = null;
+        if (!here) return;
         failure = 'A change was refused. ' + (result && result.reason ? result.reason : 'The table shows the dates as they are.');
         // a cell being typed in is left open: what is typed next would go to another place
-        if (here && editor && result && result.cells) refresh(result.cells); else if (here) context.render();
+        if (editor && result && result.cells) refresh(result.cells); else context.render();
         say('', true);
         return;
       }
-      if (here) after(cells);
+      if (!here) return;
+      after(cells);
       latest = result.cells;
       var n = Object.keys(cells).reduce(function (sum, id) { return sum + Object.keys(cells[id]).length; }, 0);
       say(word + ' ' + n + (n === 1 ? ' date.' : ' dates.'), false);
     }).finally(function () { if (!--waiting && latest) { refresh(latest); latest = null; } });
   }
+
+  // For the shell: resolves once nothing waits to be saved, or null when nothing does.
+  // @relation(TND-0034, scope=function)
+  function settled() { return waiting ? queue.then(settled) : null; }
+
+  function onPage() { return !!document.getElementById('dates-status') && CM.router.parse(location.hash).name === 'tenders:dates'; }
 
   // The cells as the folder has them, once nothing waits (until then the table shows what was typed), without drawing
   // the table again: another cell may be being typed in.
@@ -287,6 +296,7 @@
   function mount(view, ctx) {
     if (!context || ctx.repo !== context.repo) { done.clear(); forget(); round++; }
     context = ctx;
+    CM.shell.settled = settled;
     if (ctx.route.url !== url) anchor = active;
     url = ctx.route.url;
     var typing = !!editor; // drawn again under the hands of who types: the rest of the text must not go to the table

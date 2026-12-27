@@ -102,7 +102,10 @@
     return out;
   }
 
-  function blockText(rows) { return rows.map(function (r) { return r.join('\t'); }).join('\n'); }
+  // Every row ends with a line break, as a spreadsheet writes it: parseBlock takes the last one off, and without it a
+  // last row that is empty would be lost.
+  // @relation(TND-0033, scope=function)
+  function blockText(rows) { return rows.map(function (r) { return r.join('\t') + '\n'; }).join(''); }
 
   // @relation(TND-0034, scope=function)
   function invert(cells) {
