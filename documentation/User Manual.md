@@ -249,9 +249,9 @@ Fix the file in a text editor and come back to the page: it reads the folder aga
 
 ## Working with others: changes made elsewhere
 
-Several people can use the same folder through a synchronisation service. Each time you come back to the window, the page reads again what changed in the folder and, if anything did, shows it with a short message. If you were typing in a form, the folder is not read again until you save or leave the form: your form keeps what it was drawn from, so that saving it notices a change someone else made to the same record meanwhile and asks you what to do.
+Several people can use the same folder through a synchronisation service. Each time you come back to the window, the page reads again what changed in the folder and, if anything did, shows it with a short message. The page also does this **each minute** while you look at it, except while you are typing, dragging something or answering a question. If you were typing in a form, the folder is not read again until you save or leave the form: your form keeps what it was drawn from, so that saving it notices a change someone else made to the same record meanwhile and asks you what to do.
 
-When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; make it again), **Overwrite** saves yours over it, **Cancel** does neither. If the record was **deleted** elsewhere, the question says so: **Overwrite** writes it again.
+When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; the message offers **Put back what I typed**, which puts back only the fields you had changed, to check and save), **Overwrite** saves yours over it, **Cancel** does neither. If the record was **deleted** elsewhere, the question says so: **Overwrite** writes it again.
 
 **Overwrite** is offered for contracts and tenders, which have a file each. The settings and roles, people and titles, suppliers, scopes, procedure types and highlights are kept many to a file, and writing over that file would lose what others added to it, so there you are offered only **Reload** and **Cancel**. After **Reload** the form keeps the fields you had changed and shows the others as they are now: check it and press Save again. If someone changed the same field as you, the form shows your text, and saving it replaces theirs.
 
@@ -276,7 +276,11 @@ What a folder without a server can't do, and you should know when you share one:
 
 ## Forms and questions
 
-When something you typed is refused (an empty name, a name already in use, a date that does not exist), the form comes back with what you typed and the reason under each field. Other refusals (a record still in use, a file that can't be read) appear as a red message at the top of the page, with links to the records to change first, and stay until your next action.
+When something you typed is refused (an empty name, a name already in use, a date that does not exist), the form comes back with what you typed and the reason under each field. Other refusals (a record still in use, a file that can't be read) appear as a red message at the top of the page, with links to the records to change first, and stay until your next action. The keyboard goes to the first field with a problem.
+
+**What you typed is not lost without a question.** If a form has changes you did not save, the page asks before a link, another person in *Who am I?*, another folder or closing the page takes them away. Only the browser's own Back and Forward buttons do not ask. Searches and filters are not changes, so nothing is asked about them. On a page with several forms, saving one keeps what you typed in the others.
+
+While something is being saved, a second press of the button does nothing. If it takes longer than a moment, a thin bar at the top shows that the page is working.
 
 Before a deletion the page asks in a small window (*Delete this record?*): **OK** deletes, **Cancel** or the Escape key does nothing.
 

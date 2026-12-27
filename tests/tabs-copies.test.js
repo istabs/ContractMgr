@@ -33,6 +33,8 @@ test('every id that TABS and ContractMgr2 both use has the same title, is rename
   const theirs = copy.requirements(copy.TABS), ours = copy.requirements(copy.ROOT);
   const clash = [...theirs].filter(([id, r]) => ours.has(id) && ours.get(id).title !== r.title && !(id in copy.UIDS.renamed) && !copy.UIDS.reviewed.includes(id)).map(([id]) => id);
   assert.deepEqual(clash, []);
-  // an id a rename gives must not be one TABS uses for something else
-  assert.deepEqual(Object.values(copy.UIDS.renamed).filter((id) => theirs.has(id)), []);
+  // an id a rename gives must not be one TABS uses for something else, unless that one is renamed too (all at once)
+  const given = Object.values(copy.UIDS.renamed);
+  assert.deepEqual(given.filter((id) => theirs.has(id) && !(id in copy.UIDS.renamed)), []);
+  assert.equal(new Set(given).size, given.length, 'two ids of TABS would become one');
 });

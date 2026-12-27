@@ -16,36 +16,60 @@
 // @relation(UI-0003, scope=file)
 // @relation(UI-0014, scope=file)
 // @relation(UI-0017, scope=file)
+// @relation(UI-0032, scope=file)
+// @relation(STO-0047, scope=file)
+// @relation(STO-0050, scope=file)
 // @relation(SEC-0003, scope=file)
 (function () {
   'use strict';
   var CM = window.CM, H = CM.html, html = H.html, R = CM.router, W = CM.who, E = CM.errors, F = CM.forms;
   var DLG = CM.dialog, DP = CM.detailPanel, FOLDERS = CM.folders, RT = window.ReturnToCore;
   var $ = function (id) { return document.getElementById(id); };
+  var own = function (o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); };
   var view = $('view'), messages = $('messages'), banner = $('banner');
   // shown from the start, also before a folder is open (UI-0030)
   $('version').textContent = 'v' + CM.version;
 
+  // visit: counts the views reached by navigation, so that an action that ends after the person left its view knows it;
+  // day: the day the view was drawn on; drawn: the model it was drawn from; stale: the folder was read again since and
+  // the view was not drawn; reading, idle: promises, while the folder is read again and while an action runs;
+  // formState: what was typed in a form and is not saved; refused: the one the view was drawn with; submitted: the form
+  // being saved; dirty: something typed would be lost; chosen: a list of choices was only left with the keyboard.
   var shell = {
     repo: null, storage: null, folder: null, demo: false, readOnly: false, who: null,
-    route: null, page: null, formState: null, busy: false, dirty: false, panel: null, remembered: null
+    route: null, page: null, visit: 0, day: null, drawn: null, stale: false, reading: null, idle: null,
+    formState: null, refused: null, submitted: null, busy: false, dirty: false, chosen: false, panel: null, remembered: null
   };
   CM.shell = shell; // for the console and the tests in a browser
 
   /* ---------------- messages (UI-0003): confirmations become toasts (toast.js), errors stay ---------------- */
 
+  var refreshError = null, refreshFailed = ''; // the message of a reading that failed, removed once one succeeds
   function clearMessages() { messages.textContent = ''; refreshError = null; }
 
-  // `tag`: success or info (a toast) or error (stays in the page until the next action); `links`: [{href, label}];
-  // `choose`: a button to choose the data folder again (it is gone, STO-0037). Returns the message's element.
-  function say(text, tag, links, choose) {
+  // What a message offers to do (Undo, Put back what I typed): number -> function(ctx). A toast outlives the next
+  // action, so the last ones are kept.
+  var offers = new Map(), lastOffer = 0;
+  function offer(run) {
+    offers.set(String(++lastOffer), run);
+    if (offers.size > 20) offers.delete(offers.keys().next().value);
+    return lastOffer;
+  }
+
+  // `tag`: success or info (a toast), error or warning (stays in the page until the next action); `links`: [{href,
+  // label}]; `choose`: a button to choose the data folder again (it is gone, STO-0037); `button`: {label, run(ctx)},
+  // something to do about it. Returns the message's element.
+  // @relation(UI-0003, scope=function)
+  // @relation(UI-0033, scope=function)
+  function say(text, tag, links, choose, button) {
     var el = document.createElement('div');
-    H.put(el, html`<p class="msg ${tag || 'success'}" role="status">${text}${links && links.length ? html` Change it in: ${H.join(links.map(function (l) {
+    H.put(el, html`<p class="msg ${tag || 'success'}" role="status">${text}${links && links.length ? html` Change it in: ${H.join(links.slice(0, 20).map(function (l) {
       return html`<a href="${l.href}">${l.label}</a>`;
-    }), ', ')}` : ''}${choose && CM.storage.canPick ? html` <button type="button" data-action="choose-folder">Choose the folder again…</button>` : ''}</p>`);
+    }), ', ')}${links.length > 20 ? ' and ' + (links.length - 20) + ' more' : ''}` : ''}${choose && CM.storage.canPick ? html` <button type="button" data-action="choose-folder">Choose the folder again…</button>` : ''}${button
+      ? html` <button type="button" data-action="offer" data-offer="${offer(button.run)}">${button.label}</button>` : ''}</p>`);
     var node = el.firstChild;
     messages.appendChild(node);
-    // toast.js turns the confirmations it finds after a swap into toasts (it is the original's, unchanged)
+    // toast.js turns the confirmations it finds after a swap into toasts (the event is the original's)
     messages.dispatchEvent(new CustomEvent('htmx:afterSwap', { bubbles: true }));
     return node;
   }
@@ -71,7 +95,7 @@
     var open = !!shell.repo, nav = $('main-nav'), tenant = $('tenant'), who = $('who'), problems = $('problems-link');
     nav.hidden = tenant.hidden = who.hidden = !open;
     problems.hidden = true;
-    if (!open) return;
+    if (!open) { who.textContent = ''; return; } // nobody of a folder that is closed
     var m = shell.repo.model;
     tenant.textContent = m.settings.organisation || shell.storage.name;
     tenant.title = 'Data folder: ' + shell.storage.name;
@@ -155,24 +179,60 @@ Chrome or Edge.</p>`);
 
   function pageOf(route) {
     if (route.name === 'notfound') return CM.pages.notfound;
-    return CM.pages[route.name] || CM.pages.placeholder;
+    return own(CM.pages, route.name) ? CM.pages[route.name] : CM.pages.placeholder;
   }
+
+  // The texts of the files the forms of a view were drawn from, by the view's address: {'task:n1': text or null}. The
+  // page asks for them with ctx.seen while it draws, and with the same words when the form is sent (STO-0050).
+  var drawnFrom = {};
+  // @relation(STO-0050, scope=function)
+  function seenIn(url, drawing) {
+    return function (kind, id) {
+      var key = kind + ':' + (id || ''), texts = drawnFrom[url] || {};
+      if (own(texts, key)) return texts[key];
+      // asked only now, it would be the text as it is, not the one the form shows: a mistake of the page, said at once
+      if (!drawing()) throw new Error('The page did not ask for ctx.seen(' + key + ') when it was drawn.');
+      texts[key] = shell.repo.seen(kind, id);
+      return texts[key];
+    };
+  }
+
+  // The files as each view was drawn from them, by its address: what an action of a row was decided on. The repository may
+  // read them again without the view being drawn (a box being typed in has the keyboard).
+  var drawnOver = {};
+
+  // What was typed in the form of the view at `url` and is not saved, or null.
+  function typedAt(url) { return shell.formState && shell.formState.url === url ? shell.formState : null; }
 
   // What a page is given (Architecture.md, "How a page is built").
   // `redraw`: the view is drawn again where it stands (a refresh, an action, "Who am I?"), not reached by navigation.
-  function context(route, inPanel, redraw) {
-    var m = shell.repo.model, actor = W.actor(m, shell.who);
-    return {
+  // `by`: what the person did, when they did it (owner): {visit, over, form, key, box}, or {visit, offer}; none while
+  // the view is drawn, whose context a script of the page may keep.
+  function context(route, inPanel, redraw, by) {
+    var m = shell.repo.model, actor = W.actor(m, shell.who), form = typedAt(route.url);
+    var at = Object.assign({ page: !by, visit: shell.visit }, by, { url: route.url });
+    var ctx = {
       repo: shell.repo, model: m, route: route, actor: actor, can: W.permissions(actor, shell.readOnly),
       readOnly: shell.readOnly, demo: shell.demo, folderName: shell.storage.name, folderKey: shell.folder, version: CM.version,
-      panel: !!inPanel, redraw: !!redraw,
-      form: shell.formState && shell.formState.url === route.url ? shell.formState : null,
-      today: today, href: R.href, withQuery: function (changes, keepPage) { return R.withQuery(route, changes, keepPage); },
+      panel: !!inPanel, redraw: !!redraw, drawing: false,
+      tasks: null, // the tasks of TABS: none yet (PLAN.md, "Tasks")
+      form: form,
+      // the values a form shows, the record's (`stored`) or what was typed, and the errors under its fields
+      fill: function (name, stored) { return form && form.name === name ? form.values : stored; },
+      errors: function (name) { return form && form.name === name ? form.errors : {}; },
+      seen: seenIn(route.url, function () { return ctx.drawing; }),
+      // the text of a record's file that the view was drawn from, for an action of a row (STO-0047)
+      // @relation(STO-0047, scope=line)
+      shown: function (kind, id) { return by && by.over ? shell.repo.seen.call({ files: by.over }, kind, id) : undefined; },
+      now: shell.repo.instant(), today: today, href: R.href, withQuery: function (changes, keepPage) { return R.withQuery(route, changes, keepPage); },
       back: function (fallback) { var t = RT.backTarget(loadStack(), route.url); return t ? '#' + t : fallback; },
       // the view of page `hash` left last, with its sort, search and page (UI-0014), else `hash` itself
       backTo: function (hash) { var t = RT.backTargetOwn(loadStack(), R.parse(hash).url); return t ? '#' + t : hash; },
-      run: run, done: done, say: say, go: go, render: rerender
+      run: function (fn, opts) { return run(fn, opts, at); },
+      done: function (text, hash, tag, button) { return done(text, hash, tag, button, at); },
+      say: say, go: go, render: function () { again(at); }
     };
+    return ctx;
   }
 
   // A page that is drawn by a script (the Gantt, Budget, Priority map and Activity report, M8b) has `mount(view, ctx)`:
@@ -185,7 +245,13 @@ Chrome or Edge.</p>`);
   }
 
   function draw(target, route, inPanel, redraw) {
-    var page = pageOf(route), ctx = context(route, inPanel, redraw), body;
+    var page = pageOf(route), ctx = context(route, inPanel, redraw), body, form = ctx.form;
+    if (!inPanel) { shell.drawn = shell.repo.model; shell.stale = false; shell.refused = null; }
+    if (form) shell.refused = form; // its fields are drawn as typed: only `changed` says that they were
+    // a form shown again is still the one drawn from the older text
+    drawnFrom[route.url] = form && form.seen ? form.seen : {};
+    drawnOver[route.url] = new Map(shell.repo.files);
+    ctx.drawing = true;
     try {
       body = page.render(ctx);
       document.title = (page.title ? page.title(ctx) : 'ContractMgr') + ' · ' + (shell.repo.model.settings.organisation || shell.storage.name);
@@ -193,6 +259,7 @@ Chrome or Edge.</p>`);
       console.error(e);
       body = html`<h1>This page could not be shown</h1><p class="msg error">${e && e.message ? e.message : String(e)}</p>`;
     }
+    ctx.drawing = false;
     if (CM.pictures) { // the blob: addresses of the pictures of the view replaced, and of its side panel
       CM.pictures.release(target);
       var inner = inPanel ? null : target.querySelector('#detail-panel');
@@ -203,7 +270,32 @@ Chrome or Edge.</p>`);
     if (!inPanel && body && page.mount) {
       try { unmountPage = page.mount(target, ctx) || null; } catch (e) { console.error(e); H.put(target, html`<h1>This page could not be drawn</h1><p class="msg error">${e && e.message ? e.message : String(e)}</p>`); }
     }
-    return { page: page, ctx: ctx };
+    if (form && !form.shown) {
+      form.shown = true;
+      var left = E.leftOver(form.errors, form.fields || []); // the errors that none of its fields shows
+      if (left) say(left, 'error');
+      // @relation(UI-0021, scope=line)
+      var wrong = target.querySelector('.has-error input, .has-error select, .has-error textarea');
+      if (wrong) wrong.focus();
+    }
+    return page;
+  }
+
+  // A view drawn again where it stands loses its elements: which had the focus, and what was typed in a form that is
+  // no record's (`data-keep`: a box that adds a task), are put back.
+  // @relation(UI-0026, scope=function)
+  function standing() {
+    var active = document.activeElement, id = active && active.id && view.contains(active) ? active.id : null, kept = [];
+    view.querySelectorAll('form[data-keep]').forEach(function (f) { kept.push([f.getAttribute('data-form'), F.values(f)]); });
+    return function () {
+      view.querySelectorAll('form[data-keep]').forEach(function (f) {
+        kept.filter(function (k) { return k[0] === f.getAttribute('data-form'); }).forEach(function (k) {
+          Array.prototype.forEach.call(f.elements, function (el) { if ((el.type === 'text' || el.tagName === 'SELECT') && own(k[1], el.name)) el.value = k[1][el.name]; });
+        });
+      });
+      var el = id ? $(id) : null;
+      if (el && view.contains(el) && (!document.activeElement || !view.contains(document.activeElement))) el.focus({ preventScroll: true });
+    };
   }
 
   // Draw the current route; `isNew`: reached by navigation (scroll to the top, or back to where it was left).
@@ -211,37 +303,90 @@ Chrome or Edge.</p>`);
   // @relation(UI-0026, scope=function)
   function render(isNew) {
     if (!shell.repo) return;
-    var route = R.parse(location.hash);
-    var before = !isNew && shell.panel && shell.route && shell.route.url === route.url ? shell.panel.state() : null;
+    var route = R.parse(location.hash), same = !isNew && !!shell.route && shell.route.url === route.url;
+    var before = same && shell.panel ? shell.panel.state() : null, putBack = same ? standing() : null;
+    if (isNew) { shell.visit++; drawnFrom = {}; drawnOver = {}; }
     shell.route = route;
+    shell.day = today();
     document.body.classList.remove('has-panel'); // the view is drawn with its panel closed; wire() opens it again
     unmount();
-    var drawn = draw(view, route, false, !isNew);
-    shell.page = drawn.page;
-    // errors of a refused form that none of its fields shows (errors.leftOver)
-    if (shell.formState && shell.formState.url === route.url && !shell.formState.shown) {
-      shell.formState.shown = true;
-      var left = E.leftOver(shell.formState.errors, shell.formState.fields || []);
-      if (left) say(left, 'error');
-    }
+    shell.page = draw(view, route, false, !isNew);
     shell.panel = DP.wire(view, function (panel, hash) { draw(panel, R.parse(hash), true); }, before);
-    shell.dirty = false;
+    // what was typed and refused is still not saved
+    shell.dirty = !!(typedAt(route.url) || (before && typedAt(before.url)));
     arrived(route, isNew);
+    if (putBack) putBack();
   }
   function rerender() { render(false); }
+
+  // The forms whose content is a record's, to be saved with a button: not a filter, whose fields go to the address, nor
+  // the box of a todo, which is saved when it is ticked, nor a box that adds a task (`data-keep`).
+  // @relation(UI-0032, scope=line)
+  var RECORDS = 'form[data-form]:not([data-form="table-filter"]):not(.filters):not(.todo-check):not([data-keep])';
+
+  // Which form of the view: a page may have one of the same name in each row, told apart by its hidden fields.
+  function keyOf(form) {
+    return JSON.stringify([form.getAttribute('data-form')].concat(Array.prototype.filter.call(form.elements, function (el) { return el.type === 'hidden' && el.name; })
+      .map(function (el) { return [el.name, el.value]; })));
+  }
+
+  // The view drawn again without losing what is typed in its forms, but for the one just saved, refused or taken back,
+  // which the shell deals with apart: `except`, {name} or {key}.
+  // @relation(UI-0032, scope=function)
+  function again(except) {
+    var form = shell.refused, kept = [], but = except || {};
+    if (shell.dirty) {
+      view.querySelectorAll(RECORDS).forEach(function (f) {
+        var name = f.getAttribute('data-form'), key = keyOf(f);
+        if (name === but.name || key === but.key) return;
+        var changes = F.changes(f, form && form.name === name ? form.changed : []);
+        if (Object.keys(changes).length) kept.push([key, changes]);
+      });
+    }
+    rerender();
+    if (!kept.length) return;
+    view.querySelectorAll(RECORDS).forEach(function (f) {
+      var key = keyOf(f), i = kept.findIndex(function (k) { return k[0] === key; });
+      if (i < 0) return;
+      F.putBack(f, kept.splice(i, 1)[0][1]);
+      shell.dirty = true;
+    });
+  }
+
+  // For a script of a page that takes a form away (Cancel in the Log window): is something still typed in the others?
+  shell.settle = function () {
+    var form = shell.refused;
+    shell.dirty = !!(shell.route && typedAt(shell.route.url)) || Array.prototype.some.call(view.querySelectorAll(RECORDS), function (f) {
+      return Object.keys(F.changes(f, form && form.name === f.getAttribute('data-form') ? form.changed : [])).length > 0;
+    });
+  };
 
   function go(hash) {
     if (hash === null || hash === undefined) { rerender(); return; }
     if (location.hash === hash || (hash === '#/' && !location.hash)) rerender(); else location.hash = hash;
   }
 
-  // After an action that succeeded: a confirmation, and the view to show (null: this one, drawn again).
-  function done(text, hash, tag) {
+  // Has the person left the view of `at` for another?
+  function moved(at) { return at.visit !== shell.visit; }
+
+  // After an action that succeeded: a confirmation, which may offer something ({label, run(ctx)}: Undo), and the view to
+  // show (null: this one, drawn again). A person who left meanwhile stays where they are, with what they type.
+  // @relation(UI-0032, scope=function)
+  function done(text, hash, tag, button, at) {
+    if (text) say(text, tag || 'success', null, false, button);
+    paintBar();
+    if (moved(at)) { if (!shell.dirty) rerender(); return; }
+    if (hash === null || hash === undefined) {
+      // beside a form being typed in, an action of a message (Undo), or any action when the form is compared with the
+      // text it was drawn from (ctx.seen): drawn again, the form would no longer be the one of that text
+      if (shell.dirty && !at.form && (at.offer || Object.keys(drawnFrom[at.url] || {}).length)) return;
+      if (shell.formState && (!at.form || shell.formState.name === at.form)) shell.formState = null;
+      again(at);
+      return;
+    }
     shell.formState = null;
     shell.dirty = false;
-    if (text) say(text, tag || 'success');
-    paintBar();
-    go(hash === undefined ? null : hash);
+    go(hash);
   }
 
   /* ---------------- running a service: one way to show every refusal (ui/errors.js) ---------------- */
@@ -255,110 +400,218 @@ Chrome or Edge.</p>`);
     return p;
   }
 
-  // What the form being saved held when it was drawn from the records (set when it is submitted): a form drawn again with
-  // what was typed keeps the first one, or what was typed would count as what the folder had (STO-0045).
-  var formBase = {};
+  // What the form being saved held when it was drawn from the records: a form drawn again with what was typed keeps the
+  // first one, or what was typed would count as what the folder had (STO-0045).
   function baseOf(name, form) {
-    var s = shell.formState;
-    return s && s.name === name && s.url === shell.route.url && s.base ? s.base : F.initial(form);
+    var s = typedAt(shell.route.url);
+    return s && s.name === name && s.base ? s.base : F.initial(form);
   }
 
-  // The folder was read again after a conflict that can't be overwritten: the form is drawn again with what the person
-  // had changed in it, over the records as they are now. Returns whether it could be (the form may be gone with its
-  // record, or belong to no page's form at all).
+  // The form drawn again with what the person had changed in it (`sent`: shell.submitted), over the records as they are
+  // now. Returns whether it could be (the form may be gone with its record, or belong to no page's form at all).
   // @relation(STO-0045, scope=function)
-  function keepTyped(opts) {
-    var form = opts.form ? view.querySelector('form[data-form="' + opts.form + '"]') : null; // just drawn from the folder
+  // @relation(UI-0032, scope=function)
+  function keepTyped(opts, sent) {
+    var form = opts.form && sent ? view.querySelector('form[data-form="' + opts.form + '"]') : null; // as drawn from the folder
     if (!form) return false;
-    var now = F.initial(form);
-    shell.formState = { url: shell.route.url, name: opts.form, values: F.merged(opts.values || {}, formBase, now), errors: {},
-      fields: opts.fields || [], base: now, shown: true };
-    rerender();
-    shell.dirty = true; // not saved: the window's focus leaves the folder and the form as they are (STO-0035)
+    var now = F.initial(form), values = F.merged(opts.values || {}, sent.base, now);
+    (opts.typed || []).forEach(function (k) { values[k] = opts.values[k]; });
+    shell.formState = { url: shell.route.url, name: opts.form, values: values, errors: {}, fields: opts.fields || [], base: now,
+      changed: Object.keys(Object.assign({}, now, values)).filter(function (k) { return JSON.stringify(now[k]) !== JSON.stringify(values[k]); }),
+      seen: null, shown: true };
+    again({ name: opts.form }); // still not saved: the window's focus leaves the folder and the form as they are (STO-0035)
     return true;
   }
 
-  // `fn(repo)` calls a service; opts {form, values, fields}: the form to show again with the errors of a FormError.
+  // While an action runs the page says so, once it takes long enough to be seen (shell.css).
+  // @relation(UI-0034, scope=function)
+  function working(on) {
+    document.body.classList[on ? 'add' : 'remove']('working');
+    view.setAttribute('aria-busy', String(on));
+  }
+
+  // `fn(repo)` calls a service; opts {form, values, fields, typed}: the form to show again with the errors of a
+  // FormError; typed: the fields a script of the page fills when it is sent (the notes), always counted as changed.
   // Returns the service's result (true when it gives none), or false when it was refused.
   // @relation(STO-0006, scope=function)
   // @relation(UI-0003, scope=function)
-  async function run(fn, opts) {
-    opts = opts || {};
-    if (shell.busy) return false; // a second click while the first runs
+  // @relation(UI-0034, scope=function)
+  async function run(fn, opts, at) {
+    if (shell.busy || !shell.repo) return false; // a second click while the first runs
     shell.busy = true;
+    var free, repo = shell.repo, result = false, before;
+    shell.idle = new Promise(function (resolve) { free = resolve; });
+    working(true);
     clearMessages();
     try {
-      var result = await fn(shell.repo);
-      return result === undefined ? true : result;
-    } catch (e) {
-      return await failed(e, fn, opts);
+      if (shell.reading) await shell.reading; // or the save would find the folder read again under it
+      before = repo.model;
+      result = await attempt(fn, repo, opts || {}, at);
+      return result;
     } finally {
+      // refused after the folder was read again, and the page not drawn from it: at a later look (refreshNow)
+      if (result === false && repo.model !== before && repo.model !== shell.drawn) shell.stale = true;
       shell.busy = false;
+      working(false);
+      free();
     }
   }
 
-  async function failed(e, fn, opts) {
-    var d = E.describe(e, shell.repo.model);
+  async function attempt(fn, repo, opts, at) {
+    try {
+      var result = await fn(repo);
+      return result === undefined ? true : result;
+    } catch (e) {
+      return await failed(e, fn, repo, opts, at);
+    }
+  }
+
+  async function ask(question) {
+    working(false); // it is the person's turn
+    var answer = await question();
+    working(true);
+    return answer;
+  }
+
+  // @relation(UI-0021, scope=function)
+  // @relation(UI-0032, scope=function)
+  // @relation(STO-0044, scope=function)
+  async function failed(e, fn, repo, opts, at) {
+    var d = E.describe(e, repo.model), sent = shell.submitted;
     if (d.unexpected) console.error(e);
+    if (sent && (sent.url !== at.url || sent.name !== opts.form)) sent = null;
+    var but = opts.form ? { name: opts.form } : at;
+    // what was typed, to be shown again with the `errors` of its fields; the texts the form was drawn from stay (STO-0050)
+    var typed = function (errors) {
+      shell.formState = { url: at.url, name: opts.form, values: opts.values || {}, errors: errors, fields: opts.fields || [],
+        base: sent ? sent.base : null, changed: sent ? Object.keys(sent.changes) : [], seen: (sent && sent.seen) || drawnFrom[at.url] || {}, shown: false };
+    };
     if (d.show === 'form' && opts.form) {
-      shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: d.errors, fields: opts.fields || [], base: formBase };
-      rerender();
+      if (moved(at)) { say(d.text, 'error'); return false; }
+      typed(d.errors);
+      again(but);
       return false;
     }
     if (d.show === 'conflict') {
-      var choice = await DLG.conflict(d.text, d.overwrite);
-      if (choice === 'overwrite' && d.overwrite) {
-        try { var r = await fn(forcing(shell.repo)); return r === undefined ? true : r; } catch (e2) { return await failed(e2, fn, opts); }
-      }
-      if (choice === 'reload') {
-        try { await shell.repo.refresh(); } catch (e3) { say(E.describe(e3).text, 'error'); }
-        shell.formState = null;
-        paintBar();
-        rerender();
-        // @relation(STO-0044, scope=line)
-        if (!d.overwrite && keepTyped(opts)) say('The folder was read again; your change was not saved. The form keeps what you typed: check it and save again.', 'info');
-        else say('The folder was read again; your change was not saved.', 'info');
-      }
+      var choice = await ask(function () { return DLG.conflict(d.text, d.overwrite); });
+      if (moved(at)) return false; // the page asked about was left: nobody answered
+      if (choice === 'overwrite' && d.overwrite) return await attempt(fn, forcing(repo), opts, at);
+      if (choice === 'reload') await reloaded(d, opts, sent, at); else asSaved(opts, at);
       return false;
     }
     say(d.text, 'error', d.links, d.gone);
-    // written in part: a form keeps what was typed, as its record was not written (STO-0020)
+    // written in part, or the folder read again: a form keeps what was typed, as its record was not written
     // @relation(STO-0020, scope=line)
-    if (d.keep && opts.form) shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: {}, fields: opts.fields || [], base: formBase, shown: true };
-    if (d.reload) { paintBar(); rerender(); } // the folder was read again, or written in part: show it as it is
+    if (d.keep && opts.form && !moved(at)) typed({});
+    // read again, or written in part: show it as it is
+    if (d.reload) { paintBar(); if (!moved(at)) again(but); else if (!shell.dirty) rerender(); } else asSaved(opts, at);
     return false;
   }
 
-  /* ---------------- refresh when the window gets the focus (STO-0006) ---------------- */
+  // An action refused from a box of the page, or from a script of it (a drag), leaves the box as the person set it: the
+  // view is drawn again, so that it shows what is saved.
+  // @relation(UI-0034, scope=function)
+  function asSaved(opts, at) { if (!opts.form && (at.box || at.page) && !shell.dirty && !moved(at)) rerender(); }
 
-  var refreshing = false, refreshError = null; // the message of a reading that failed, removed once one succeeds
+  // "Reload" after a conflict: the folder as it is now, with what the person had changed in the form when its file can't
+  // be written over (STO-0045), else one click away (UI-0032).
+  // @relation(STO-0045, scope=function)
+  // @relation(UI-0032, scope=function)
+  async function reloaded(d, opts, sent, at) {
+    try { await shell.repo.refresh(); } catch (e) {
+      var failure = E.readFailed(e, shell.storage.name, 'refresh');
+      say(failure.text, 'error', null, failure.gone);
+      return; // the page stays as it is, with what was typed
+    }
+    paintBar();
+    if (moved(at)) { if (!shell.dirty) rerender(); return; }
+    shell.formState = null;
+    again(opts.form ? { name: opts.form } : at);
+    // @relation(STO-0044, scope=line)
+    if (!d.overwrite && keepTyped(opts, sent)) { say('The folder was read again; your change was not saved. The form keeps what you typed: check it and save again.', 'info'); return; }
+    if (!sent || !(opts.typed || Object.keys(sent.changes)).length) { say('The folder was read again; your change was not saved.', 'info'); return; }
+    say('The folder was read again; your change was not saved.', 'warning', null, false, { label: 'Put back what I typed', run: function () {
+      if (moved(at)) return;
+      clearMessages();
+      if (!keepTyped(opts, sent)) say('The form is no longer on this page, so nothing was put back.', 'info');
+    } });
+  }
+
+  /* ---------------- refresh when the window gets the focus (STO-0006), and each minute (STO-0051) ---------------- */
+
   // @relation(STO-0006, scope=function)
+  // @relation(STO-0035, scope=function)
+  // @relation(STO-0051, scope=function)
   async function refreshNow() {
-    if (!shell.repo || refreshing || shell.busy || document.querySelector('dialog[open]')) return;
+    if (!shell.repo || shell.reading || shell.busy || document.querySelector('dialog[open]')) return;
     // a form being typed in keeps the folder as it was read when the form was drawn: reading it again now would make
     // its save compare with the new texts and overwrite a colleague's change without asking (STO-0035); the save
     // finds the change itself and asks to reload or overwrite
     if (shell.dirty) return;
-    refreshing = true;
-    var before = shell.repo.model;
+    var repo = shell.repo, before = repo.model, read;
+    shell.reading = new Promise(function (resolve) { read = resolve; });
     try {
-      await shell.repo.refresh();
+      await repo.refresh();
+      if (shell.repo !== repo) return; // another folder was opened meanwhile
       if (refreshError) { refreshError.remove(); refreshError = null; } // the folder can be read again (F10)
-      if (shell.repo.model === before) return;
+      if (repo.model !== before) shell.stale = true;
+      if (!shell.stale) {
+        // midnight has passed: what is late is another thing
+        if (shell.day !== today() && !shell.dirty && !handling()) { paintBar(); rerender(); }
+        return;
+      }
+      // drawing the view ends a drag and closes a list of choices: it is drawn at a later look
+      if (handling()) return;
       paintBar();
       if (shell.dirty) say('Files of the data folder changed outside the application. The page shows them once this form is saved or left.', 'info');
       else { rerender(); say('The data folder changed outside the application; the page shows it now.', 'info'); }
     } catch (e) {
+      if (shell.repo !== repo) return;
       // @relation(STO-0037, scope=line)
       var failure = E.readFailed(e, shell.storage.name, 'refresh');
+      if (refreshError && refreshFailed === failure.text) return; // said once while it lasts, not again each minute
       if (refreshError) refreshError.remove();
+      refreshFailed = failure.text;
       refreshError = say(failure.text, 'error', null, failure.gone);
     } finally {
-      refreshing = false;
+      shell.reading = null;
+      read();
     }
   }
+
+  // Is the person in the middle of something that drawing the view again would end: a scope, a due date or the width of
+  // the Gantt's names being dragged, a list of choices open, a box or the notes being typed in? A box that adds a task is
+  // kept as it is (`data-keep`).
+  // @relation(STO-0051, scope=function)
+  function handling() {
+    if (view.querySelector('.dragging, .is-dragging, .gs-dragging')) return true;
+    var el = document.activeElement;
+    if (!el) return false;
+    if (el.isContentEditable || (el.classList && el.classList.contains('gw-handle'))) return true; // the notes; a due date moved with the arrows
+    if (el.tagName === 'SELECT' && shell.chosen) return false; // chosen, and only left with the keyboard
+    if (!/^(SELECT|TEXTAREA|INPUT)$/.test(el.tagName) || /^(checkbox|radio|button|submit)$/.test(el.type)) return false;
+    return !el.closest('form[data-keep]');
+  }
+
+  // Each minute while the page is seen: what others changed in a shared folder reaches the views.
+  // @relation(STO-0051, scope=line)
+  setInterval(function () { if (document.visibilityState === 'visible' && !handling()) refreshNow(); }, 60000);
   window.addEventListener('focus', refreshNow);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshNow(); });
+
+  /* ---------------- what is typed is not lost without asking (UI-0032) ---------------- */
+
+  // True when nothing typed would be lost, or the person agrees to lose it.
+  // @relation(UI-0032, scope=function)
+  async function mayLose(what) {
+    if (!shell.dirty) return true;
+    if (!(await DLG.confirm('The form has changes that are not saved: ' + what + ' loses them.', { danger: true, ok: 'Lose them' }))) return false;
+    shell.dirty = false;
+    shell.formState = null;
+    return true;
+  }
+  // @relation(UI-0032, scope=line)
+  window.addEventListener('beforeunload', function (ev) { if (shell.dirty) { ev.preventDefault(); ev.returnValue = ''; } });
 
   /* ---------------- a new version of the application (UI-0028) ---------------- */
 
@@ -375,17 +628,27 @@ Reload the page to use it; the page may then ask to reopen the data folder. <but
     var loses = shell.dirty ? 'The form has changes that are not saved: reloading the page loses them.'
       : shell.demo ? 'Reloading starts the demonstration again from the example data: the changes made in it are lost.' : '';
     if (loses && !(await DLG.confirm(loses + ' Reload anyway?', { danger: true, ok: 'Reload' }))) return;
+    shell.dirty = false; // answered: the browser does not ask again
     location.reload();
   }
   document.addEventListener('cm-update', updateReady);
 
   /* ---------------- opening a folder (STO-0001, STO-0003, STO-0004, STO-0005) ---------------- */
 
-  function showStart(error) {
+  // Nothing of the folder that is left is kept: what was typed, the messages and what they offer.
+  function forget() {
     unmount();
-    shell.repo = null; shell.storage = null; shell.route = null;
+    shell.formState = shell.refused = shell.submitted = null;
+    shell.dirty = shell.stale = false;
+    offers.clear();
+    clearMessages();
+  }
+
+  function showStart(error) {
+    forget();
+    shell.repo = shell.storage = shell.route = shell.panel = shell.drawn = null;
     document.body.classList.remove('has-panel');
-    paintBar(); paintBanner(); clearMessages();
+    paintBar(); paintBanner();
     document.title = 'ContractMgr';
     var r = shell.remembered;
     if (CM.pictures) CM.pictures.release(view);
@@ -414,20 +677,23 @@ ${CM.storage.canPick
       showStart(E.readFailed(e, storage.name, 'load').text); // a folder gone is said so, with Reopen and Choose (STO-0037)
       return;
     }
+    forget();
     shell.repo = repo; shell.storage = storage; shell.folder = folderKey; shell.demo = !!opts.demo; shell.readOnly = !!storage.readOnly;
-    shell.formState = null;
     try { shell.who = localStorage.getItem(W.key(folderKey)); } catch (e) { shell.who = null; }
-    paintBar(); paintBanner(); clearMessages();
+    paintBar(); paintBanner();
     render(true);
   }
 
+  // @relation(UI-0032, scope=function)
   async function chooseFolder() {
+    var dirty = shell.dirty, typed = shell.formState;
+    if (shell.busy || !(await mayLose('choosing another folder'))) return;
     try {
       var picked = await FOLDERS.pick();
       shell.remembered = { key: picked.key, name: picked.handle.name, handle: picked.handle };
       await open(new CM.storage.FolderStorage(picked.handle), 'folder:' + picked.key);
     } catch (e) {
-      if (e && e.name === 'AbortError') return; // the chooser was closed
+      if (e && e.name === 'AbortError') { shell.dirty = dirty; shell.formState = typed; return; } // the chooser was closed: the form is still there
       showStart('Could not use the folder: ' + (e && e.message ? e.message : String(e)));
     }
   }
@@ -451,78 +717,142 @@ ${CM.storage.canPick
     open(storage, 'files:' + storage.name);
   }
 
-  function closeFolder() {
+  // @relation(UI-0032, scope=function)
+  async function closeFolder() {
+    if (shell.busy || !(await mayLose('closing the folder'))) return;
     if (shell.demo) { location.href = location.pathname; return; }
     showStart();
   }
 
   /* ---------------- events, by delegation (SEC-0003) ---------------- */
 
-  // The page and the context of the element: the side panel draws another route than the view.
-  function owner(el) {
+  // The page and the context of the element: the side panel draws another route than the view. Asked when the person
+  // acts: after a question or a wait the view may be another, or drawn again from newer files. `form`: the form sent;
+  // `box`: a box or a choice that acts when it is changed.
+  // @relation(STO-0047, scope=function)
+  function owner(el, form, box) {
     var panel = el.closest && el.closest('#detail-panel');
-    var route = panel ? R.parse('#' + panel.getAttribute('data-panel-url')) : shell.route;
-    return { page: pageOf(route), ctx: context(route, !!panel) };
+    var route = panel ? R.parse('#' + panel.getAttribute('data-panel-url')) : shell.route, repo = shell.repo;
+    var by = { visit: shell.visit, over: drawnOver[route.url], box: !!box };
+    if (form) { by.form = form.getAttribute('data-form'); by.key = keyOf(form); }
+    return {
+      page: pageOf(route), context: function () { return context(route, !!panel, false, by); },
+      // is the page the person acted on still the one shown?
+      stands: function () {
+        if (shell.repo === repo && !moved(by)) return true;
+        if (shell.repo) say('The page changed while the question was open, so nothing was done.', 'info');
+        return false;
+      }
+    };
   }
 
   // An action of the page that owns `el`, called by a script of the page rather than by a click (the notes editor
   // gives a picture's bytes: journal.js 'rt-picture'). Returns what the action returns, or null.
   shell.invoke = async function (el, name, arg) {
     if (!shell.repo || !el) return null;
-    var o = owner(el), fn = o.page.actions && Object.prototype.hasOwnProperty.call(o.page.actions, name) ? o.page.actions[name] : null;
-    return fn ? fn(o.ctx, el, arg) : null;
+    var o = owner(el);
+    return own(o.page.actions, name) ? o.page.actions[name](o.context(), el, arg) : null;
   };
 
-  var SHELL_ACTIONS = { 'choose-folder': chooseFolder, 'reopen-folder': reopenFolder, 'close-folder': closeFolder, 'reload-app': reloadApp };
+  // @relation(UI-0033, scope=function)
+  async function takeOffer(el) {
+    var key = el.getAttribute('data-offer');
+    while (shell.busy) await shell.idle; // or it would be used up and do nothing
+    var run = offers.get(key);
+    offers.delete(key); // once: a second press finds nothing
+    if (run && shell.repo) await run(context(shell.route, false, false, { visit: shell.visit, offer: true }));
+  }
+
+  var SHELL_ACTIONS = { 'choose-folder': chooseFolder, 'reopen-folder': reopenFolder, 'close-folder': closeFolder, 'reload-app': reloadApp, offer: takeOffer };
+
+  async function act(el, ev) {
+    var name = el.getAttribute('data-action'), o = shell.repo ? owner(el, null, ev.type === 'change') : null; // before the question and the wait
+    if (el.hasAttribute('data-confirm') && (!(await DLG.confirm(el.getAttribute('data-confirm'), { danger: true })) || (o && !o.stands()))) return;
+    if (own(SHELL_ACTIONS, name)) { await SHELL_ACTIONS[name](el); return; }
+    if (!o) return;
+    // a box ticked while another action runs already shows its tick: it waits; a second press of a button is dropped (run)
+    // @relation(UI-0034, scope=line)
+    while (ev.type === 'change' && shell.busy) await shell.idle;
+    if (shell.repo && own(o.page.actions, name)) await o.page.actions[name](o.context(), el, ev);
+  }
 
   document.addEventListener('click', async function (ev) {
     if (ev.defaultPrevented) return;
     var a = ev.target.closest && ev.target.closest('a[href]');
     // a link that is an action of the page (the "+" of a journal opens a modal) leaves nothing
-    if (a && !ev.button && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && !a.hasAttribute('data-back') && !a.hasAttribute('data-back-own') &&
-      !a.hasAttribute('data-action')) leaving(a);
+    if (a && !ev.button && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && !a.hasAttribute('data-action')) {
+      var back = a.hasAttribute('data-back') || a.hasAttribute('data-back-own'), href = a.getAttribute('href') || '';
+      // @relation(UI-0032, scope=line)
+      if (shell.dirty && href.indexOf('#/') === 0) { // the link waits for the answer
+        ev.preventDefault();
+        if (!(await mayLose('leaving this page'))) return;
+        if (!back) leaving(a);
+        go(href);
+        return;
+      }
+      if (!back) leaving(a);
+    }
     var el = ev.target.closest && ev.target.closest('[data-action]');
-    if (!el || el.tagName === 'INPUT') return;
-    var name = el.getAttribute('data-action');
+    if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT') return; // those act when they change
     ev.preventDefault();
-    if (el.hasAttribute('data-confirm') && !(await DLG.confirm(el.getAttribute('data-confirm'), { danger: true }))) return;
-    if (Object.prototype.hasOwnProperty.call(SHELL_ACTIONS, name)) { SHELL_ACTIONS[name](); return; }
-    if (!shell.repo) return;
-    var o = owner(el), fn = o.page.actions && Object.prototype.hasOwnProperty.call(o.page.actions, name) ? o.page.actions[name] : null;
-    if (fn) await fn(o.ctx, el, ev);
+    await act(el, ev);
   });
+
+  // The fields of a filter go to the address, so that it can be kept and come back to (UI-0014, UI-0019).
+  // @relation(UI-0019, scope=function)
+  function filterBy(form) {
+    var changes = {}, values = F.values(form);
+    Array.prototype.forEach.call(form.elements, function (el) { if (el.name) changes[el.name] = own(values, el.name) ? values[el.name] : null; });
+    go(owner(form).context().withQuery(changes));
+  }
 
   document.addEventListener('submit', async function (ev) {
     var form = ev.target;
     if (!form || !form.matches || !form.matches('form[data-form]')) return;
     ev.preventDefault(); // nothing is sent anywhere (the policy forbids it: form-action 'none')
     if (!shell.repo) return;
-    var name = form.getAttribute('data-form'), o = owner(form), values = F.values(form);
+    var name = form.getAttribute('data-form'), values = F.values(form), box = form.matches('.todo-check'); // the box of a todo
+    if (name === 'table-filter') { filterBy(form); return; }
     // the button pressed, with its name and value, as a browser sends it (the distribution's mode, a period's Delete)
     // @relation(CTR-0034, scope=line)
     var by = ev.submitter;
     if (by && by.name && !by.disabled && by.form === form) values[by.name] = by.value;
-    if (name === 'table-filter') { go(R.withQuery(o.ctx.route, { q: values.q || '' })); return; }
-    if (form.hasAttribute('data-confirm') && !(await DLG.confirm(form.getAttribute('data-confirm'), { danger: true }))) return;
-    var fn = o.page.forms && Object.prototype.hasOwnProperty.call(o.page.forms, name) ? o.page.forms[name] : null;
-    if (!fn) return;
-    if (!shell.busy) formBase = baseOf(name, form);
-    await fn(o.ctx, values, form);
+    var o = owner(form, form, box);
+    if (form.hasAttribute('data-confirm') && (!(await DLG.confirm(form.getAttribute('data-confirm'), { danger: true })) || !o.stands())) return;
+    while (box && shell.busy) await shell.idle; // it already shows its tick
+    if (shell.busy || !shell.repo || !own(o.page.forms, name)) return; // busy: the same form, sent twice
+    var ctx = o.context(), before = ctx.form && ctx.form.name === name ? ctx.form.changed : [];
+    shell.submitted = { url: ctx.route.url, name: name, base: baseOf(name, form), changes: F.changes(form, before), seen: drawnFrom[ctx.route.url] };
+    await o.page.forms[name](ctx, values, form);
   });
 
-  document.addEventListener('change', function (ev) {
+  // @relation(STO-0007, scope=function)
+  // @relation(UI-0032, scope=function)
+  async function chooseWho(id) {
+    if (!(await mayLose('changing who you are'))) { paintBar(); return; }
+    shell.who = id || null;
+    try { if (shell.who) localStorage.setItem(W.key(shell.folder), shell.who); else localStorage.removeItem(W.key(shell.folder)); } catch (e) { /* this page only */ }
+    paintBar();
+    rerender();
+    var chosen = document.querySelector('select[data-who]');
+    if (chosen) chosen.focus(); // it was drawn again under the person's hand
+  }
+
+  document.addEventListener('change', async function (ev) {
     var t = ev.target;
-    if (t.matches('select[data-who]')) {
-      // @relation(STO-0007, scope=function)
-      shell.who = t.value || null;
-      try { if (shell.who) localStorage.setItem(W.key(shell.folder), shell.who); else localStorage.removeItem(W.key(shell.folder)); } catch (e) { /* this page only */ }
-      paintBar();
-      rerender();
-    } else if (t.matches('input[data-change="open-files"]')) openFiles(t);
+    if (t.tagName === 'SELECT') shell.chosen = true;
+    if (t.matches('select[data-who]')) await chooseWho(t.value);
+    else if (t.matches('input[data-change="open-files"]')) openFiles(t);
+    else if (t.matches('form[data-form="table-filter"] select, form[data-form="table-filter"] input[type="checkbox"]')) filterBy(t.form);
+    else if (t.matches('input[data-action], select[data-action]')) await act(t, ev);
   });
+
+  // A list of choices keeps the keyboard after the choice: the person is no longer in it until they touch it again.
+  // @relation(STO-0051, scope=line)
+  ['keydown', 'pointerdown'].forEach(function (type) { document.addEventListener(type, function () { shell.chosen = false; }, true); });
 
   document.addEventListener('input', function (ev) {
-    if (ev.target.closest && ev.target.closest('#view form[data-form]:not([data-form="table-filter"])')) shell.dirty = true;
+    if (ev.target.closest && ev.target.closest('#view ' + RECORDS)) shell.dirty = true;
   });
 
   // A page that saves by itself (the grid of real dates) sets shell.settled: a promise while its changes are being
@@ -534,6 +864,10 @@ ${CM.storage.canPick
     if (!shell.repo) return;
     clearMessages();
     var saving = shell.settled ? shell.settled() : null;
+    // a question about the page left (Back does not wait for it) ends without an answer; one about a change of the grid
+    // being saved is answered first
+    // @relation(STO-0047, scope=line)
+    if (!saving) DLG.close();
     if (saving) await saving;
     if (!shell.repo) return;
     if (shell.formState && shell.route && shell.formState.url !== R.parse(location.hash).url) shell.formState = null;

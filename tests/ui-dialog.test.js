@@ -106,3 +106,18 @@ test('dialog: a conflict that can\'t be overwritten offers Cancel and Reload onl
     }
   }
 });
+
+// @relation(STO-0047, scope=function)
+test('dialog: close() ends the question that is open without an answer; with none open, or one already answered, nothing', async () => {
+  const w = world();
+  w.CM.dialog.close();
+  const answer = w.CM.dialog.conflict('people.toml was changed');
+  w.CM.dialog.close();
+  assert.deepEqual(await settled(answer), { v: null });
+  assert.equal(w.removed.length, 1);
+  assert.deepEqual(w.focused.at(-1), 'back');
+  w.CM.dialog.close();
+  assert.equal(w.removed.length, 1);
+  const next = w.CM.dialog.confirm('?');
+  assert.equal(await settled(next), 'pending', 'closing one does not answer the next');
+});

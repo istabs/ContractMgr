@@ -328,6 +328,19 @@ Changed from the plan:
 - The security review (a separate agent, Fable 5.2, high) found no loss of data in silence in about 700 000 generated files, one medium finding and five low ones, all fixed with a test that failed first: a note written by an earlier version with a line like a mark of a merge was refused with its whole file; the problems of many bad files were counted in quadratic time; keys of up to 32 parts still let 5 MB take 1 GB (now 4 parts); a folder such as `taſks`, which a disk takes for `tasks`, was not recognised; the writer left out a value of another type without a word; and the page was not told to draw itself again after a problem of the folder found while saving.
 - `ui/errors.js` changed already: a save refused because its file is no longer understood, or in use, draws the page again and keeps what was typed. For a file in use the text typed was lost before.
 
+### T2 done
+
+Done on 2026-12-27. The shell gives the pages what the task pages count on, with TABS's tests for it and new ones for the pages here ([Architecture](documentation/Architecture.md#the-shell-m5)). `ctx.tasks` is `null`. Every page of the example was compared before and after as in T1, with the same markup, and the forms, conflicts, questions, grids and the refresh each minute were walked in headless Chrome.
+
+Changed from the plan:
+
+- After *Reload*, TABS always offers *Put back what I typed*. Here that holds for a file with one record; a file with many keeps the typed fields at once, as STO-0045 already asked.
+- Forms of the same name in one page (a row each) are told apart by their hidden fields. TABS has no such page.
+- The grids of dates and people save without drawing the page again. The shell therefore keeps apart what was read from outside (`shell.stale`), or their own save would be reported as made elsewhere.
+- Left for later: the bell and the counts of tasks (T3, T6), and TABS's refusal to run inside another site's frame (its number 0007 of SEC).
+- TABS began its own M9 (restricted folders) meanwhile, and gave four numbers of STO that are used here to it. They are renamed in `tools/tabs/uids.json`, with numbers reserved here. T3 copies a TABS that is committed, and looks first at what M9 changed in `model.js` and in the task services.
+- For T3: TABS builds the address of its demonstration as `?` alone, not from `location.pathname`, which is wrong for an address that begins with two slashes. Take that with the demonstration of the tasks.
+
 ## Which model and effort for each milestone
 
 Three rules behind the table:

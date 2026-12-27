@@ -37,6 +37,17 @@ table.data.problems tr.problem-error td:first-child { color: var(--danger); }
 table.data.roles td { vertical-align: middle; }
 table.data.roles tr.has-error select { border-color: var(--danger); }
 .cm-dialog { background: var(--bg); color: var(--fg); max-width: 30rem; }
+.msg.warning { background: var(--err-bg); } /* stays until the next action, as an error */
+.msg.warning button { margin-left: .4rem; }
+/* what a confirmation offers, such as Undo (UI-0033); the toast stays ten seconds, so not over the menubar */
+.toast button[data-action] { flex: none; border: 1px solid currentColor; border-radius: 4px; background: none; color: inherit; padding: .1rem .5rem; cursor: pointer; }
+#toast-stack:has(button[data-action]) { top: calc(var(--top-h, 3rem) + .5rem); }
+
+/* An action that takes longer than a moment says that it runs (UI-0034): a short one shows nothing. */
+body.working { cursor: progress; }
+body.working::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 200; background: var(--accent); opacity: 0;
+  animation: working .2s .25s forwards; }
+@keyframes working { to { opacity: 1; } }
 .cm-dialog button.danger.default { background: var(--danger); color: var(--bg); border-color: var(--danger); }
 
 /* M6c: a picture of the notes that the data folder does not have, or that is not a picture (JRN-0009): an empty box */

@@ -32,6 +32,7 @@
 // @relation(STO-0025, scope=file)
 // @relation(STO-0037, scope=file)
 // @relation(STO-0044, scope=file)
+// @relation(STO-0047, scope=file)
 // @relation(CTR-0023, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
@@ -82,7 +83,8 @@
     if (e && e.name && Array.isArray(e.blockers) && Object.prototype.hasOwnProperty.call(e, 'errors')) {
       // a ServiceError: Forbidden, NotFound, Unreadable (its message names the files and what to do), the refusals
       var links = e.blockers.map(function (b) { return blockerLink(m, b); }).filter(Boolean);
-      return { show: 'message', text: text, links: links, reload: false };
+      // Changed: the page showed an older record, so it is drawn again (STO-0047)
+      return { show: 'message', text: text, links: links, reload: e.name === 'Changed' };
     }
     return { show: 'message', text: text, links: [], reload: false, unexpected: true };
   }

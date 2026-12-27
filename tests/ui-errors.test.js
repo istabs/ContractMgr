@@ -114,3 +114,9 @@ test('readFailed: opening and reading again; a folder gone is never "could not b
   assert.deepEqual(E.readFailed(other, 'd', 'refresh'), { text: 'The data folder could not be read again (The request is not allowed). The page shows what it read before.', gone: false });
   assert.equal(E.readFailed('boom', '<b>', 'load').text, 'The folder "<b>" could not be read: Something went wrong: boom', 'escaped by the shell when shown');
 });
+
+// @relation(STO-0047, scope=function)
+test('describe: an action refused because the page showed an older record draws the page again; other refusals do not', () => {
+  const of = (name) => E.describe(C.ServiceError('x', { name }), M.build(files())).reload;
+  assert.deepEqual(['Changed', 'Forbidden', 'NotFound', 'Unreadable'].map(of), [true, false, false, false]);
+});

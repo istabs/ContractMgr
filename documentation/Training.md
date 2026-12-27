@@ -27,6 +27,7 @@ First follow [Installation](Installation.md) as far as *Open the application*: a
 3. If the menubar shows **⚠ problems**, open it: each line names the file and what is wrong; fix the file and come back to the window.
 4. If the menubar says **roles unknown**, `settings.toml` has a problem: the problems list names it. Everyone reads; a person whose role it does not give changes nothing until it is fixed.
 5. If a red message says the data folder is **no longer there**, reconnect the drive or put the folder back, or press **Choose the folder again…**. Nothing is lost: the page keeps what it read and saves nothing meanwhile.
+6. In the demonstration (`index.html?demo`), as an administrator, open a contract's **Edit**, change a word and press **Tenders** in the menubar. Result to expect: the page asks before it leaves. Answer **Cancel**: the form is as you left it.
 
 ## Module 2: suppliers, the model of every list (editor, administrator)
 

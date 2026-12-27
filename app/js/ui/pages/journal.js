@@ -384,6 +384,8 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
     if (!dialog) return;
     if (dialog.open && dialog.close) dialog.close();
     dialog.remove();
+    var shell = root.CM && root.CM.shell;
+    if (shell && shell.settle) shell.settle(); // what was typed in it is given up: nothing is asked about it (UI-0032)
   }
 
   // The "+" of the journal: the Log modal (the link's own page, journal-add, when there is no document).
@@ -416,6 +418,7 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
         var host = dialog.parentNode;
         closeModal(dialog);
         openModal(host, modalHtml(ctx, kind, rec, values, errors));
+        if (root.CM && root.CM.shell) root.CM.shell.dirty = true; // shown again as typed, and still not saved (UI-0032)
       }
       return { errors: errors };
     }
@@ -512,7 +515,9 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
   // @relation(JRN-0001, scope=function)
   // @relation(JRN-0002, scope=function)
   // @relation(JRN-0005, scope=function)
+  // @relation(UI-0032, scope=function)
   function renderNotes(ctx, kind, rec, entry) {
+    var typed = ctx.form && ctx.form.name === 'journal-notes' ? ctx.form : null; // written and not saved
     return html`<p><a data-back href="${detailHref(kind, rec.id)}">‹ Back</a></p>
 <h1>Notes</h1>
 <p class="muted">${titleOf(kind, rec)} · ${entry.date} · ${entry.description}</p>
@@ -537,7 +542,7 @@ ${linkPicker()}
     <input type="file" accept="${ACCEPT}" hidden data-rt-file aria-label="Picture to insert">
   </div>
   <div class="rt-editor journal-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Notes" spellcheck="true"
-       data-rt-editor data-max-mb="${MAX_MB}">${editorNotes(entry.body)}</div>
+       data-rt-editor data-max-mb="${MAX_MB}">${editorNotes(typed ? typed.values.notes : entry.body)}</div>
   <p class="muted" role="status" data-rt-status>Pictures: PNG, JPEG, GIF or WebP, up to ${MAX_MB} MB.</p>
 </form>
 ${F.actions({})}`;
@@ -550,7 +555,8 @@ ${F.actions({})}`;
   async function saveNotes(ctx, values) {
     var kind = kindOf(ctx.route), id = ctx.route.params.id, entryId = ctx.route.params.entry;
     var notes = typeof values.notes === 'string' ? values.notes : '';
-    if (await ctx.run(function (repo) { return KINDS[kind].service.update_journal_notes(repo, ctx.actor, id, entryId, notes); })) ctx.done('Notes saved.', back(ctx, kind, id));
+    if (await ctx.run(function (repo) { return KINDS[kind].service.update_journal_notes(repo, ctx.actor, id, entryId, notes); },
+      { form: 'journal-notes', values: { notes: notes }, typed: ['notes'] })) ctx.done('Notes saved.', back(ctx, kind, id));
   }
 
   // A picture chosen, pasted or dropped in the editor (notes-editor.js gives its bytes): written to images/ by the
