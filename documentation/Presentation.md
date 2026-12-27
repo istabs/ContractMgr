@@ -52,9 +52,13 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ---
 
-## Status: version 1.11.0
+## Status: version 1.11.1
 
 Since 1.2.0 ContractMgr2 has one thing ContractMgr does not: tenders can take the real dates of their phases from the WABS instance that runs their procedure ([WABS Sync](WABS%20Sync.md)). It is manual and reviewed: a person marks a tender and names its instance, presses *Sync* on the tender or *Check now* on the page of all marked tenders, reads what would change, chooses for each date changed in both places, and applies. A second folder, WABS's, is only read; nothing in WABS changes, and none of its code runs here. A folder without `wabs-sync.toml` and tenders not marked are exactly as before. A heavier design (a plugin mechanism, a live panel, WABS's engine inside ContractMgr2, two-way sync) was rejected.
+
+### Release 1.11.1
+
+- **A file that holds many records is never written over** (settings, people, suppliers, scopes, procedure types, highlights): *Overwrite* could lose records added on another computer and take back a contract number given there. Only *Reload* is offered, and the form keeps what was typed, to save again (STO-0044, STO-0045).
 
 ### Release 1.11.0
 
