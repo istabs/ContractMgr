@@ -4,19 +4,21 @@
 			"path": "."
 		},
 		{
-			"path": "../../Work/CtrMgr-data/2027"
+			"path": "../TABS"
 		}
 	],
 	"settings": {
 		"files.readonlyInclude": {
 			"**/*.csv": true,
 			"/Users/abs/Projects/ContractMgr/**": true,
-			"/Users/abs/Projects/WABS/**": true
+			"/Users/abs/Projects/WABS/**": true,
+			"/Users/abs/Projects/TABS/**": true
 		},
 		"readonlyPaths.patterns": [
 			"**/*.csv",
 			"/Users/abs/Projects/ContractMgr/**",
-			"/Users/abs/Projects/WABS/**"
+			"/Users/abs/Projects/WABS/**",
+			"/Users/abs/Projects/TABS/**"
 		],
 		"files.readonlyExclude": {}
 	}
