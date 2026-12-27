@@ -253,6 +253,8 @@ Several people can use the same folder through a synchronisation service. Each t
 
 When you save a record whose file was changed elsewhere since the page read it, nothing is written and you are asked: **Reload** reads the folder again and shows the other change (yours is not saved; make it again), **Overwrite** saves yours over it, **Cancel** does neither. If the record was **deleted** elsewhere, the question says so: **Overwrite** writes it again.
 
+**Overwrite** is offered for contracts and tenders, which have a file each. The settings and roles, people and titles, suppliers, scopes, procedure types and highlights are kept many to a file, and writing over that file would lose what others added to it, so there you are offered only **Reload** and **Cancel**. After **Reload** the form keeps the fields you had changed and shows the others as they are now: check it and press Save again. If someone changed the same field as you, the form shows your text, and saving it replaces theirs.
+
 Every save first reads again what changed in the folder: a supplier, person, scope, tender or contract you pick that someone deleted meanwhile is refused under its field, and a generated contract number is never one that a contract made elsewhere already took.
 
 If a save wrote some files and failed on another (the drive filled up, a file was locked), the message says what was written and what was not, and the form keeps what you typed: press **Reload** to see the folder as it is, then save again.

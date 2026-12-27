@@ -12,7 +12,10 @@
  * A file is "changed outside" when its text is not the text this repository last read or wrote: the time of a file
  * is only a hint (a synchronisation client may touch it without a change, or change it within the same millisecond).
  * Before writing anything, save() checks every file it is about to write; if one was changed it throws a RepoError
- * with code 'conflict' and writes nothing; {force: true} overwrites (the person chose to). A file with an error
+ * with code 'conflict' and writes nothing; {force: true} overwrites (the person chose to), but never a file that holds
+ * many records (settings.toml, people.toml, scopes.toml...: every kind of toml-io without an id): written over whole,
+ * the records others added meanwhile, or a contract number they were given, would be lost for one name changed. That
+ * conflict has overwrite: false, and the person reloads and makes the change again (STO-0044). A file with an error
  * (model.blocked) is not written, or the part that was not understood would be lost (code 'blocked'). When a write
  * fails after others succeeded, the model keeps what was written and the error has code 'partial' with the paths
  * written and the one that failed: the services write in an order that leaves a readable folder (Data Format).
@@ -43,6 +46,7 @@
 // @relation(STO-0027, scope=file)
 // @relation(STO-0028, scope=file)
 // @relation(STO-0037, scope=file)
+// @relation(STO-0044, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('./util.js') : root.CM.util, node ? require('./toml-io.js') : root.CM.tomlIo,
@@ -328,7 +332,7 @@
   // @relation(STO-0006, scope=function)
   // @relation(STO-0020, scope=function)
   Repo.prototype._write = async function (plan, force) {
-    var conflicts = [], removed = [], created = false;
+    var conflicts = [], removed = [], whole = [], created = false;
     for (var i = 0; i < plan.length; i++) {
       var known = this.files.get(plan[i].path), now;
       try { now = await this.storage.read(plan[i].path, plan[i].bytes ? 0 : IO.MAX_FILE); } catch (e) {
@@ -340,18 +344,28 @@
       if ((now && now.text === null) || nowText !== knownText) {
         conflicts.push(plan[i].path);
         if (!now && known) removed.push(plan[i].path);
+        // a file of many records that is there; one deleted outside holds nothing to lose, and may be written again
+        else if (IO.kindOf(plan[i].path).id === null) whole.push(plan[i].path);
       }
     }
     // a file removed outside may be the whole folder gone: say so, rather than offer to write it again; and a new file
     // is not written into a folder put in its place (STO-0037)
     if (removed.length || (created && this.files.size)) this._notEmptied(await this._scan());
+    // asked or not, a file of many records is not written over
+    // @relation(STO-0044, scope=line)
+    if (whole.length) {
+      var one = whole.length === 1;
+      throw RepoError('conflict', whole.join(', ') + (one ? ' was' : ' were') + ' changed outside the application since ' + (one ? 'it was' : 'they were') +
+        ' read. ' + (one ? 'It holds' : 'They hold') + ' many records, so ' + (one ? 'it is' : 'they are') +
+        ' not written over: reload to see the change, then make yours again.', { paths: whole, removed: [], overwrite: false });
+    }
     if (conflicts.length && !force) {
       // a file deleted outside is said so: overwriting writes it again (F10)
       var all = removed.length === conflicts.length;
       throw RepoError('conflict', (conflicts.length === 1 ? conflicts[0] + ' was' : conflicts.join(', ') + ' were') +
         (all ? ' deleted outside the application since ' + (conflicts.length === 1 ? 'it was' : 'they were') + ' read. Reload to see ' +
           (conflicts.length === 1 ? 'it' : 'them') + ' gone, or overwrite to write ' + (conflicts.length === 1 ? 'it' : 'them') + ' again.'
-          : ' changed outside the application since it was read. Reload to see the change, or overwrite it.'), { paths: conflicts, removed: removed });
+          : ' changed outside the application since it was read. Reload to see the change, or overwrite it.'), { paths: conflicts, removed: removed, overwrite: true });
     }
     var written = [];
     try {

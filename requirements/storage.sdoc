@@ -59,7 +59,8 @@ TITLE: A change made elsewhere is never overwritten without asking
 STATEMENT: >>>
 Before saving a record the system shall check that its file was not changed since
 it was read (its text, not only its time or size), and if it was, write nothing
-and ask whether to reload or to overwrite. A file that was added, removed or
+and ask whether to reload or to overwrite (only to reload, for a file that holds
+many records: STO-0044). A file that was added, removed or
 replaced by a folder since it was read counts as changed. Two actions started at
 the same time in the page (a double click) shall not overwrite each other: the
 one built from data the other has since changed shall be refused and write
@@ -455,7 +456,8 @@ read again, a message that stays shall say so and the page shall keep what it
 showed, until the folder is read again successfully; a folder that is no longer
 there shall be said so, with a way to choose it again (STO-0037). A save refused
 because its file changed elsewhere shall ask, in a dialog, to reload (the change
-typed is not saved) or to overwrite; when the file was deleted elsewhere the
+typed is not saved) or, when the file may be overwritten (STO-0044), to
+overwrite; when the file was deleted elsewhere the
 question shall say so, and overwriting writes it again.
 <<<
 
@@ -571,4 +573,30 @@ key that identifies the folder chosen, as "Who am I?" is (STO-0033), never under
 its name, so that another folder, also one of the same name, starts from nothing.
 The choices that name no record (the theme, page or side panel, the view and
 detail of the Budget) are kept for the browser, as in the original.
+<<<
+
+[REQUIREMENT]
+UID: STO-0044
+TITLE: A file of many records is never written over whole
+STATEMENT: >>>
+When a file that holds many records (settings.toml, people.toml, suppliers.toml,
+scopes.toml, scopes-history.toml, tender-types.toml or highlights.toml) was changed
+elsewhere since it was read, the system shall write nothing, whether or not the
+person chose to overwrite, and offer only to reload: written over whole, it would
+lose the records others added meanwhile, and settings.toml would take back a
+contract number given on another computer (CTR-0010). A contract or a tender, which
+has a file of its own, may still be overwritten when the person chooses to
+(STO-0006). A file that was deleted elsewhere may be written again.
+<<<
+
+[REQUIREMENT]
+UID: STO-0045
+TITLE: A form keeps what was typed when its change has to be made again
+STATEMENT: >>>
+When the person reloads because the file could not be overwritten (STO-0044), the
+form shall be drawn again with each field the person had changed as typed and every
+other field as the folder has it now, so that saving again makes the person's change
+and undoes nobody else's. The system shall say that the change is not saved yet, and
+treat the form as one with a change not yet saved (STO-0035). When the form can no
+longer be shown, because its record is gone, only the message shall be shown.
 <<<

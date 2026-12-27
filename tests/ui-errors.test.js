@@ -15,9 +15,11 @@ const L = require('../app/js/services/lookups.js');
 const M = require('../app/js/model.js');
 const { files } = require('./example.js');
 
-test('conflict: a question, Reload or Overwrite, with the files', () => {
+// @relation(STO-0044, scope=function)
+test('conflict: a question, Reload or Overwrite, with the files; no Overwrite when the conflict does not allow it', () => {
   const d = E.describe(RepoError('conflict', 'suppliers.toml was changed outside', { paths: ['suppliers.toml'] }));
-  assert.deepEqual(d, { show: 'conflict', text: 'suppliers.toml was changed outside', paths: ['suppliers.toml'] });
+  assert.deepEqual(d, { show: 'conflict', text: 'suppliers.toml was changed outside', paths: ['suppliers.toml'], overwrite: true });
+  assert.equal(E.describe(RepoError('conflict', 'x', { overwrite: false })).overwrite, false);
   assert.deepEqual(E.describe(RepoError('conflict', 'x')).paths, []);
 });
 

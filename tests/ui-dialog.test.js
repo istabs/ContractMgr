@@ -21,6 +21,7 @@ function world() {
     remove() { removed.push(this); },
     querySelector(q) { return q === 'button.default' ? buttons.find((b) => /default/.test(b.cls || '')) || null : buttons[0] || null; },
     set innerHTML(text) {
+      this.html = text;
       buttons.length = 0;
       for (const m of text.matchAll(/<button type="button" data-i="(\d+)"(?: class="([^"]*)")?>/g)) {
         buttons.push({ i: m[1], cls: m[2], getAttribute: () => m[1], closest: function () { return this; }, focus() { focused.push(this); } });
@@ -90,4 +91,18 @@ test('dialog: confirm answers false to Escape; the focus starts on OK', async ()
   const yes = w2.CM.dialog.confirm('?');
   w2.fire('click', { target: w2.buttons.find((b) => b.i === '1') });
   assert.deepEqual(await settled(yes), { v: true });
+});
+
+// @relation(STO-0044, scope=function)
+test('dialog: a conflict that can\'t be overwritten offers Cancel and Reload only; otherwise the three', async () => {
+  for (const [overwrite, answers] of [[false, [null, 'reload']], [true, [null, 'overwrite', 'reload']], [undefined, [null, 'overwrite', 'reload']]]) {
+    for (let i = 0; i < answers.length; i++) {
+      const w = world();
+      const answer = w.CM.dialog.conflict('people.toml was changed', overwrite);
+      assert.equal(w.buttons.length, answers.length);
+      assert.equal(/Overwrite/.test(w.dlg.html), overwrite !== false);
+      w.fire('click', { target: w.buttons[i] });
+      assert.deepEqual(await settled(answer), { v: answers[i] });
+    }
+  }
 });

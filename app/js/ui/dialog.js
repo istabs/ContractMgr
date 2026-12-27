@@ -5,12 +5,14 @@
  *
  *   ask(text, buttons)  a promise of the value of the button pressed, or null (Escape, closed)
  *   confirm(text, opts) a promise of true (OK) or false; opts {ok: label, danger: true}
- *   conflict(text)      'reload', 'overwrite' or null: a file was changed outside the application (STO-0006)
+ *   conflict(text, overwrite)  'reload', 'overwrite' or null: a file was changed outside the application (STO-0006);
+ *                       overwrite false: it may not be written over, so only reloading is offered (STO-0044)
  */
 // @relation(STO-0006, scope=file)
 // @relation(SEC-0003, scope=file)
 // @relation(UI-0022, scope=file)
 // @relation(STO-0035, scope=file)
+// @relation(STO-0044, scope=file)
 (function (root) {
   'use strict';
   var H = root.CM.html, html = H.html;
@@ -58,8 +60,9 @@
       .then(function (v) { return v === true; });
   }
 
-  function conflict(text) {
-    return ask(text, [{ label: 'Cancel', value: null }, { label: 'Overwrite', value: 'overwrite', cls: 'danger' }, { label: 'Reload', value: 'reload', cls: 'default' }]);
+  function conflict(text, overwrite) {
+    var buttons = [{ label: 'Cancel', value: null }, { label: 'Overwrite', value: 'overwrite', cls: 'danger' }, { label: 'Reload', value: 'reload', cls: 'default' }];
+    return ask(text, overwrite === false ? [buttons[0], buttons[2]] : buttons);
   }
 
   (root.CM = root.CM || {}).dialog = { ask: ask, confirm: confirm, conflict: conflict };

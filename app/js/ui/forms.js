@@ -14,6 +14,9 @@
  *                                  form of its own with data-confirm; opts: {form, canDelete, deleteMessage}
  *   values(form)                   {name: value} of a form of the page (browser): text as typed, a checkbox
  *                                  present only when ticked, a multiple select as a list
+ *   initial(form)                  the same for what the form held when it was drawn, whatever was typed since
+ *   merged(typed, base, now)       a form drawn again on newer records: what the person changed (typed is not base) as
+ *                                  typed, everything else as it is now (STO-0045)
  *   keepStored(options, stored, labelOf)  the choices with the stored links that are not among them (STO-0040)
  */
 // @relation(UI-0010, scope=file)
@@ -121,5 +124,37 @@ ${opts.canDelete ? html`<form id="record-delete-form" method="post" data-form="d
     return out;
   }
 
-  return { BLANK: BLANK, field: field, form: form, names: names, actions: actions, values: values, keepStored: keepStored };
+  // Browser: what a form of the page held when it was drawn (the default* of its controls), as values() gives it.
+  // @relation(STO-0045, scope=function)
+  function initial(formEl) {
+    var out = {};
+    Array.prototype.forEach.call(formEl.elements, function (el) {
+      if (!el.name || el.disabled || el.type === 'submit' || el.type === 'button') return;
+      if (el.type === 'checkbox' || el.type === 'radio') { if (el.defaultChecked) out[el.name] = el.value || 'on'; return; }
+      if (el.tagName === 'SELECT') {
+        var drawn = Array.prototype.filter.call(el.options, function (o) { return o.defaultSelected; }).map(function (o) { return o.value; });
+        // a select drawn with none chosen shows its first option
+        out[el.name] = el.multiple ? drawn : drawn.length ? drawn[drawn.length - 1] : el.options.length ? el.options[0].value : '';
+        return;
+      }
+      out[el.name] = el.defaultValue;
+    });
+    return out;
+  }
+
+  // The values of a form drawn again after the folder was read again: a field the person did not change shows what the
+  // folder has now, or saving again would undo what somebody else changed there. An absent name is a box not ticked.
+  // @relation(STO-0045, scope=function)
+  function merged(typed, base, now) {
+    var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+    var get = function (o, k) { return has(o, k) ? JSON.stringify(o[k]) : null; };
+    var out = {};
+    Object.keys(Object.assign({}, now, base, typed)).forEach(function (k) {
+      var from = get(typed, k) === get(base, k) ? now : typed;
+      if (has(from, k)) out[k] = from[k];
+    });
+    return out;
+  }
+
+  return { BLANK: BLANK, field: field, form: form, names: names, actions: actions, values: values, initial: initial, merged: merged, keepStored: keepStored };
 });

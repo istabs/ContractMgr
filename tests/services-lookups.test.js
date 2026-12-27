@@ -337,3 +337,28 @@ test('people: a manager of only an archived or only a planned contract can\'t be
     assert.equal(repo.storage.files['people.toml'].text, before, label);
   }
 });
+
+// ---- "Overwrite" (the shell runs the service again with every save forced) and the records others added
+
+// @relation(STO-0044, scope=function)
+test('Overwrite never loses a record added elsewhere to the same file: people, suppliers, types', async () => {
+  const { Repo } = require('../app/js/repo.js');
+  const cases = [
+    ['suppliers.toml', (r, name) => L.save_supplier(r, EDITOR, null, { name })],
+    ['people.toml', (r, name) => L.save_title(r, EDITOR, null, { name })],
+    ['tender-types.toml', (r, name) => L.save_type(r, ADMIN, null, { code: name })]
+  ];
+  for (const [file, add] of cases) {
+    const here = await world(), there = new Repo(here.storage);
+    await there.load();
+    await add(there, 'Theirs');
+    const forcing = Object.create(here);
+    forcing.save = (c, o) => here.save(c, Object.assign({}, o, { force: true }));
+    forcing.refresh = (o) => here.refresh(o);
+    await add(forcing, 'Mine').catch((e) => assert.equal(e.code + e.overwrite, 'conflictfalse', file));
+    assert.match(here.storage.files[file].text, /Theirs/, file);
+    await here.refresh();
+    await add(here, 'Mine');
+    assert.match(here.storage.files[file].text, /Theirs[\s\S]*Mine|Mine[\s\S]*Theirs/, file);
+  }
+});
