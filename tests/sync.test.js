@@ -690,6 +690,9 @@ test('check: an instance found and then gone, a WABS folder gone, a tender file 
   const read = w.wabs.read.bind(w.wabs);
   w.wabs.read = async () => null;
   assert.match((await one(w.repo, w.wabs)).reason, /2026-12-14-fornecimento-de-mobiliario\.toml is no longer in the WABS folder\.$/);
+  // saved in another encoding: said so, not read with its accents broken (STO-0014)
+  w.wabs.read = async () => ({ text: null, notText: true, size: 9, lastModified: 1 });
+  assert.match((await one(w.repo, w.wabs)).reason, /2026-12-14-fornecimento-de-mobiliario\.toml is not UTF-8 text, so it is not read\.$/);
   w.wabs.read = read;
   w.wabs.gone = true;
   assert.match((await one(w.repo, w.wabs)).reason, /^The WABS folder "wabs" is no longer there/);

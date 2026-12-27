@@ -299,6 +299,34 @@ Three reviews go to a separate agent on Fable 5.2 at high effort, given the chan
 - the security review, in S2;
 - a final `/code-review` of the three branches, in S3. It looks for lost updates, any path where the WABS folder could be written, and markup that changed for unmarked tenders.
 
+## Tasks
+
+Added on 2026-12-27, after 1.11.1, with the user: the tasks of TABS (`../TABS`) inside ContractMgr2, in place of todos where tasks are on. The base is TABS's guide, *Plugging into ContractMgr2*. Decided with the user: a folder without tasks keeps its todos as they are; old todos become tasks on request, and their entries stay as notes; the tasks may be in the contracts folder (`tasks/`, found by itself) or in a folder of their own, which is connected as the WABS folder is; with a folder of their own, people and roles are that folder's, and "Who am I?" is matched by reference.
+
+One milestone per session, in this order. Each ends with `npm test` green, `npm run stamp`, requirements, tests, documents and UAT in the same branch, merged `--no-ff`; and each compares every page of `example/`, for each role, before and after.
+
+| | What | Branch | Version | `/model`, effort |
+|---|---|---|---|---|
+| T1 | format, model and repository | `feat/tasks-format` | | Opus 5.6, high |
+| T2 | the shell: what the task pages count on (`ctx.seen`, the refresh each minute, a toast with a button…); `changes` and `putBack` of `ui/forms.js` | `feat/tasks-shell` | | Opus 5.6, high |
+| TB | in the TABS project: links to contracts followed, `#/tasks/new` given a link, its compatibility test and its guide | | | Sonnet 5.6, medium |
+| T3 | the task pages, tasks in the contracts folder; TABS's `services/common.js` as `task-common.js` | `feat/tasks-pages` | 1.12.0 | Sonnet 5.6, medium |
+| T4 | a folder of its own for the tasks | `feat/tasks-folder` | 1.13.0 | Opus 5.6, high |
+| T5 | tasks in place of todos; *Move todos to tasks* | `feat/tasks-for-todos` | 1.14.0 | Opus 5.6, high |
+| T6 | alerts and calendar; closing | `feat/tasks-alerts` | 1.15.0 | Sonnet 5.6, medium |
+
+The security reviews (T1, T4) and the final review (T6) go to a separate agent on Fable 5.2 at high effort, given the changed files and not the author's conclusions.
+
+### T1 done
+
+Done on 2026-12-27. The two kinds of file, the model's lists, tasks, tags and relations, and the repository's walk of `tasks/` are merged from TABS and tested with TABS's own tests ([Architecture](documentation/Architecture.md#the-tasks-of-tabs-t1)). No page shows a task yet. What reading and writing gained from TABS holds for every file of the folder and is listed in [Differences](<documentation/Differences from ContractMgr.md#files-changed-or-saved-by-another-program-t1>). Every page of the example was compared before and after, for the three people and for nobody (91 addresses each): the same markup.
+
+Changed from the plan:
+
+- `services/common.js` is neither merged nor aliased: four of its functions have the same name in both projects and do different things. TABS's file comes in T3 as `services/task-common.js`, and TB says so in TABS's guide.
+- `changes` and `putBack` of `ui/forms.js` move to T2, with the shell that uses them.
+- `ui/errors.js` changed already: a save refused because its file is no longer understood, or in use, draws the page again and keeps what was typed. For a file in use the text typed was lost before.
+
 ## Which model and effort for each milestone
 
 Three rules behind the table:

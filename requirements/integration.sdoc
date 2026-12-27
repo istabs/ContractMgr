@@ -1,0 +1,21 @@
+[DOCUMENT]
+TITLE: Tasks of TABS in ContractMgr2
+
+[REQUIREMENT]
+UID: INT-0001
+TITLE: One data folder for contracts and tasks
+STATEMENT: >>>
+The system shall read and write the tasks of a data folder, all of them under tasks/, in
+the files and the layout of TABS, and settings.toml and people.toml shall mean the same to
+both applications, so that each opens and changes the same folder without a problem. A
+folder without tasks/ shall be read and written exactly as before tasks existed.
+<<<
+
+[REQUIREMENT]
+UID: INT-0002
+TITLE: A folder read for its tasks only
+STATEMENT: >>>
+The system shall be able to use a data folder for its tasks only: it then reads and writes
+settings.toml, people.toml and what is under tasks/, and neither reads, changes nor reports
+any other file of that folder.
+<<<

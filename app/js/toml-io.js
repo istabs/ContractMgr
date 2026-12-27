@@ -6,7 +6,7 @@
  * Reading returns {kind, path, id, data, problems, blocked}. A problem is {level, file, where, message}:
  *   error   - something was not understood and is not in `data` (a field, an entry, or the whole file). The file is
  *             `blocked`: the application must not write it until it is fixed, or the part not understood would be lost.
- *   warning - a rule of a single field is broken (too long, blank, negative). The value is kept as written.
+ *   warning - a rule of a single field is broken (too long, blank, negative, not a link). The value is kept as written.
  */
 // @relation(STO-0011, scope=file)
 // @relation(STO-0014, scope=file)
@@ -49,6 +49,14 @@
   var FORECAST_DISTS = ['manual', '9x5', '24x7', 'monthly', 'annual'];
   var KINDS = ['note', 'todo'];
   var SMALL = 32767; // PositiveSmallIntegerField
+  // the tasks (T1), as TABS declares them
+  var STATUSES = ['todo', 'doing', 'waiting', 'done'];
+  var PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent'];
+  var COLOURS = ['grey', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
+  var UNITS = ['days', 'weeks', 'months', 'years'];
+  var WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+  var MOST = Number.MAX_SAFE_INTEGER;
+  var LINK = /^[a-z]{1,20}:[a-z0-9][a-z0-9-]{0,39}$/; // kind:id (LNK-0001)
   // A key of [synced]: a field of the tender, as a path ("phases.go.real_on"): a name, then names or ids (SYN-0001)
   var SYNCED_KEY = /^[a-z][a-z0-9_]{0,39}(?:\.[a-z0-9][a-z0-9_-]{0,39}){0,3}$/;
 
@@ -63,6 +71,8 @@
   var DEFAULT_TIME_ZONE = 'Europe/Lisbon'; // the original's TIME_ZONE
   var id = f('id', 'id', { required: true });
   var created = f('created_at', 'datetime');
+
+  var MINUTES = { lo: 0, hi: 525600 }; // before the due moment of a task: at most a year of 365 days
 
   // A journal entry: a note (the default) or a todo, with its owner, due date and completion.
   // @relation(JTD-0001, scope=line)
@@ -157,6 +167,43 @@
       top: [str('url', { max: 2000 })],
       arrays: [{ name: 'bindings', fields: [str('workflow', { required: true, max: 200, nonblank: true }), str('from', { required: true, max: 300 }),
         str('to', { required: true, max: 100 }), str('type', { required: true, max: 30 })] }]
+    },
+    // Everything of the tasks is under tasks/, declared exactly as TABS declares it, so that one folder serves both
+    // applications (INT-0001; tests/tasks-format.test.js compares the two). `strict`: see serialize.
+    // The lists, and what the folder says about alerts. In memory `data.lists`.
+    // @relation(LST-0001, scope=line)
+    lists: {
+      path: 'tasks/tasks.toml', strict: true,
+      top: [f('remind_at', 'time'), f('remind_before', 'int', MINUTES)], // @relation(ALR-0002, scope=line)
+      arrays: [{ name: 'lists', fields: [id, str('name', { required: true, max: 100, nonblank: true }),
+        f('colour', 'enum', { values: COLOURS, def: 'grey' }), f('position', 'int', { lo: -MOST, hi: MOST }), f('archived', 'bool'), created] }]
+    },
+    // @relation(TSK-0001, scope=line)
+    task: {
+      path: 'tasks/items/<id>.toml', strict: true,
+      top: [str('title', { required: true, max: 300, nonblank: true }), f('list', 'id'),
+        f('status', 'enum', { values: STATUSES, def: 'todo' }), f('priority', 'enum', { values: PRIORITIES, def: 'none' }),
+        f('start', 'date'), f('due', 'date'), f('due_time', 'time'),
+        // @relation(REC-0001, scope=line)
+        f('repeat', 'inline', { orNull: true, fields: [f('every', 'int', { required: true, lo: 1, hi: 999 }), f('unit', 'enum', { required: true, values: UNITS }),
+          f('weekdays', 'strs', { values: WEEKDAYS }), f('day', 'int', { lo: 1, hi: 31 }),
+          f('from', 'enum', { values: ['due', 'done'], def: 'due' }), f('until', 'date')] }),
+        f('assignee', 'id'), f('tags', 'strs', { max: 50, nonblank: true }),
+        f('links', 'strs', { pattern: LINK, like: 'a link such as contract:12' }), // @relation(LNK-0001, scope=line)
+        f('position', 'int', { lo: -MOST, hi: MOST }), f('archived', 'bool'),
+        // No moment of the last change is kept: a line that every save rewrites makes two people's changes to one task
+        // collide in a git merge, whatever they changed (Gate A).
+        // @relation(TSK-0005, scope=line)
+        created, f('created_by', 'id'), f('done_at', 'datetime'), f('done_by', 'id'), str('notes')],
+      arrays: [
+        // the order of a checklist is the order in which it was written: the person's own
+        // @relation(TSK-0003, scope=line)
+        { name: 'checklist', sort: asWritten, fields: [id, str('text', { required: true, max: 300, nonblank: true }), f('done', 'bool')] },
+        // @relation(ALR-0001, scope=line)
+        { name: 'reminders', fields: [id, f('before', 'int', MINUTES), f('at', 'datetime')] },
+        // @relation(REC-0002, scope=line)
+        { name: 'completions', sort: byMoment, fields: [f('at', 'datetime', { required: true }), f('by', 'id'), f('due', 'date')] }
+      ]
     }
   };
 
@@ -170,6 +217,13 @@
   function byKey(a, b) {
     var x = a.key.toUpperCase(), y = b.key.toUpperCase();
     return x < y ? -1 : x > y ? 1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+  }
+  function asWritten() { return 0; } // sort() is stable
+  // completions have no id: by moment, then by the due date they had, then by who
+  function byMoment(a, b) {
+    var x = [a.at, a.due || '', a.by || ''], y = [b.at, b.due || '', b.by || ''];
+    for (var i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+    return 0;
   }
   function byIdField(a, b) { return U.compareIds(a.id, b.id); }
 
@@ -186,8 +240,40 @@
     str: 'text', date: 'a date YYYY-MM-DD', datetime: 'a date and time with its zone, such as 2026-01-02T09:00:00Z',
     money: 'an amount such as "1234.50" (at most 12 digits before the point and 2 after)', int: 'a whole number',
     bool: 'true or false', id: 'an id (lower-case letters, digits and hyphens, at most 40)', ids: 'a list of ids',
-    enum: 'one of', inline: 'a table', imap: 'a table of phases and days', rows: 'a list of tables'
+    time: 'a time HH:MM, such as "14:30"', strs: 'a list of texts', enum: 'one of', inline: 'a table', imap: 'a table of phases and days', rows: 'a list of tables'
   };
+
+  // A list of problems that keeps, of each file, the first MAX_PROBLEMS errors and as many warnings, and counts the rest:
+  // one file of 5 MB could give half a million, and a page no browser draws (Gate A). `close` adds the entries that say
+  // how many were left out; an error is never hidden by warnings, nor the other way round.
+  var MAX_PROBLEMS = 100, MAX_WHERE = 120;
+  // @relation(STO-0014, scope=function)
+  function problemList(list) {
+    var counts = new Map();
+    // a list that already has the problems of the reader goes on with its counts, and says how many are left out once
+    for (var i = list.length - 1; i >= 0; i--) {
+      var p = list[i], more = p.where === '' && /^has (\d+) more (?:error|warning)s?, not listed$/.exec(p.message);
+      if (!counts.has(p.file)) counts.set(p.file, { error: 0, warning: 0 });
+      counts.get(p.file)[p.level] += more ? +more[1] : 1;
+      if (more) list.splice(i, 1);
+    }
+    return {
+      add: function (level, file, where, message) {
+        if (!counts.has(file)) counts.set(file, { error: 0, warning: 0 });
+        // the place names a key or an id as the file gives it, which can be as long as the file
+        if (where.length > MAX_WHERE) where = where.slice(0, MAX_WHERE) + '…';
+        if (++counts.get(file)[level] <= MAX_PROBLEMS) list.push({ level: level, file: file, where: where, message: message });
+      },
+      close: function () {
+        counts.forEach(function (n, file) {
+          ['error', 'warning'].forEach(function (level) {
+            var more = n[level] - MAX_PROBLEMS;
+            if (more > 0) list.push({ level: level, file: file, where: '', message: 'has ' + more + ' more ' + level + (more === 1 ? '' : 's') + ', not listed' });
+          });
+        });
+      }
+    };
+  }
 
   // The value of `field` read from `v`, or FAIL. A string is exactly what TOML says it is: nothing is trimmed.
   function readValue(field, v) {
@@ -204,17 +290,28 @@
         if (v instanceof Date && typeof v.isDateTime === 'function' && (!v.isDateTime() || v.isLocal())) return FAIL;
         var instant = U.instantOf(v);
         return instant === undefined ? FAIL : instant;
+      // 24 hours, "14:30"; TOML's own time (14:30:00, without seconds of its own) is read too
+      case 'time':
+        if (v instanceof Date && typeof v.isTime === 'function') {
+          if (!v.isTime()) return FAIL;
+          v = v.toISOString().replace(/:00\.000$/, '');
+        }
+        return U.isTime(v) ? v : FAIL;
       case 'money':
         var cents = U.centsOf(v);
         return cents === undefined ? FAIL : cents;
       case 'int':
-        return typeof v === 'number' && Number.isInteger(v) && v >= field.lo && v <= field.hi ? v : FAIL;
+        return typeof v === 'number' && Number.isInteger(v) && v >= field.lo && v <= field.hi ? v + 0 : FAIL; // -0 is 0
       case 'bool':
         return typeof v === 'boolean' ? v : FAIL;
       case 'id':
         return U.isId(v) ? v : FAIL;
       case 'ids':
         if (!Array.isArray(v) || !v.every(U.isId)) return FAIL;
+        return Array.from(new Set(v));
+      // a list of texts, the same one kept once; with `values`, only those
+      case 'strs':
+        if (!Array.isArray(v) || !v.every(function (x) { return typeof x === 'string' && (!field.values || field.values.indexOf(x) >= 0); })) return FAIL;
         return Array.from(new Set(v));
       case 'enum':
         return field.values.indexOf(v) >= 0 ? v : FAIL;
@@ -249,15 +346,31 @@
     switch (field.type) {
       case 'str': return '';
       case 'bool': return false;
-      case 'ids': case 'rows': return [];
+      case 'ids': case 'rows': case 'strs': return [];
       case 'imap': return {};
       case 'enum': return field.def === undefined ? null : field.def;
       case 'inline':
+        // a table that is not there is nothing (null), not a table of empty fields, where the schema says so: `if
+        // (task.repeat)` must mean what it says
+        if (field.orNull) return null;
         var o = {};
         field.fields.forEach(function (s) { o[s.name] = emptyOf(s); });
         return o;
       default: return null;
     }
+  }
+
+  function expected(field) {
+    return EXPECT[field.type] + (field.type === 'enum' ? ' ' + field.values.join(', ') : field.type === 'strs' && field.values ? ' among ' + field.values.join(', ')
+      : field.type === 'int' ? ' from ' + field.lo + ' to ' + field.hi : '');
+  }
+
+  var REPORTED = { reported: true };
+  function readInline(field, v, report, where) {
+    if (!isTable(v)) return FAIL;
+    var wrong = false;
+    var value = readFields(v, field.fields, function (level, at, message) { wrong = wrong || level === 'error'; report(level, at, message); }, where);
+    return wrong ? REPORTED : value;
   }
 
   // An object with every field of `fields` read from the table `raw` (absent ones empty), or null when a required
@@ -277,13 +390,16 @@
         }
         return;
       }
-      var value = readValue(field, v);
+      // a table inside a field is read as a record of its own, so that what is wrong in it is said where it is; with
+      // anything wrong in it, all of it is left out: half a repetition is another repetition
+      var value = field.type === 'inline' && report ? readInline(field, v, report, here) : readValue(field, v);
+      if (value === REPORTED) { out[field.name] = emptyOf(field); return; }
       if (value === FAIL) {
         out[field.name] = emptyOf(field);
         // inside an inline table any failure fails the table; elsewhere an optional field is dropped (and the file
         // blocked) and the rest is kept
         if (!report || field.required) ok = false;
-        if (report) report('error', here, 'is ' + show(v) + ', not ' + EXPECT[field.type] + (field.type === 'enum' ? ' ' + field.values.join(', ') : ''));
+        if (report) report('error', here, 'is ' + show(v) + ', not ' + expected(field));
         return;
       }
       out[field.name] = value;
@@ -304,10 +420,19 @@
   // @relation(TND-0002, scope=function)
   // @relation(TND-0009, scope=function)
   // @relation(ACT-0008, scope=function)
+  // @relation(TSK-0002, scope=function)
   function checkRules(field, value, where, report) {
     if (field.type === 'str') {
       if (field.max && U.charLength(value) > field.max) report('warning', where, 'is longer than ' + field.max + ' characters');
       if (field.nonblank && !U.collapse(value)) report('warning', where, 'is blank');
+    }
+    if (field.type === 'strs') {
+      value.forEach(function (x, i) {
+        var at = where + '[' + (i + 1) + ']';
+        if (field.max && U.charLength(x) > field.max) report('warning', at, 'is longer than ' + field.max + ' characters');
+        if (field.nonblank && !U.collapse(x)) report('warning', at, 'is blank');
+        if (field.pattern && !field.pattern.test(x)) report('warning', at, 'is ' + show(x) + ', not ' + field.like);
+      });
     }
     if (field.type === 'money' && field.min === 0 && value < 0) report('warning', where, "can't be negative");
     if (field.type === 'rows') {
@@ -348,8 +473,7 @@
           return;
         }
         var v = readValue(m.value, table[k]);
-        if (v === FAIL) report('error', m.name + '.' + k, 'is ' + show(table[k]) + ', not ' + EXPECT[m.value.type] +
-          (m.value.type === 'enum' ? ' ' + m.value.values.join(', ') : ''));
+        if (v === FAIL) report('error', m.name + '.' + k, 'is ' + show(table[k]) + ', not ' + expected(m.value));
         else out[k] = v;
       });
     });
@@ -377,7 +501,8 @@
 
   // smol-toml turns an impossible day into another one without a word (2026-02-30 becomes 2026-03-02), and keeps
   // no trace of what was written. So the text is scanned for dates outside strings and comments first: the first
-  // that is not a day of the calendar, {line, date}, or null.
+  // that is not a day of the calendar, {line, date}, or null. What stands before a "=" is a key, not a date: an id such
+  // as 2026-02-30 is one.
   // @relation(STO-0014, scope=function)
   function impossibleDate(text) {
     var i = 0, n = text.length, line = 1, c;
@@ -402,8 +527,12 @@
       }
       if (c >= '0' && c <= '9' && !/[A-Za-z0-9_-]/.test(text.charAt(i - 1))) {
         var m = /^\d{4}-\d{2}-\d{2}/.exec(text.substr(i, 10));
-        if (m && !U.isDate(m[0])) return { line: line, date: m[0] };
         while (i < n && /[A-Za-z0-9_:.+-]/.test(text.charAt(i))) i++;
+        if (m && !U.isDate(m[0])) {
+          var next = i;
+          while (text.charAt(next) === ' ' || text.charAt(next) === '\t') next++;
+          if (text.charAt(next) !== '=') return { line: line, date: m[0] };
+        }
         continue;
       }
       i++;
@@ -414,15 +543,26 @@
   var RECORD_FILE = /^(contracts|tenders)\/([^/]+)\.toml$/;
   var IMAGE_FILE = /^images\/([^/]+)\.(png|jpg|gif|webp)$/; // JRN-0005: no SVG
   var IMAGE_EXTS = ['png', 'jpg', 'gif', 'webp'];
+  var TASK_FILE = /^tasks\/items\/([^/]+)\.toml$/;
+  var FOLDERS = ['contracts', 'tenders', 'images', 'tasks', 'tasks/items']; // the folders the application reads, besides the top
+  var CALENDAR = 'tasks/calendar.ics'; // the calendar the application writes when asked and never reads
+  // Chrome and Edge write a file aside, as "<name>.crswap" in the same folder, and swap it in when it is complete: seen
+  // by another tab or another person of a shared folder while a save is under way, it is no problem to report (STO-0028)
+  var SWAP = /.\.crswap$/;
+
+  var ONE_FILE = {}; // path -> kind, of the kinds that are one file each
+  Object.keys(SCHEMAS).forEach(function (k) { if (SCHEMAS[k].path.indexOf('<id>') < 0) ONE_FILE[SCHEMAS[k].path] = k; });
 
   // What a path of the data folder holds: {kind, id, ext} or null when the application does not use it.
   // Hidden files (.DS_Store), files in other folders and files at the top that are not TOML are ignored by the loader
   // without a word; a file inside those folders that is not a record or a picture, and a TOML file at the top that is
   // not one of ours, are reported (roleOf, pathFile).
   function kindOf(path) {
-    for (var kind in SCHEMAS) if (SCHEMAS[kind].path === path) return { kind: kind, id: null };
+    if (Object.prototype.hasOwnProperty.call(ONE_FILE, path)) return { kind: ONE_FILE[path], id: null };
     var m = RECORD_FILE.exec(path);
     if (m) return { kind: m[1] === 'contracts' ? 'contract' : 'tender', id: m[2] };
+    m = TASK_FILE.exec(path);
+    if (m) return { kind: 'task', id: m[1] };
     m = IMAGE_FILE.exec(path);
     if (m) return { kind: 'image', id: m[1], ext: m[2] };
     return null;
@@ -440,45 +580,56 @@
 
   // Should the loader read `path`, and how? 'toml' (read and parsed), 'image' (its size only), 'report' (its size
   // only: what is wrong with it depends on its path alone, see pathFile) or 'ignore' (not listed, no problem).
+  // `only`: the kinds a repository reads (a folder of tasks of its own, INT-0002): any other file is ignored, for it is
+  // of no concern to the tasks.
   // @relation(STO-0028, scope=function)
   // @relation(STO-0029, scope=function)
-  function roleOf(path) {
+  function roleOf(path, only) {
     var name = path.split('/').pop();
-    if (!name || name.charAt(0) === '.') return 'ignore';
-    var what = kindOf(path);
+    if (!name || name.charAt(0) === '.' || path === CALENDAR || SWAP.test(name)) return 'ignore';
+    var what = kindOf(path), inTasks = /^tasks\/(items\/)?[^/]+$/.test(path);
+    if (only && (what ? only.indexOf(what.kind) < 0 : inTasks ? only.indexOf('task') < 0 : !copyOf(path, only))) return 'ignore';
     if (what && what.kind === 'image') return 'image';
     if (what) return what.id === null || U.isId(what.id) ? 'toml' : 'report';
-    if (/^(contracts|tenders|images)\//.test(path)) return 'report';
+    if (/^(contracts|tenders|images)\//.test(path) || inTasks) return 'report';
     return path.indexOf('/') < 0 && /\.toml$/i.test(name) ? 'report' : 'ignore';
   }
 
-  // The file at the top of the folder that `name` looks like a copy of ("suppliers (1).toml" -> "suppliers.toml"):
-  // the longest of the application's names whose stem starts it, ignoring case; null when none does.
-  var TOP_FILES = Object.keys(SCHEMAS).map(function (k) { return SCHEMAS[k].path; }).filter(function (p) { return p.indexOf('/') < 0; });
-  function copyOf(name) {
-    var lower = name.toLowerCase(), best = null;
-    TOP_FILES.forEach(function (p) {
+  // The file of the application that `path` looks like a copy of ("suppliers (1).toml" -> "suppliers.toml",
+  // "tasks/tasks 2.toml" -> "tasks/tasks.toml"): the longest name of the same folder whose stem starts it, ignoring
+  // case; null when none does. Where another word is no concern of the application (tasks/, or a repository of `only`
+  // some kinds) the next character may not be a letter: "peoples.toml" is no copy there.
+  function copyOf(path, only) {
+    var lower = path.toLowerCase(), best = null, strict = !!only || lower.indexOf('/') >= 0;
+    if (!/\.toml$/.test(lower)) return null;
+    Object.keys(ONE_FILE).forEach(function (p) {
       var stem = p.slice(0, -'.toml'.length);
-      if (lower.indexOf(stem) === 0 && (!best || p.length > best.length)) best = p;
+      if ((only && only.indexOf(ONE_FILE[p]) < 0) || lower.indexOf(stem) !== 0 || lower.indexOf('/', stem.length) >= 0) return;
+      if (strict && /[a-z]/.test(lower.charAt(stem.length))) return;
+      if (!best || p.length > best.length) best = p;
     });
     return best;
   }
 
   // The entry of a file the loader does not read, because what is wrong with it depends on its path alone (role
-  // 'report'): a name that is not an id, a file in contracts/, tenders/ or images/ that is not one of the application,
+  // 'report'): a name that is not an id, a file in contracts/, tenders/, images/ or tasks/ that is not one of the application,
   // or a TOML file at the top of the folder that is not one of its files, such as a synchronisation client's copy.
   // @relation(STO-0028, scope=function)
   // @relation(STO-0029, scope=function)
   function pathFile(path) {
-    var what = kindOf(path), message;
+    var what = kindOf(path), original = what ? null : copyOf(path), message;
     if (what && what.id !== null && !U.isId(what.id)) {
       // e.g. "12 (conflicted copy).toml" left by a synchronisation client
       message = 'has a name that is not an id: compare it with the record it copies, then remove or rename it';
-    } else if (!what && path.indexOf('/') < 0 && /\.toml$/i.test(path)) {
-      var original = copyOf(path);
-      message = original
-        ? 'looks like a copy of ' + original + ', such as a synchronisation client leaves when two people change it at once, and is not read: compare it with ' + original + ', copy into that file what is missing, then remove the copy'
-        : 'is not a file of the application and is not read: move it out of the data folder';
+    } else if (original && path.toLowerCase() === original) {
+      // the same name on a disk that ignores capitals: the application would write over it (STO-0048)
+      message = 'is ' + original + ' written with other capitals, so it is not read: rename it to ' + original.split('/').pop();
+    } else if (original) {
+      message = 'looks like a copy of ' + original + ', such as a synchronisation client leaves when two people change it at once, and is not read: compare it with ' + original + ', copy into that file what is missing, then remove the copy';
+    } else if (/^tasks\//.test(path)) {
+      message = 'is not a file of the application and is not read: move it out of this folder';
+    } else if (path.indexOf('/') < 0 && /\.toml$/i.test(path)) {
+      message = 'is not a file of the application and is not read: move it out of the data folder';
     } else {
       message = 'is not a file of the data folder';
     }
@@ -496,18 +647,76 @@
         ': another program, such as a synchronisation client, may be using it. It is read again when the window gets the focus' }] };
   }
 
+  // The entry of a file whose bytes are not UTF-8 (saved by an editor in another encoding, or not a text at all): its
+  // accents can't be told, so nothing of it is read (storage.js, asText).
+  // @relation(STO-0014, scope=function)
+  function notTextFile(path) {
+    var what = kindOf(path);
+    return { kind: what ? what.kind : null, path: path, id: what ? what.id : null, data: null, blocked: true,
+      problems: [{ level: 'error', file: path, where: '', message: 'is not UTF-8 text, so it is not read: open it in the editor that saved it and save it again with the encoding UTF-8' }] };
+  }
+
+  // The line of a key of more than MAX_PARTS parts, or 0. The parser makes a table of each part, so one key of a file
+  // under 5 MB took more than 1 GB (TABS's M8 audit). Dots inside texts and comments are not parts of a key.
+  var MAX_PARTS = 32;
+  // @relation(STO-0014, scope=function)
+  function tooDeep(text) {
+    var parts = 0, line = 1, i = 0, n = text.length;
+    while (i < n) {
+      var c = text[i];
+      if (c === '"' || c === "'") {
+        var three = text.startsWith(c + c + c, i), end = three ? c + c + c : c;
+        for (i += end.length; i < n && !text.startsWith(end, i); i++) {
+          if (text[i] === '\n') { if (!three) { end = ''; break; } line++; } // a text of one line left open: the parser says so
+          else if (c === '"' && text[i] === '\\') { i++; if (text[i] === '\n') line++; }
+        }
+        i += end.length;
+        // a text of several lines may end with one or two quotes of its own
+        while (three && text[i] === c) i++;
+        continue;
+      }
+      if (c === '#') { while (i < n && text[i] !== '\n') i++; continue; }
+      if (c === '\n') { line++; parts = 0; } else if (c === '=' || c === ',' || c === '{') parts = 0;
+      else if (c === '.' && ++parts >= MAX_PARTS) return line;
+      i++;
+    }
+    return 0;
+  }
+
   // Read one file of the data folder. `path` is relative to the folder ("contracts/12.toml").
   // @relation(STO-0014, scope=function)
   function parseFile(path, text) {
-    var what = kindOf(path), problems = [], blocked = false;
+    var what = kindOf(path), problems = [], found = problemList(problems), blocked = false;
     function report(level, where, message) {
-      problems.push({ level: level, file: path, where: where, message: message });
+      found.add(level, path, where, message);
       if (level === 'error') blocked = true;
     }
     if (!what || (what.id !== null && !U.isId(what.id))) return pathFile(path);
     var result = { kind: what.kind, path: path, id: what.id, data: null, problems: problems, blocked: false };
     if (typeof text !== 'string' || overLimit(text)) {
       report('error', '', 'is larger than ' + MAX_FILE / 1024 / 1024 + ' MB');
+      result.blocked = true;
+      return result;
+    }
+    // Windows line endings (git gives them when it is set to) are the file's, not part of its texts: the parser keeps
+    // them inside a text of several lines, and each save would add one more carriage return. One that a person wrote is
+    // in the file as \r (mq), so nothing is lost.
+    // @relation(STO-0015, scope=line)
+    text = text.replace(/\r\n/g, '\n');
+    // the marks git leaves where two changes meet: inside a text of several lines the file would still be valid TOML, and
+    // read as if nothing had happened
+    // @relation(STO-0052, scope=line)
+    // a line ends with a line feed and nothing else, as for git: `^` with the flag m would also begin one after U+2028
+    // and U+2029, inside a text of one line, and refuse a file this application wrote
+    var mark = /(^|\n)(<{7}|>{7})(?=[ \n]|$)/.exec(text);
+    if (mark) {
+      report('error', 'line ' + text.slice(0, mark.index + mark[1].length).split('\n').length, 'has the marks of a git merge that was not finished: keep what is right of both versions, remove the lines that begin with <<<<<<<, ======= and >>>>>>>, and save the file');
+      result.blocked = true;
+      return result;
+    }
+    var deep = tooDeep(text);
+    if (deep) {
+      report('error', 'line ' + deep, 'has a key of more than ' + MAX_PARTS + ' parts (a.b.c…), which no file of the application has');
       result.blocked = true;
       return result;
     }
@@ -536,6 +745,7 @@
       if (raw.schema !== undefined) { result.blocked = true; return result; } // a newer format: read nothing
     }
     var data = readDoc(raw, SCHEMAS[what.kind], report);
+    found.close();
     if (data && what.id !== null) data.id = what.id;
     result.data = data;
     result.blocked = blocked;
@@ -554,8 +764,12 @@
   // TOML line-ending backslash, which removes the line break before the closing quotes: any TOML reader then gets
   // exactly the text, whatever it ends with (a quote, a backslash, a carriage return, a line break).
   // @relation(STO-0015, scope=function)
+  // A line that begins as git's marks of a merge do is written with its first character escaped, so that such a line in
+  // a file is always one git (or a person) put there, not a text of the application (STO-0052).
+  // @relation(STO-0052, scope=function)
   function mq(s) {
-    return '"""\n' + wellFormed(s).replace(/[\\\u0000-\u0008\u000b-\u001f\u007f]/g, esc).replace(/"""/g, '""\\"') + '\\\n"""';
+    return '"""\n' + wellFormed(s).replace(/[\\\u0000-\u0008\u000b-\u001f\u007f]/g, esc).replace(/"""/g, '""\\"')
+      .replace(/(^|\n)([<>])(?=\2{6}(?:[ \n]|$))/g, function (all, start, c) { return start + (c === '<' ? '\\u003C' : '\\u003E'); }) + '\\\n"""';
   }
   function key(k) { return /^[A-Za-z0-9_-]+$/.test(k) ? k : q(k); }
 
@@ -568,26 +782,37 @@
     return false;
   }
 
+  // A list of texts has no order of its own: written sorted (days of the week from Monday) and without repeats, so that
+  // the same content always gives the same file. Two texts that are written the same (halves of surrogate pairs, which
+  // become U+FFFD) are one.
+  function sortedTexts(list, values) {
+    return Array.from(new Set(list.map(wellFormed))).sort(values ? function (a, b) { return values.indexOf(a) - values.indexOf(b); } : undefined);
+  }
+
   function sortedIds(list) {
     return Array.from(new Set(list)).sort(U.compareIds);
   }
 
-  var MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/; // a moment in memory: UTC, whole seconds
   // @relation(STO-0011, scope=function)
   function writeValue(field, v, top, where) {
     if (v === null || v === undefined) throw new Error(where + ' is required'); // reached only for a required field
     switch (field.type) {
       case 'str': return top && String(v).indexOf('\n') >= 0 ? mq(v) : q(v);
       // Days, moments and numbers are written without quotes: a value that is not one would write TOML of its own
-      // (a table, another field), so it is refused (security review, M2). A value out of range is written: it is a
-      // warning, kept as it was read.
+      // (a table, another field), so it is refused (security review, M2). So is a whole number out of range: it would not
+      // be read back. An amount below zero is written: it is a warning, kept as it was read.
       case 'date': if (U.isDate(v)) return v; throw new Error(where + ' is not a day');
-      case 'datetime': if (typeof v === 'string' && MOMENT.test(v) && U.isDate(v.slice(0, 10))) return v; throw new Error(where + ' is not a moment');
+      case 'datetime': if (typeof v === 'string' && U.instantOf(v) === v) return v; /* as in memory: UTC, whole seconds */ throw new Error(where + ' is not a moment');
       case 'money': if (Number.isSafeInteger(v)) return q(U.moneyText(v)); throw new Error(where + ' is not an amount');
-      case 'int': if (Number.isSafeInteger(v)) return String(v); throw new Error(where + ' is not a whole number');
+      case 'time': if (U.isTime(v)) return q(v); throw new Error(where + ' is not a time');
+      case 'int': if (Number.isSafeInteger(v) && v >= field.lo && v <= field.hi) return String(v); throw new Error(where + ' is not a whole number from ' + field.lo + ' to ' + field.hi);
       case 'bool': if (typeof v === 'boolean') return v ? 'true' : 'false'; throw new Error(where + ' is not yes or no');
       case 'id': if (U.isId(v)) return q(v); throw new Error(where + ' is not an id');
-      case 'enum': return q(v);
+      // a value of a fixed set, and a list of texts, are written in quotes; one outside the set would not be read back
+      case 'enum': if (field.values.indexOf(v) >= 0) return q(v); throw new Error(where + ' is not one of ' + field.values.join(', '));
+      case 'strs':
+        if (!Array.isArray(v) || !v.every(function (x) { return typeof x === 'string' && (!field.values || field.values.indexOf(x) >= 0); })) throw new Error(where + ' is not ' + expected(field));
+        return '[' + sortedTexts(v, field.values).map(q).join(', ') + ']';
       case 'ids':
         if (!Array.isArray(v) || !v.every(U.isId)) throw new Error(where + ' is not a list of ids');
         return '[' + sortedIds(v).map(q).join(', ') + ']';
@@ -611,30 +836,58 @@
       .map(function (field) { return field.name + ' = ' + writeValue(field, obj[field.name], true, (where ? where + '.' : '') + field.name); });
   }
 
+  // Refuses, for the files of the tasks (`strict`), a property that is no field, which would be left out without a word (a
+  // misspelt name, a field of another version), and a text that is not one, so that nothing a service means to save is
+  // lost in silence. The services of contracts and tenders were written before this check: their files are written as
+  // they always were.
+  // @relation(STO-0026, scope=function)
+  function strictly(obj, fields, where, also) {
+    var known = new Map(), at = where ? where + '.' : '';
+    fields.forEach(function (x) { known.set(x.name, x); });
+    Object.keys(obj).forEach(function (k) {
+      var field = known.get(k), v = obj[k];
+      if (!field) {
+        if ((also || []).indexOf(k) < 0) throw new Error(at + k + ' is not a field of this file');
+        return;
+      }
+      if (field.type === 'str' && v !== null && v !== undefined && typeof v !== 'string') throw new Error(at + k + ' is not text');
+      if (field.type === 'inline' && isTable(v)) strictly(v, field.fields, at + k);
+    });
+  }
+
   // The canonical text of a file of `kind` holding `data` (as parseFile returns it).
   // @relation(STO-0011, scope=function)
   function serialize(kind, data) {
     var schema = SCHEMAS[kind];
     if (!schema) throw new Error('Unknown kind of file: ' + kind);
+    // besides its fields: its tables and lists, and the id the reader adds from the name of the file
+    if (schema.strict) strictly(data, schema.top || [], '', (schema.maps || []).concat(schema.arrays || []).map(function (x) { return x.name; }).concat(schema.path.indexOf('<id>') < 0 ? [] : ['id']));
     var blocks = [['schema = ' + SCHEMA].concat(lines(schema.top || [], data, '')).join('\n')];
     (schema.maps || []).forEach(function (m) {
       var map = data[m.name] || {};
       var keys = Array.isArray(m.keys) ? m.keys.filter(function (k) { return k in map; }) : Object.keys(map).sort(U.compareIds);
+      // a key the reader would refuse would block the file
+      if (!Array.isArray(m.keys)) keys.forEach(function (k) { if (!m.keys.test(k)) throw new Error(m.name + '.' + k + ' is not a valid key'); });
       var body = keys.filter(function (k) { return !isEmpty(m.value, map[k]); })
         .map(function (k) { return key(k) + ' = ' + writeValue(m.value, map[k], false, m.name + '.' + k); });
       if (body.length) blocks.push(['[' + m.name + ']'].concat(body).join('\n'));
     });
     (schema.arrays || []).forEach(function (a) {
       var list = (data[a.name] || []).slice().sort(a.sort || (a.fields[0].name === 'id' ? byIdField : function () { return 0; }));
+      var hasId = a.fields[0].name === 'id', seen = new Set();
       list.forEach(function (item, i) {
         var where = a.name + '[' + (item.id ? 'id ' + item.id : '#' + (i + 1)) + ']';
+        if (schema.strict) strictly(item, a.fields, where);
+        // the reader would leave the second one out, and block the file
+        if (hasId && seen.has(item.id)) throw new Error(where + ' has the same id as another ' + a.name.replace(/s$/, '') + ' of this file');
+        seen.add(item.id);
         blocks.push(['[[' + a.name + ']]'].concat(lines(a.fields, item, where)).join('\n'));
       });
     });
     return blocks.join('\n\n') + '\n';
   }
 
-  // The path of a file of `kind`; `id` for contracts and tenders.
+  // The path of a file of `kind`; `id` for contracts, tenders and tasks.
   function pathOf(kind, id) {
     var schema = SCHEMAS[kind];
     if (!schema) throw new Error('Unknown kind of file: ' + kind);
@@ -645,7 +898,8 @@
 
   return {
     SCHEMAS: SCHEMAS, DEFAULT_TIME_ZONE: DEFAULT_TIME_ZONE, STATES: STATES, PHASES: PHASES, ROLES: ROLES, FORECAST_DISTS: FORECAST_DISTS, MAX_FILE: MAX_FILE,
+    STATUSES: STATUSES, PRIORITIES: PRIORITIES, COLOURS: COLOURS, UNITS: UNITS, WEEKDAYS: WEEKDAYS, LINK: LINK, FOLDERS: FOLDERS, CALENDAR: CALENDAR,
     IMAGE_EXTS: IMAGE_EXTS, impossibleDate: impossibleDate, parseFile: parseFile, imageFile: imageFile, roleOf: roleOf, serialize: serialize, pathOf: pathOf,
-    kindOf: kindOf, emptyOf: emptyOf, pathFile: pathFile, unreadableFile: unreadableFile, overLimit: overLimit
+    kindOf: kindOf, emptyOf: emptyOf, pathFile: pathFile, unreadableFile: unreadableFile, notTextFile: notTextFile, problemList: problemList, overLimit: overLimit
   };
 });

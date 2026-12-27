@@ -32,6 +32,7 @@ The first page asks for the data folder: **Choose a folder…** (an empty one st
 | `npm run bump -- patch\|minor\|major\|X.Y.Z` | raise the version (and stamp) |
 | `npm run stamp` | write the fingerprint of the application's files into `sw.js` and `app/js/build.js`, after any change to them, so that installed apps update (a test fails until it is done) |
 | `npm run convert -- <dump.json> <empty folder>` | convert an export of ContractMgr's database |
+| `npm run tabs-copy` | take again from `../TABS` what is copied from it (`tools/tabs/`) |
 | `npm run gen-example` | rebuild the embedded example after changing `example/` |
 | `npm run oracle` | recompute `tests/vectors/` from the original's Python |
 | `npm run visual -- [pages…]` | photograph the original's pages and ours side by side |

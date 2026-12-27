@@ -23,6 +23,11 @@
   var MAX_DEPTH = 32; // levels of scopes; real trees have a handful
   // a link or a picture of a note that still points at the ContractMgr server (/t/<slug>/...): nothing answers it here
   var SERVER_ADDRESS = /\b(?:href|src)\s*=\s*["']?\/t\//i;
+  // what a link of a task can name (LNK-0001)
+  var LINK_KINDS = ['task', 'person', 'contract', 'tender', 'supplier', 'scope'];
+  var REMIND_AT = '09:00'; // the moment of a day without a time, when the folder gives none (ALR-0002)
+  // the ids the application gives (util.newId), and what a synchronisation client or a file manager adds to one
+  var COPY = /^(n[0-9a-z]{14})-/;
 
   function emptySettings() { return { organisation: '', time_zone: '', counters: Object.create(null), roles: Object.create(null) }; }
 
@@ -38,7 +43,9 @@
   function build(files) {
     var m = {
       settings: emptySettings(), scopes: [], moves: [], suppliers: [], titles: [], people: [], types: [], highlights: [],
-      contracts: [], tenders: [], images: [], problems: [], blocked: new Set(),
+      contracts: [], tenders: [], images: [], defaults: { remind_at: REMIND_AT, remind_before: null }, lists: [], tasks: [],
+      remind_at_given: null, // as the file gives it: a save of the lists must not write the 09:00 it does not
+      problems: [], blocked: new Set(),
       unread: new Set() // files left out whole: what they refer to is not known
     };
     var where = {}; // id of a record -> its file, for the messages
@@ -61,23 +68,32 @@
         case 'contract': m.contracts.push(d); where['contract ' + d.id] = file.path; break;
         case 'tender': m.tenders.push(d); where['tender ' + d.id] = file.path; break;
         case 'sync': syncData = d; break;
+        // @relation(ALR-0002, scope=line)
+        case 'lists': m.lists = d.lists; m.defaults = { remind_at: d.remind_at || REMIND_AT, remind_before: d.remind_before }; m.remind_at_given = d.remind_at; break;
+        case 'task': m.tasks.push(d); break;
       }
     });
 
-    function warn(file, at, message) { m.problems.push({ level: 'warning', file: file, where: at, message: message }); }
+    var found = IO.problemList(m.problems); // at most 100 warnings a file (STO-0014)
+    function warn(file, at, message) { found.add('warning', file, at, message); }
     function fileOf(kind, rec) { return where[kind + ' ' + rec.id] || IO.pathOf(kind, rec.id); }
 
     var index = function (list) { var map = new Map(); list.forEach(function (r) { map.set(r.id, r); }); return map; };
     m.scope = index(m.scopes); m.supplier = index(m.suppliers); m.title = index(m.titles); m.person = index(m.people);
     m.type = index(m.types); m.contract = index(m.contracts); m.tender = index(m.tenders); m.image = index(m.images);
+    m.list = index(m.lists); m.task = index(m.tasks);
 
     m.timeZone = timeZone(m.settings, warn);
     deriveTree(m, warn);
     deriveRefs(m, warn, fileOf);
+    deriveTasks(m, warn);
+    deriveTags(m, warn);
     checkLookups(m, warn);
     checkContracts(m, warn, fileOf);
     checkTenders(m, warn, fileOf);
     deriveSync(m, syncData, warn, fileOf);
+    m.tasks.forEach(function (t) { checkTask(m, t, IO.pathOf('task', t.id), warn); });
+    found.close();
     return m;
   }
 
@@ -179,7 +195,8 @@
     var r = m.refs = {
       contractsOfScope: multi(), tendersOfScope: multi(), contractsOfSupplier: multi(), contractsOfManager: multi(),
       tendersOfPerson: multi(), peopleOfTitle: multi(), tendersOfType: multi(), contractsOfTender: multi(),
-      inheritedBy: multi(), lots: multi(), journalOfTender: multi(), tendersOfEntry: new Map()
+      inheritedBy: multi(), lots: multi(), journalOfTender: multi(), tendersOfEntry: new Map(),
+      tasksOfList: multi(), tasksOfPerson: multi(), tasksOfLink: multi()
     };
     function ref(kind, id, target, file, at) {
       if (!id) return false;
@@ -244,6 +261,61 @@
     r.lots.forEach(function (list, k) { r.lots.set(k, Array.from(new Set(list)).sort(U.compareIds)); });
   }
 
+  // The relations of the tasks (T1), as TABS derives them: a list, an assignee and the links of each. Who created or
+  // completed a task may name a person that was deleted: it is read as nobody, without a warning. A link to a contract,
+  // a tender, a supplier or a scope that does not exist is not reported: a folder of tasks may be used with another
+  // folder of contracts (LNK-0001).
+  // @relation(STO-0013, scope=function)
+  // @relation(LNK-0001, scope=function)
+  function deriveTasks(m, warn) {
+    var r = m.refs;
+    function ref(id, target, file, at) {
+      if (!id) return false;
+      if (m[target].has(id)) return true;
+      // when the file that would hold it was not read whole (not at all, or with a part left out), its error is the
+      // problem to fix, not every reference into it
+      if (!m.blocked.has(target === 'task' ? IO.pathOf('task', id) : target === 'list' ? IO.pathOf('lists') : 'people.toml')) warn(file, at, 'names ' + target + ' ' + id + ', which does not exist');
+      return false;
+    }
+    m.tasks.forEach(function (t) {
+      var file = IO.pathOf('task', t.id);
+      if (ref(t.list, 'list', file, 'list')) r.tasksOfList.add(t.list, t.id);
+      if (ref(t.assignee, 'person', file, 'assignee')) r.tasksOfPerson.add(t.assignee, t.id);
+      t.links.forEach(function (link, i) {
+        if (!IO.LINK.test(link)) return; // reported by the field's own rule
+        var at = 'links[' + (i + 1) + ']', kind = link.split(':')[0], id = link.slice(kind.length + 1);
+        if (LINK_KINDS.indexOf(kind) < 0) { warn(file, at, 'names a ' + kind + ', which is not one of ' + LINK_KINDS.join(', ')); return; }
+        if (kind === 'task' && id === t.id) { warn(file, at, 'names the task itself'); return; }
+        if ((kind === 'task' || kind === 'person') && !ref(id, kind, file, at)) return;
+        r.tasksOfLink.add(link, t.id);
+      });
+    });
+  }
+
+  // The tags in use: key (names.name_key) -> {name, tasks: [ids]}. A tag has no record of its own; "Legal" and
+  // " legal" are one tag, shown as most tasks write it (of equals, the first by its characters).
+  // @relation(LST-0002, scope=function)
+  function deriveTags(m, warn) {
+    var written = new Map();
+    m.tags = new Map();
+    m.tasks.forEach(function (t) {
+      var seen = new Map();
+      t.tags.forEach(function (tag, i) {
+        var name = U.collapse(tag), key = N.name_key(tag);
+        if (!name) return; // reported by the field's own rule
+        if (seen.has(key)) { warn(IO.pathOf('task', t.id), 'tags[' + (i + 1) + ']', 'is the same tag as ' + JSON.stringify(seen.get(key))); return; }
+        seen.set(key, tag);
+        if (!m.tags.has(key)) { m.tags.set(key, { name: name, tasks: [] }); written.set(key, new Map()); }
+        m.tags.get(key).tasks.push(t.id);
+        written.get(key).set(name, (written.get(key).get(name) || 0) + 1);
+      });
+    });
+    m.tags.forEach(function (tag, key) {
+      var best = 0;
+      written.get(key).forEach(function (n, name) { if (n > best || (n === best && name < tag.name)) { best = n; tag.name = name; } });
+    });
+  }
+
   /* --------------------------------- rules --------------------------------- */
 
   // Names that must be unique, compared as the services compare them (names.name_key: composed Unicode, blanks
@@ -252,7 +324,8 @@
   // @relation(CTR-0027, scope=function)
   // @relation(TND-0002, scope=function)
   // @relation(SCP-0012, scope=function)
-  var SINGULAR = { suppliers: 'supplier', titles: 'title', people: 'person', types: 'type', scopes: 'scope' };
+  // @relation(LST-0001, scope=function)
+  var SINGULAR = { suppliers: 'supplier', titles: 'title', people: 'person', types: 'type', scopes: 'scope', lists: 'list' };
   function unique(list, field, file, array, what, warn, group) {
     var seen = new Map();
     list.forEach(function (rec) {
@@ -268,6 +341,7 @@
     unique(m.titles, 'name', 'people.toml', 'titles', '', warn);
     unique(m.people, 'ref', 'people.toml', 'people', '', warn);
     unique(m.types, 'code', 'tender-types.toml', 'types', '', warn);
+    unique(m.lists, 'name', IO.pathOf('lists'), 'lists', '', warn);
     // sibling scopes have different names (SCP-0012); the top level counts as one parent
     unique(m.scopes, 'name', 'scopes.toml', 'scopes', ' under the same parent', warn, function (s) { return s.parent || ''; });
     // @relation(SCP-0013, scope=line)
@@ -377,6 +451,37 @@
     uniqueIds(m.tenders, 'events', 'tender', fileOf, warn);
   }
 
+  /* --------------------------------- the tasks --------------------------------- */
+
+  // The rules between the fields of a task.
+  // @relation(TSK-0002, scope=function)
+  // @relation(REC-0001, scope=function)
+  // @relation(ALR-0001, scope=function)
+  function checkTask(m, t, file, warn) {
+    if (t.start && t.due && t.start > t.due) warn(file, 'start', 'is after the due date');
+    if (t.due_time && !t.due) warn(file, 'due_time', 'is given without a due date, so it is not used');
+    if (t.status !== 'done') {
+      ['done_at', 'done_by'].forEach(function (k) { if (t[k]) warn(file, k, 'is given but the task is not done'); });
+    }
+    var r = t.repeat;
+    if (r) {
+      if (r.from === 'due' && !t.due) warn(file, 'repeat', 'counts from the due date, and there is none');
+      // counted from the day of completion, the next date is that day plus the interval: there is no day to aim at
+      if (r.weekdays.length && (r.unit !== 'weeks' || r.from === 'done')) warn(file, 'repeat.weekdays', r.unit !== 'weeks' ? 'is used only when the unit is weeks' : 'is not used when the repetition counts from the completion');
+      if (r.day !== null && ((r.unit !== 'months' && r.unit !== 'years') || r.from === 'done')) warn(file, 'repeat.day', r.unit !== 'months' && r.unit !== 'years' ? 'is used only when the unit is months or years' : 'is not used when the repetition counts from the completion');
+      if (r.until && t.due && t.due > r.until) warn(file, 'repeat.until', 'is before the due date');
+    }
+    t.reminders.forEach(function (x) {
+      var at = 'reminders[id ' + x.id + ']';
+      if ((x.before === null) === (x.at === null)) warn(file, at, x.at ? 'has both minutes before the due date and a moment; the moment is used' : 'has neither minutes before the due date nor a moment, so it reminds of nothing');
+      else if (x.before !== null && !t.due) warn(file, at, 'counts from the due date, and there is none, so it reminds of nothing');
+    });
+    // a synchronisation client's copy whose name is still an id ("n0mbx2k4w1a7f3q-macbook") would be a second task
+    // @relation(STO-0029, scope=line)
+    var copy = COPY.exec(t.id);
+    if (copy && m.task.has(copy[1])) warn(file, '', 'looks like a copy of ' + IO.pathOf('task', copy[1]) + ', such as a synchronisation client leaves: compare the two, then remove the one that is not needed');
+  }
+
   /* --------------------------------- the sync with WABS --------------------------------- */
 
   // m.sync: the bindings of wabs-sync.toml as the adapter uses them ({present, unread, url, byWorkflow}, domain/sync.js),
@@ -402,6 +507,6 @@
 
   return {
     build: build, scopeTree: scopeTree, contractState: contractState, isGenerated: isGenerated, generated: generated, yearKey: yearKey, emptySettings: emptySettings,
-    GENERATED_NUMBER: GENERATED_NUMBER, PERIOD: PERIOD, MAX_DEPTH: MAX_DEPTH
+    GENERATED_NUMBER: GENERATED_NUMBER, PERIOD: PERIOD, MAX_DEPTH: MAX_DEPTH, LINK_KINDS: LINK_KINDS, REMIND_AT: REMIND_AT
   };
 });

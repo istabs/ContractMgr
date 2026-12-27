@@ -60,7 +60,8 @@ STATEMENT: >>>
 Before saving a record the system shall check that its file was not changed since
 it was read (its text, not only its time or size), and if it was, write nothing
 and ask whether to reload or to overwrite (only to reload, for a file that holds
-many records: STO-0044). A file that was added, removed or
+many records: STO-0044; neither, for one it no longer understands or can't write
+safely: STO-0048, STO-0049). A file that was added, removed or
 replaced by a folder since it was read counts as changed. Two actions started at
 the same time in the page (a double click) shall not overwrite each other: the
 one built from data the other has since changed shall be refused and write
@@ -170,6 +171,13 @@ warning and the value kept as written. A scope more than 32 levels deep shall be
 shown at the top level. Reading the folder shall take time in proportion to its
 size, whatever the files contain, and a file larger than the limit shall be
 refused without reading its text.
+(Restated with the tasks, T1:) A file that is not UTF-8 text shall be reported and
+left out whole, never read with replacement characters in place of its accents. A
+key of more than 32 parts shall be reported and the file left out. Of one file at
+most 100 errors and 100 warnings shall be listed, with how many more there are. A
+folder of the application whose name is written with other capitals (Contracts for
+contracts), or a file in its place, shall be reported, because what it holds is not
+read.
 <<<
 
 [REQUIREMENT]
@@ -181,7 +189,8 @@ was written, including quotes, backslashes, line breaks of any kind (also at the
 end of the text), spaces at either end, the
 character #, accents in composed or decomposed Unicode, emoji and control
 characters. Only half of a surrogate pair, which can't be stored in UTF-8, shall
-become the replacement character.
+become the replacement character. The Windows line endings of a file (as git may give
+them) are the file's and not part of its texts.
 <<<
 
 [REQUIREMENT]
@@ -338,7 +347,10 @@ STATEMENT: >>>
 The system shall refuse a save, writing nothing, when the text of any file it
 would write is larger than the limit of a file of the data folder (5 MB counted
 in UTF-8 bytes, STO-0014), and shall name that file and say how to make it
-smaller. A file of exactly the limit shall be written.
+smaller. A file of exactly the limit shall be written. A value the reader would refuse (a
+number out of its range, a choice that is not one, a key that is not valid, an id used
+twice in one list) shall be refused in the same way and, in a file of the tasks, a
+property that is no field of the file.
 <<<
 
 [REQUIREMENT]
@@ -357,11 +369,14 @@ be told to try again.
 UID: STO-0028
 TITLE: Files the application does not use are not read
 STATEMENT: >>>
-A file of contracts/, tenders/ or images/ that is not a record or a picture of
+A file of contracts/, tenders/, images/, tasks/ or tasks/items/ that is not one of
 the application (such as a PDF kept beside the records), and a record file whose
 name is not an id, shall be reported from its name and size without its content
 being read or kept in memory, with the same problem as when it was read.
-Changing such a file elsewhere shall not count as a change of the records.
+Changing such a file elsewhere shall not count as a change of the records. The
+calendar the application writes, tasks/calendar.ics, shall not be reported, nor the
+temporary file a browser keeps beside a file while it writes it (its name followed by
+.crswap).
 <<<
 
 [REQUIREMENT]
@@ -371,12 +386,15 @@ STATEMENT: >>>
 A file at the top of the data folder whose name ends in .toml, in any case, and
 is not exactly the name of one of the application's files (such as a copy left
 by a synchronisation client: "suppliers (conflicted copy).toml",
-"settings (1).toml", "Suppliers.toml") shall be reported as an error and not
+"settings (1).toml") shall be reported as an error and not
 read. When its name starts with the name of one of the application's files, the
 message shall say that it looks like a copy of that file and to compare the two,
 then remove the copy. It shall not stop the application writing its own file,
 nor a deletion. Other files at the top of the folder (notes.txt, README.md) and
-hidden files shall be ignored without a problem.
+hidden files shall be ignored without a problem. The same holds for a copy of
+tasks/tasks.toml beside it. A task whose file name is the generated id of another task
+followed by a hyphen and more shall be reported as a warning, as it is probably a copy.
+A file with exactly the name of one of the application's in other capitals is STO-0048.
 <<<
 
 [REQUIREMENT]
@@ -580,12 +598,13 @@ UID: STO-0044
 TITLE: A file of many records is never written over whole
 STATEMENT: >>>
 When a file that holds many records (settings.toml, people.toml, suppliers.toml,
-scopes.toml, scopes-history.toml, tender-types.toml or highlights.toml) was changed
+scopes.toml, scopes-history.toml, tender-types.toml, highlights.toml or
+tasks/tasks.toml) was changed
 elsewhere since it was read, the system shall write nothing, whether or not the
 person chose to overwrite, and offer only to reload: written over whole, it would
 lose the records others added meanwhile, and settings.toml would take back a
-contract number given on another computer (CTR-0010). A contract or a tender, which
-has a file of its own, may still be overwritten when the person chooses to
+contract number given on another computer (CTR-0010). A contract, a tender or a task,
+which has a file of its own, may still be overwritten when the person chooses to
 (STO-0006). A file that was deleted elsewhere may be written again.
 <<<
 
@@ -599,4 +618,47 @@ other field as the folder has it now, so that saving again makes the person's ch
 and undoes nobody else's. The system shall say that the change is not saved yet, and
 treat the form as one with a change not yet saved (STO-0035). When the form can no
 longer be shown, because its record is gone, only the message shall be shown.
+<<<
+
+[REQUIREMENT]
+UID: STO-0048
+TITLE: Nothing is written where it would not be read again
+STATEMENT: >>>
+While the data folder has a problem of its own (a folder of the application written with
+other capitals, a file where a folder should be, or a folder where a file should be), the
+system shall refuse every save to a file that problem concerns, and say what to correct.
+A file with the name of a file of the application in other capitals shall be reported as
+such, and nothing shall be saved to that name while it is there, overwriting included: a
+disk that ignores capitals would write over it.
+<<<
+
+[REQUIREMENT]
+UID: STO-0049
+TITLE: A file that is no longer understood is never written over
+STATEMENT: >>>
+When a file the system is about to write or remove was changed elsewhere into one it does
+not understand as it is now (not UTF-8, too large, not valid TOML, of a newer schema, empty,
+or with a part it would leave out), the system shall write nothing, whether or not the person
+chose to overwrite, say that the file is no longer understood and why, and read the folder
+again so that the problem is shown.
+<<<
+
+[REQUIREMENT]
+UID: STO-0050
+TITLE: A form is compared with what it was drawn from
+STATEMENT: >>>
+A form shall be able to keep the text of the file it was drawn from and give it back with its
+save. When the system knows another text of that file by then, because another action or the
+window getting the focus read the folder again, the save shall write nothing and ask, as for
+a file changed elsewhere (STO-0006), whether to reload or to overwrite.
+<<<
+
+[REQUIREMENT]
+UID: STO-0052
+TITLE: A file with the marks of a git merge is not read
+STATEMENT: >>>
+A file with a line that begins with seven "<" or ">" followed by a space or the end of the
+line, as git leaves where a merge was not finished, shall be reported as such, with its line,
+and neither read nor written, also when it is otherwise valid. The system shall write such a
+line of a text of its own so that it is not taken for a mark, and read it back as typed.
 <<<

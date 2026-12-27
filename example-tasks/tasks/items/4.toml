@@ -1,0 +1,15 @@
+schema = 1
+title = "Regar as plantas do átrio"
+list = "1"
+priority = "low"
+due = 2027-01-05
+due_time = "08:45"
+repeat = { every = 1, unit = "weeks", weekdays = ["tue", "fri"] }
+tags = ["rotina"]
+position = 4096
+created_at = 2026-12-14T10:00:00Z
+created_by = "1"
+
+[[completions]]
+at = 2027-01-01T09:10:00Z
+due = 2027-01-01

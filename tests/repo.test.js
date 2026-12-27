@@ -115,8 +115,8 @@ test('save: a file of many records changed outside is never written over, forced
   for (const kind of Object.keys(data)) {
     if (!data[kind]) continue;
     const path = io.pathOf(kind);
-    // changed; there now and not when read; no longer TOML; too large
-    for (const [was, now] of [['schema = 1\n', 'schema = 1\n# theirs\n'], [undefined, 'schema = 1\n'], ['schema = 1\n', 'not toml ='], ['schema = 1\n', '#' + 'x'.repeat(io.MAX_FILE)]]) {
+    // changed; there now and not when read (no longer TOML, or too large: STO-0049, below)
+    for (const [was, now] of [['schema = 1\n', 'schema = 1\n# theirs\n'], [undefined, 'schema = 1\n']]) {
       const storage = new MemoryStorage(Object.assign({ 'contracts/1.toml': 'schema = 1\nnumber = "A"\n' }, was ? { [path]: was } : {}));
       const repo = new Repo(storage);
       await repo.load();
@@ -149,7 +149,7 @@ test('save: a file of many records deleted outside may be written again; with an
     /^suppliers\.toml, people\.toml were changed outside the application since they were read\. They hold many records, so they are not written over: /.test(e.message));
 });
 
-test('save: a conflict for a file created, removed or made too large outside; none for one only touched', async () => {
+test('save: a conflict for a file created or removed outside; none for one only touched; one made too large is not written', async () => {
   const storage = folder();
   const repo = new Repo(storage);
   await repo.load();
@@ -161,7 +161,9 @@ test('save: a conflict for a file created, removed or made too large outside; no
   await repo.save([supplier(repo, 'Touched')]);
   assert.equal(repo.model.supplier.get('1').name, 'Touched');
   await storage.write('suppliers.toml', 'x'.repeat(io.MAX_FILE + 1));
-  await assert.rejects(repo.save([supplier(repo, 'Big')]), (e) => e.code === 'conflict');
+  await assert.rejects(repo.save([supplier(repo, 'Big')]), (e) => e.code === 'blocked' && e.changed === true && /larger than 5 MB/.test(e.message));
+  await storage.write('suppliers.toml', SUPPLIERS);
+  await repo.refresh();
   const two = [supplier(repo, 'A'), supplier(repo, 'B')];
   await assert.rejects(repo.save(two), (e) => e.code === 'twice');
 });
@@ -172,7 +174,7 @@ test('save: a file with an error is not written; nor is anything in a read-only 
   await repo.load();
   await assert.rejects(repo.save([{ kind: 'types', data: { types: [] } }]),
     (e) => e.code === 'blocked' && /tender-types\.toml has a problem that must be fixed before the application writes it: types\[id 1\]\.unknown is not a field of this file\./.test(e.message));
-  const ro = new Repo(new FileListStorage([{ webkitRelativePath: 'd/suppliers.toml', size: SUPPLIERS.length, lastModified: 1, text: async () => SUPPLIERS }]));
+  const ro = new Repo(new FileListStorage([{ webkitRelativePath: 'd/suppliers.toml', size: SUPPLIERS.length, lastModified: 1, arrayBuffer: async () => new TextEncoder().encode(SUPPLIERS).buffer }]));
   assert.equal(ro.readOnly, true);
   assert.equal((await ro.load()).supplier.get('1').name, 'Acme');
   await assert.rejects(ro.save([supplier(ro, 'x')]), (e) => e.code === 'read-only' && e.message === 'The folder is open for reading only.');
@@ -598,7 +600,7 @@ test('load and refresh: a file the application does not use is not read, only it
 // @relation(STO-0029, scope=function)
 test('load: a copy of a file of the folder at its top is reported, not read, and blocks neither the real file nor a delete', async () => {
   const copies = ["suppliers (Ana's conflicted copy 2026-12-20).toml", 'suppliers-DESKTOP-7Q.toml', 'settings (1).toml',
-    'scopes.sync-conflict-20261220-101500-ABCDEFG.toml', 'people 2.toml', 'Suppliers.toml', 'random.toml'];
+    'scopes.sync-conflict-20261220-101500-ABCDEFG.toml', 'people 2.toml', 'random.toml'];
   const extra = { 'notes.txt': 'x', 'README.md': 'x', 'contracts/1.toml': 'schema = 1\nnumber = "1/2026"\nsupplier = "1"\n' };
   copies.forEach((p) => { extra[p] = 'schema = 1\n[[suppliers]]\nid = "9"\nname = "Only in the copy"\n'; });
   const storage = unreadable(folder(extra), []);

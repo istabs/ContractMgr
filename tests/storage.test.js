@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { MemoryStorage, FolderStorage, canPick, demoStorage } = require('../app/js/storage.js');
 
 const notFound = () => Object.assign(new Error('no'), { name: 'NotFoundError' });
+const bytesOf = (t) => (typeof t === 'string' ? new TextEncoder().encode(t) : Uint8Array.from(t));
 // A minimal FileSystemDirectoryHandle over objects
 function directory(name, children = new Map()) {
   return {
@@ -17,7 +18,7 @@ function directory(name, children = new Map()) {
       if (!children.has(n)) {
         if (!o || !o.create) throw notFound();
         const file = { kind: 'file', text: '' };
-        file.getFile = async () => ({ lastModified: 1, size: new TextEncoder().encode(file.text).length, text: async () => file.text });
+        file.getFile = async () => ({ lastModified: 1, size: bytesOf(file.text).length, arrayBuffer: async () => bytesOf(file.text).buffer });
         file.createWritable = async () => ({ write: async (t) => { file.text = t; }, close: async () => {} });
         children.set(n, file);
       }
@@ -114,7 +115,7 @@ test('a file larger than the limit is not read into memory (security review)', a
 // @relation(STO-0004, scope=function)
 test('file list: reads the chosen folder, refuses to write, leaves out what is not in it', async () => {
   const { FileListStorage } = require('../app/js/storage.js');
-  const file = (path, text, lastModified = 7) => ({ webkitRelativePath: path, size: new TextEncoder().encode(text).length, lastModified, text: async () => text });
+  const file = (path, text, lastModified = 7) => ({ webkitRelativePath: path, size: bytesOf(text).length, lastModified, arrayBuffer: async () => bytesOf(text).buffer });
   const s = new FileListStorage([
     file('data/settings.toml', 'schema = 1\n'), file('data/contracts/1.toml', 'número = "é"\n'), file('data/images/1.png', 'xxxxxxxx'),
     file('other/x.toml', 'x'), file('data/../x.toml', 'x'), file('data//y.toml', 'y'), file('loose.toml', 'z'), { webkitRelativePath: undefined },
@@ -203,7 +204,7 @@ test('folder: a new file whose write fails is removed again, empty; an existing 
 
 // M9 audit (F10): a file of the folder replaced by a folder of the same name. The browser answers TypeMismatchError
 // for the file asked of it; the storage reads that as "no such file", so the repository's check before a save sees
-// the file as changed (gone) and asks, and nothing is written over the folder.
+// the folder in its place and refuses (STO-0048), and nothing is written over the folder.
 // @relation(STO-0006, scope=function)
 test('folder: a file replaced by a folder of the same name reads as no file; nothing is written over it', async () => {
   const mismatch = () => Object.assign(new Error('a folder'), { name: 'TypeMismatchError' });
@@ -223,6 +224,46 @@ test('folder: a file replaced by a folder of the same name reads as no file; not
   delete mem.files['suppliers.toml'];
   mem.files['suppliers.toml/inside.toml'] = { text: 'x', lastModified: 9 };
   await assert.rejects(repo.save([{ kind: 'suppliers', data: { suppliers: [{ id: '1', name: 'A', group: '' }] } }]),
-    (e) => e instanceof RepoError && e.code === 'conflict' && e.paths.join() === 'suppliers.toml');
+    (e) => e instanceof RepoError && e.code === 'blocked' && /suppliers\.toml is a folder, not a file/.test(e.message));
   assert.equal(mem.files['suppliers.toml'], undefined);
+});
+
+// STO-0014 (Gate A): a file saved in another encoding must not be read with its accents turned into U+FFFD, which the
+// next save would then write over them
+// @relation(STO-0014, scope=function)
+test('a file that is not UTF-8 text gives no text and says so, in every storage; a byte order mark is left out', async () => {
+  const { FileListStorage } = require('../app/js/storage.js');
+  const latin1 = [0x41, 0xe7, 0xe3, 0x6f], utf16 = [0xff, 0xfe, 0x41, 0x00], bom = [0xef, 0xbb, 0xbf, 0x41];
+  const replacement = [0xef, 0xbf, 0xbd]; // U+FFFD itself, well written, is text like any other
+  const memory = new MemoryStorage(), chosen = new FolderStorage(directory('data'));
+  for (const s of [memory, chosen]) {
+    for (const [name, bytes] of Object.entries({ latin1, utf16, bom, replacement })) await s.write(name + '.toml', Uint8Array.from(bytes));
+    await s.write('empty.toml', '');
+  }
+  const picked = new FileListStorage(Object.entries({ latin1, utf16, bom, replacement, empty: [] })
+    .map(([name, bytes]) => ({ webkitRelativePath: 'd/' + name + '.toml', size: bytes.length, lastModified: 1, arrayBuffer: async () => bytesOf(bytes).buffer })));
+  for (const s of [memory, chosen, picked]) {
+    for (const name of ['latin1.toml', 'utf16.toml']) {
+      const f = await s.read(name);
+      assert.equal(f.text, null, name);
+      assert.equal(f.notText, true, name);
+      assert.ok(f.size > 0 && f.lastModified !== undefined);
+    }
+    assert.equal((await s.read('bom.toml')).text, 'A');
+    assert.equal((await s.read('replacement.toml')).text, '\ufffd');
+    assert.equal((await s.read('empty.toml')).text, '');
+    assert.equal((await s.read('latin1.toml', 2)).notText, undefined, 'too large: not looked at');
+  }
+});
+
+// STO-0020 (Gate A): the text is on the disk once close() succeeded; asking for its time afterwards may fail
+// @relation(STO-0020, scope=function)
+test('folder: a write that succeeded is not reported as failed when the time of the file can\'t be read after it', async () => {
+  const root = directory('data'), s = new FolderStorage(root);
+  await s.write('a.toml', 'x = 1\n');
+  const file = root.children.get('a.toml'), getFile = file.getFile;
+  file.getFile = async () => { throw new Error('held by another program'); };
+  assert.equal(await s.write('a.toml', 'x = 2\n'), null);
+  file.getFile = getFile;
+  assert.equal((await s.read('a.toml')).text, 'x = 2\n');
 });

@@ -6,7 +6,7 @@
  * (tests/shell.test.js checks the list against index.html); never anything of the data folder.
  * BUILD is the fingerprint of those files (npm run stamp, tools/stamp.js; tests/pwa.test.js fails while it is stale):
  * a change to any file changes this file, so the browser installs the new worker, which replaces the old cache. */
-var BUILD = '58b4d6f78f043bf4';
+var BUILD = '99593434aa88a867';
 var CACHE = 'contractmgr-' + BUILD;
 var FILES = [
   './',
@@ -143,7 +143,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys()
-    .then(function (keys) { return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); })
+    .then(function (keys) { return Promise.all(keys.filter(function (k) { return k !== CACHE && k.indexOf('contractmgr-') === 0; }).map(function (k) { return caches.delete(k); })); })
     .then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {

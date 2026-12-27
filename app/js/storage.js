@@ -5,8 +5,9 @@
  *                        data folder itself gone, moved, renamed or deleted, rejects with code 'gone': it is never
  *                        an empty folder, STO-0037)
  *   read(path, max)   -> {text, size, lastModified} | null  (null when it does not exist; text null when the file has
- *                        more than `max` bytes, so that a huge file is never loaded into memory)
- *   write(path, data) -> lastModified                  (text, or the bytes of a picture as a Uint8Array; creates the
+ *                        more than `max` bytes, so that a huge file is never loaded into memory; text null and
+ *                        `notText` true when its bytes are not UTF-8, STO-0014)
+ *   write(path, data) -> lastModified, or null when written but its time can't be read  (text, or the bytes of a picture as a Uint8Array; creates the
  *                                                       folders needed; a file it created and could not write is
  *                                                       removed again, so a failed first write leaves nothing, STO-0038)
  *   remove(path)      -> removes one file (ignored when it does not exist)
@@ -23,6 +24,17 @@
   else (root.CM = root.CM || {}).storage = api;
 })(typeof self !== 'undefined' ? self : globalThis, function (root) {
   'use strict';
+
+  // What read() gives for a file whose bytes were read. File.text() turns bytes that are not UTF-8 into U+FFFD without a
+  // word, and the next save would write that over the accents of the person (Gate A): here they give no text.
+  // @relation(STO-0014, scope=function)
+  function asText(bytes, size, lastModified) {
+    var text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) {
+      return { text: null, notText: true, size: size, lastModified: lastModified };
+    }
+    return { text: text, size: size, lastModified: lastModified };
+  }
 
   function splitPath(p) {
     var parts = String(p).split('/').filter(Boolean);
@@ -78,7 +90,7 @@
       var d = await this._dir(parts);
       var file = await (await d.getFileHandle(name)).getFile();
       if (max !== undefined && file.size > max) return { text: null, size: file.size, lastModified: file.lastModified };
-      return { text: await file.text(), size: file.size, lastModified: file.lastModified };
+      return asText(await file.arrayBuffer(), file.size, file.lastModified);
     } catch (e) { if (isNotFound(e)) return null; throw e; }
   };
   FolderStorage.prototype.readBytes = async function (path, max) {
@@ -116,7 +128,9 @@
       }
       throw e;
     }
-    return (await handle.getFile()).lastModified;
+    // written: another program that holds the file now must not make it a failed save (Gate A); without its time, the
+    // next refresh reads it again
+    try { return (await handle.getFile()).lastModified; } catch (e) { return null; }
   };
   FolderStorage.prototype.remove = async function (path) {
     var parts = filePath(path), name = parts.pop();
@@ -154,7 +168,10 @@
   MemoryStorage.prototype.read = async function (path, max) {
     var f = this.files[filePath(path).join('/')];
     if (!f) return null;
-    if (f.bytes) return { text: null, size: f.bytes.length, lastModified: f.lastModified }; // a picture: not text
+    if (f.bytes) { // written as bytes: a picture, or a text of any encoding
+      if (max !== undefined && f.bytes.length > max) return { text: null, size: f.bytes.length, lastModified: f.lastModified };
+      return asText(f.bytes, f.bytes.length, f.lastModified);
+    }
     var size = new TextEncoder().encode(f.text).length;
     return { text: max !== undefined && size > max ? null : f.text, size: size, lastModified: f.lastModified };
   };
@@ -201,7 +218,7 @@
     var f = this.files[filePath(path).join('/')];
     if (!f) return null;
     if (max !== undefined && f.size > max) return { text: null, size: f.size, lastModified: f.lastModified };
-    return { text: await f.text(), size: f.size, lastModified: f.lastModified };
+    return asText(await f.arrayBuffer(), f.size, f.lastModified);
   };
   FileListStorage.prototype.readBytes = async function (path, max) {
     var f = this.files[filePath(path).join('/')];

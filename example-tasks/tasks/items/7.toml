@@ -1,0 +1,13 @@
+schema = 1
+title = "Enviar a ata da última reunião"
+list = "2"
+status = "done"
+due = 2026-12-18
+assignee = "2"
+tags = ["reunião"]
+links = ["tender:1"]
+position = 7168
+created_at = 2026-12-14T10:00:00Z
+created_by = "1"
+done_at = 2026-12-17T15:30:00Z
+done_by = "2"

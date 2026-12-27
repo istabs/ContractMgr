@@ -9,6 +9,10 @@ function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }
 
+// The tasks of the example (T1): kept apart from example/, which stays what the original's data converts to; the two
+// together are one data folder.
+const TASKS = path.join(__dirname, '..', 'example-tasks');
+
 // {relative path: text} of the TOML files of a folder
 function texts(dir = EXAMPLE) {
   const out = {};
@@ -30,4 +34,7 @@ function files(dir = EXAMPLE, override = {}) {
   return out;
 }
 
-module.exports = { EXAMPLE, texts, files };
+// The example with its tasks, as one folder
+const withTasks = () => Object.assign(texts(), texts(TASKS));
+
+module.exports = { EXAMPLE, TASKS, texts, files, withTasks };

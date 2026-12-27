@@ -1,0 +1,9 @@
+schema = 1
+title = "Limpar o filtro da máquina de café"
+list = "1"
+due = 2027-01-02
+repeat = { every = 10, unit = "days", from = "done" }
+tags = ["rotina"]
+position = 5120
+created_at = 2026-12-14T10:00:00Z
+created_by = "1"

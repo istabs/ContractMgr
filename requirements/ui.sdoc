@@ -391,7 +391,8 @@ not, without clearing a cache by hand. The service worker shall carry a
 fingerprint of the files it keeps, so that it changes whenever one of them
 does, and the tests shall fail while the fingerprint is stale. The service
 worker and the files it keeps shall be fetched from the server, not from the
-browser's HTTP cache. The page shall ask the browser to look for a new version
+browser's HTTP cache, and shall delete only this application's older copies, not
+those of another application of the same address. The page shall ask the browser to look for a new version
 when it becomes visible again and every hour. When a new version takes over an
 open page that runs another one, the page shall show that a new version is
 ready, with a Reload button. On the start view, where nothing is open, the page

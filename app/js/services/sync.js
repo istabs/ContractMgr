@@ -112,6 +112,7 @@
       return { error: path + ' could not be read: ' + reasonOf(e) + '.' };
     }
     if (!r) return { error: path + ' is no longer in the WABS folder.' };
+    if (r.notText) return { error: path + ' is not UTF-8 text, so it is not read.', path: path };
     var inst = S.readInstance(r.text, { workflow: workflow, instance: instance });
     if (inst.error) return { error: path + ' ' + inst.error + '.', path: path };
     return { path: path, inst: inst };
