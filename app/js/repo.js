@@ -131,7 +131,7 @@
   // The problem of the folder's layout that concerns `path` (Tasks for tasks, a file named tasks), if any (STO-0048).
   function folderProblem(problems, path) {
     return problems.filter(function (p) {
-      var at = p.file.toLowerCase();
+      var at = U.fold(p.file);
       return path === at || path.indexOf(at + '/') === 0;
     })[0];
   }
@@ -163,7 +163,7 @@
         } else if (folders.indexOf(p) >= 0) await walk(p, await s.list(p));
         else if (IO.kindOf(p) && IO.kindOf(p).id === null && IO.roleOf(p, only) !== 'ignore') problems.push({ level: 'error', file: p, where: '', message: 'is a folder, not a file' });
         // "Tasks" for "tasks": a file system that ignores case would write into it what this reading never lists
-        else if (folders.indexOf(p.toLowerCase()) >= 0) problems.push({ level: 'error', file: p, where: '', message: 'is the folder ' + p.toLowerCase() + ' written with other capitals, so what it holds is not read: rename it to ' + p.toLowerCase() });
+        else if (folders.indexOf(U.fold(p)) >= 0) problems.push({ level: 'error', file: p, where: '', message: 'is the folder ' + U.fold(p) + ' written with other capitals, so what it holds is not read: rename it to ' + U.fold(p) });
         else if (dir) problems.push({ level: 'error', file: p, where: '', message: 'is a folder: the application reads no folder inside ' + dir + '/' + (dir === 'tasks' ? ' but its own' : '') + ', so what it holds is left out' });
       }
     };
@@ -331,12 +331,12 @@
     // nor to a name another file has in other capitals (People.toml): a disk that ignores capitals would give that
     // file for this name, and "overwrite" would write over what was never read
     var twins = new Map();
-    this.files.forEach(function (f, p) { if (p !== p.toLowerCase()) twins.set(p.toLowerCase(), p); });
+    this.files.forEach(function (f, p) { if (p !== U.fold(p)) twins.set(U.fold(p), p); });
     changes.forEach(function (c) {
       if (self.only && self.only.indexOf(c.kind) < 0) throw new Error('Not a file of this folder: ' + c.kind);
       var path = c.kind === 'image' ? 'images/' + c.id + '.' + c.ext : IO.pathOf(c.kind, c.id), wrong = folderProblem(self.folderProblems, path);
       if (wrong) throw RepoError('blocked', path + ' can\'t be saved: ' + wrong.file + ' ' + wrong.message + '.', { paths: [wrong.file] });
-      var twin = twins.get(path.toLowerCase());
+      var twin = twins.get(U.fold(path));
       if (twin && twin !== path) {
         throw RepoError('blocked', path + ' can\'t be saved: ' + twin + ' is the same file written with other capitals, and a disk that ignores capitals ' +
           'would write over it. Rename it first.', { paths: [twin] });
@@ -423,7 +423,7 @@
         var wrong = folderProblem(scan.problems, plan[j].path);
         if (!wrong) continue;
         try { await this._refresh(); } catch (e) { /* the next refresh reads it again */ }
-        throw RepoError('blocked', plan[j].path + ' can\'t be saved: ' + wrong.file + ' ' + wrong.message + '.', { paths: [wrong.file] });
+        throw RepoError('blocked', plan[j].path + ' can\'t be saved: ' + wrong.file + ' ' + wrong.message + '.', { paths: [wrong.file], changed: true });
       }
     }
     // what a file holds now is not understood: writing over it, asked or not, would lose what this version of the

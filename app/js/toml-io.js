@@ -255,8 +255,11 @@
       var p = list[i], more = p.where === '' && /^has (\d+) more (?:error|warning)s?, not listed$/.exec(p.message);
       if (!counts.has(p.file)) counts.set(p.file, { error: 0, warning: 0 });
       counts.get(p.file)[p.level] += more ? +more[1] : 1;
-      if (more) list.splice(i, 1);
+      if (more) list[i] = null;
     }
+    var kept = 0; // taken out in one pass: one by one, many such files would take the square of their number
+    for (i = 0; i < list.length; i++) if (list[i]) list[kept++] = list[i];
+    list.length = kept;
     return {
       add: function (level, file, where, message) {
         if (!counts.has(file)) counts.set(file, { error: 0, warning: 0 });
@@ -600,7 +603,7 @@
   // case; null when none does. Where another word is no concern of the application (tasks/, or a repository of `only`
   // some kinds) the next character may not be a letter: "peoples.toml" is no copy there.
   function copyOf(path, only) {
-    var lower = path.toLowerCase(), best = null, strict = !!only || lower.indexOf('/') >= 0;
+    var lower = U.fold(path), best = null, strict = !!only || lower.indexOf('/') >= 0;
     if (!/\.toml$/.test(lower)) return null;
     Object.keys(ONE_FILE).forEach(function (p) {
       var stem = p.slice(0, -'.toml'.length);
@@ -621,7 +624,7 @@
     if (what && what.id !== null && !U.isId(what.id)) {
       // e.g. "12 (conflicted copy).toml" left by a synchronisation client
       message = 'has a name that is not an id: compare it with the record it copies, then remove or rename it';
-    } else if (original && path.toLowerCase() === original) {
+    } else if (original && U.fold(path) === original) {
       // the same name on a disk that ignores capitals: the application would write over it (STO-0048)
       message = 'is ' + original + ' written with other capitals, so it is not read: rename it to ' + original.split('/').pop();
     } else if (original) {
@@ -658,7 +661,8 @@
 
   // The line of a key of more than MAX_PARTS parts, or 0. The parser makes a table of each part, so one key of a file
   // under 5 MB took more than 1 GB (TABS's M8 audit). Dots inside texts and comments are not parts of a key.
-  var MAX_PARTS = 32;
+  // No file of the application has a dotted key; 32 parts would still let a file of 5 MB take 1 GB.
+  var MAX_PARTS = 4;
   // @relation(STO-0014, scope=function)
   function tooDeep(text) {
     var parts = 0, line = 1, i = 0, n = text.length;
@@ -683,6 +687,22 @@
     return 0;
   }
 
+  // The first line that is a mark git leaves in a merge, {line, whole}, or null; `whole`: the three marks are there in
+  // their order. A line ends with a line feed and nothing else, as for git: `^` with the flag m would also begin one after
+  // U+2028 and U+2029, inside a text of one line, and refuse a file this application wrote.
+  // @relation(STO-0052, scope=function)
+  function mergeMarks(text) {
+    var first = /(^|\n)(<{7}|>{7})(?=[ \n]|$)/.exec(text);
+    if (!first) return null;
+    var at = 0, whole = [/(?:^|\n)<{7}(?=[ \n]|$)/g, /(?:^|\n)={7}(?=[ \n]|$)/g, /(?:^|\n)>{7}(?=[ \n]|$)/g].every(function (mark) {
+      mark.lastIndex = at;
+      var found = mark.exec(text);
+      if (found) at = mark.lastIndex;
+      return !!found;
+    });
+    return { line: text.slice(0, first.index + first[1].length).split('\n').length, whole: whole };
+  }
+
   // Read one file of the data folder. `path` is relative to the folder ("contracts/12.toml").
   // @relation(STO-0014, scope=function)
   function parseFile(path, text) {
@@ -704,16 +724,17 @@
     // @relation(STO-0015, scope=line)
     text = text.replace(/\r\n/g, '\n');
     // the marks git leaves where two changes meet: inside a text of several lines the file would still be valid TOML, and
-    // read as if nothing had happened
+    // read as if nothing had happened. One mark is enough in the files of the tasks, whose writer has always escaped such
+    // a line; in the others it may be a note an older version wrote, so there the three are looked for, or a file that
+    // does not parse
     // @relation(STO-0052, scope=line)
-    // a line ends with a line feed and nothing else, as for git: `^` with the flag m would also begin one after U+2028
-    // and U+2029, inside a text of one line, and refuse a file this application wrote
-    var mark = /(^|\n)(<{7}|>{7})(?=[ \n]|$)/.exec(text);
-    if (mark) {
-      report('error', 'line ' + text.slice(0, mark.index + mark[1].length).split('\n').length, 'has the marks of a git merge that was not finished: keep what is right of both versions, remove the lines that begin with <<<<<<<, ======= and >>>>>>>, and save the file');
+    var marks = mergeMarks(text);
+    function merged() {
+      report('error', 'line ' + marks.line, 'has the marks of a git merge that was not finished: keep what is right of both versions, remove the lines that begin with <<<<<<<, ======= and >>>>>>>, and save the file. If such a line is part of a text of yours, put a space before it');
       result.blocked = true;
       return result;
     }
+    if (marks && (marks.whole || SCHEMAS[what.kind].strict)) return merged();
     var deep = tooDeep(text);
     if (deep) {
       report('error', 'line ' + deep, 'has a key of more than ' + MAX_PARTS + ' parts (a.b.c…), which no file of the application has');
@@ -722,6 +743,7 @@
     }
     var raw;
     try { raw = T.parse(text); } catch (e) {
+      if (marks) return merged();
       report('error', e.line ? 'line ' + e.line : '', 'is not valid TOML: ' + String(e.message).split('\n')[0].replace(/^Invalid TOML document: /, ''));
       result.blocked = true;
       return result;
@@ -837,7 +859,7 @@
   }
 
   // Refuses, for the files of the tasks (`strict`), a property that is no field, which would be left out without a word (a
-  // misspelt name, a field of another version), and a text that is not one, so that nothing a service means to save is
+  // misspelt name, a field of another version), and a value of another type, so that nothing a service means to save is
   // lost in silence. The services of contracts and tenders were written before this check: their files are written as
   // they always were.
   // @relation(STO-0026, scope=function)
@@ -851,7 +873,11 @@
         return;
       }
       if (field.type === 'str' && v !== null && v !== undefined && typeof v !== 'string') throw new Error(at + k + ' is not text');
-      if (field.type === 'inline' && isTable(v)) strictly(v, field.fields, at + k);
+      if (v === null || v === undefined) return;
+      if (field.type === 'inline' && !isTable(v)) throw new Error(at + k + ' is not a table');
+      // what counts as empty is left out: '' or false where a number belongs is said by the writer of the values
+      if (['int', 'bool', 'enum', 'ids', 'strs'].indexOf(field.type) >= 0) writeValue(field, v, true, at + k);
+      if (field.type === 'inline') strictly(v, field.fields, at + k);
     });
   }
 

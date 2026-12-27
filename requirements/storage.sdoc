@@ -173,7 +173,7 @@ size, whatever the files contain, and a file larger than the limit shall be
 refused without reading its text.
 (Restated with the tasks, T1:) A file that is not UTF-8 text shall be reported and
 left out whole, never read with replacement characters in place of its accents. A
-key of more than 32 parts shall be reported and the file left out. Of one file at
+key of more than 4 parts shall be reported and the file left out. Of one file at
 most 100 errors and 100 warnings shall be listed, with how many more there are. A
 folder of the application whose name is written with other capitals (Contracts for
 contracts), or a file in its place, shall be reported, because what it holds is not
@@ -657,8 +657,11 @@ a file changed elsewhere (STO-0006), whether to reload or to overwrite.
 UID: STO-0052
 TITLE: A file with the marks of a git merge is not read
 STATEMENT: >>>
-A file with a line that begins with seven "<" or ">" followed by a space or the end of the
-line, as git leaves where a merge was not finished, shall be reported as such, with its line,
-and neither read nor written, also when it is otherwise valid. The system shall write such a
-line of a text of its own so that it is not taken for a mark, and read it back as typed.
+A file with the marks that git leaves where a merge was not finished (a line that begins with
+seven "<", then one with seven "=", then one with seven ">", each followed by a space or the
+end of the line) shall be reported as such, with its line, and neither read nor written, also
+when it is otherwise valid. In a file of the tasks, or one that is not valid TOML, a line with
+seven "<" or ">" is enough. A text of a contract or a tender that merely has such a line, as
+earlier versions wrote it, shall be read. The system shall write such a line of a text of its
+own so that it is not taken for a mark, and read it back as typed.
 <<<

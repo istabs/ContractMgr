@@ -309,3 +309,26 @@ test('a contract changed outside into one that is not understood is not overwrit
     assert.equal(storage.files[path].text, theirs);
   }
 });
+
+// ---- the security review of T1
+
+// @relation(STO-0048, scope=function)
+test('names that a disk folds and lower case does not (the long s, the sharp s) are other capitals too', async () => {
+  const r = new Repo(new MemoryStorage({ 'ta\u017Fks/items/b2.toml': 'schema = 1\ntitle = "x"\n' }));
+  await r.load();
+  assert.match(r.model.problems.map((p) => p.message).join(), /is the folder tasks written with other capitals/);
+  await assert.rejects(r.save([{ kind: 'task', id: 'n1', data: { title: 'New' } }]), (e) => e.code === 'blocked');
+  const f = new Repo(new MemoryStorage({ '\u017Fettings.toml': 'schema = 1\n' }));
+  await f.load();
+  assert.match(f.model.problems.map((p) => p.message).join(), /is settings\.toml written with other capitals/);
+  await assert.rejects(f.save([{ kind: 'settings', data: { organisation: 'x' } }]), (e) => e.code === 'blocked');
+});
+
+// @relation(STO-0048, scope=function)
+test('a problem of the folder found while saving: the folder was read again, and the page is told to show it', async () => {
+  const s = new MemoryStorage({ 'settings.toml': 'schema = 1\n' }), r = new Repo(s);
+  await r.load();
+  s.files['Tasks/items/1.toml'] = { text: 'schema = 1\ntitle = "x"\n', lastModified: ++s.clock };
+  await assert.rejects(r.save([{ kind: 'task', id: 'n1', data: { title: 'New' } }]), (e) => e.code === 'blocked' && e.changed === true && require('../app/js/ui/errors.js').describe(e, r.model).reload === true);
+  assert.equal(r.model.problems.length, 1);
+});

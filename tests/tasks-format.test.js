@@ -562,12 +562,12 @@ test('a journal text with a line like a merge mark no longer blocks the file of 
 });
 
 // @relation(STO-0014, scope=function)
-test('a key of more than 32 parts is refused before the parser makes a table of each; dots elsewhere are not parts', () => {
+test('a key of more than 4 parts is refused before the parser makes a table of each; dots elsewhere are not parts', () => {
   const key = (n) => Array(n).fill('a').join('.');
-  assert.match(errors(task(key(33) + ' = 1\n')).join(), /^line 3 has a key of more than 32 parts/);
+  assert.match(errors(task(key(5) + ' = 1\n')).join(), /^line 3 has a key of more than 4 parts/);
   assert.match(errors(task('[' + key(40) + ']\n')).join(), /^line 3 has a key/);
   assert.match(errors(task('repeat = { ' + key(33) + ' = 1 }\n')).join(), /has a key/);
-  assert.deepEqual(errors(task(key(32) + ' = 1\n')), ['a is not a field of this file']);
+  assert.deepEqual(errors(task(key(4) + ' = 1\n')), ['a is not a field of this file']);
   const dots = '.'.repeat(100);
   assert.deepEqual(task('title = "' + dots + '"\n# ' + dots + '\nnotes = """\n' + dots + '\n"""\n').problems, []);
   assert.deepEqual(task("title = '" + dots + "'\nnotes = '''\n" + dots + "'''''\n").problems, []);
@@ -598,4 +598,44 @@ test('settings, people, lists and tasks are declared as TABS declares them; each
     assert.equal(io.serialize(r.kind, r.data), text, path);
   }
   for (const [path, text] of Object.entries(example).filter(([p]) => ONLY.includes(io.kindOf(p).kind))) assert.deepEqual(theirs.parseFile(path, text).problems, [], path);
+});
+
+/* ---------- the security review of T1 ---------- */
+
+// @relation(STO-0052, scope=function)
+test('a contract written by a version before this one, with a line like a mark of a merge in its notes, is still read; an unfinished merge is not', () => {
+  const file = (notes, path) => errors(parse(path || 'contracts/1.toml', 'schema = 1\nnumber = "1"\nnotes = """\n' + notes + '\\\n"""\n'));
+  for (const notes of ['Re: thread\n>>>>>>> as you said\nfine', '<<<<<<< a', '>>>>>>>\n=======\n<<<<<<<', '<<<<<<<\n>>>>>>>', '<<<<<<<\n>>>>>>>\n=======']) {
+    assert.deepEqual(file(notes), [], notes);
+    const text = io.serialize('contract', parse('contracts/1.toml', 'schema = 1\nnumber = "1"\nnotes = """\n' + notes + '\\\n"""\n').data);
+    assert.doesNotMatch(text, /^(<{7}|>{7})( |$)/m, 'escaped by the next save');
+    assert.equal(parse('contracts/1.toml', text).data.notes, notes);
+  }
+  // the three marks in their order are a merge, also where the file is still valid TOML; so is any one where it is not
+  assert.match(file('<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> x').join(), /^line 4 has the marks of a git merge.*put a space before it/);
+  assert.match(errors(parse('contracts/1.toml', 'schema = 1\n>>>>>>> x\nnumber = "1"\n')).join(), /^line 2 has the marks of a git merge/);
+  // the files of the tasks have had no older version: one mark is enough, as in TABS
+  assert.match(errors(parse(PATH, 'schema = 1\ntitle = "x"\nnotes = """\n>>>>>>> x\n"""\n')).join(), /marks of a git merge/);
+});
+
+// @relation(STO-0014, scope=function)
+test('the problems of many files that each have more than a file lists are counted in a time that grows with the files', () => {
+  const list = [];
+  for (let i = 0; i < 40000; i++) for (const level of ['error', 'warning']) list.push({ level, file: 'tasks/items/' + i + '.toml', where: '', message: 'has 7 more ' + level + 's, not listed' }, { level, file: 'tasks/items/' + i + '.toml', where: 'a', message: 'is wrong' });
+  const from = process.hrtime.bigint(), found = io.problemList(list);
+  assert.ok(Number(process.hrtime.bigint() - from) / 1e6 < 1500);
+  assert.equal(list.length, 80000);
+  found.add('error', 'tasks/items/0.toml', 'b', 'is wrong');
+  assert.equal(list.length, 80001, 'the ones already there are counted: 9 of 100');
+});
+
+// @relation(STO-0026, scope=function)
+test('the writer of the tasks refuses a value of another type instead of leaving it out', () => {
+  const base = parse(PATH, 'schema = 1\ntitle = "x"\n').data, w = (more) => () => io.serialize('task', Object.assign({}, base, more));
+  for (const v of ['weekly', [], 5, true, '']) assert.throws(w({ repeat: v }), /repeat is not a table/, String(v));
+  for (const v of ['', false, []]) assert.throws(w({ position: v }), /position is not a whole number/, String(v));
+  for (const v of ['', 0]) assert.throws(w({ archived: v }), /archived is not yes or no/, String(v));
+  for (const v of ['', false]) assert.throws(w({ status: v }), /status is not one of/, String(v));
+  for (const v of ['', {}, false]) assert.throws(w({ tags: v }), /tags is not a list/, String(v));
+  for (const more of [{ repeat: null }, { position: undefined }, { archived: false }, { status: null }, { tags: [] }, { due: '' }]) assert.equal(w(more)(), 'schema = 1\ntitle = "x"\n');
 });

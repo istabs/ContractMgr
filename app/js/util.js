@@ -106,7 +106,13 @@
   // Length in characters (code points), as the database counts them, not in UTF-16 units.
   function charLength(s) { return Array.from(String(s)).length; }
 
+  // A name as a disk that ignores capitals compares it (macOS, Windows): also the long s, the sharp s and the ligatures,
+  // which lower case alone leaves apart.
+  // @relation(STO-0048, scope=function)
+  function fold(name) { return String(name).normalize('NFC').toUpperCase().toLowerCase(); }
+
   return {
+    fold: fold,
     ID: ID, isId: isId, newId: newId, compareIds: compareIds,
     centsOf: centsOf, moneyText: moneyText,
     isDate: isDate, isTime: isTime, instantOf: instantOf,

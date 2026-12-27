@@ -177,7 +177,9 @@ Taken from TABS with the format of its tasks, and true for every file of the fol
 - A file saved in another encoding than UTF-8 is reported and left out. Before, its accented letters were shown as � and written so by the next save (STO-0014).
 - A file changed elsewhere into one the application does not understand (a newer version's, too large, not TOML) is never written over; before, *Overwrite* did it for a contract or a tender (STO-0049).
 - A folder or a file whose name differs only in capitals (`Contracts`, `Suppliers.toml`) is reported, and nothing is saved where it would go, because macOS and Windows take the two names for one (STO-0048).
-- A file with the marks of an unfinished git merge is reported with the line; a note that has such a line no longer blocks its file (STO-0052).
+- A file with the marks of an unfinished git merge is reported with the line, also where they are inside a note and the file could still be read. A note of a contract or a tender that merely has a line beginning with one of them is read, and written so that it is never taken for a mark (STO-0052).
+- Windows line endings inside a text of several lines are read as plain line breaks; before, each stayed in the text as a carriage return (STO-0015).
+- A folder `tasks/` of the person's own, or files in it that are not tasks, are listed as problems; nothing else changes (STO-0029).
 - One file lists at most 100 errors and 100 warnings, and says how many more there are.
 - When a file is in use by another program or no longer understood, the form keeps what was typed.
 

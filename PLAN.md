@@ -325,6 +325,7 @@ Changed from the plan:
 
 - `services/common.js` is neither merged nor aliased: four of its functions have the same name in both projects and do different things. TABS's file comes in T3 as `services/task-common.js`, and TB says so in TABS's guide.
 - `changes` and `putBack` of `ui/forms.js` move to T2, with the shell that uses them.
+- The security review (a separate agent, Fable 5.2, high) found no loss of data in silence in about 700 000 generated files, one medium finding and five low ones, all fixed with a test that failed first: a note written by an earlier version with a line like a mark of a merge was refused with its whole file; the problems of many bad files were counted in quadratic time; keys of up to 32 parts still let 5 MB take 1 GB (now 4 parts); a folder such as `taſks`, which a disk takes for `tasks`, was not recognised; the writer left out a value of another type without a word; and the page was not told to draw itself again after a problem of the folder found while saving.
 - `ui/errors.js` changed already: a save refused because its file is no longer understood, or in use, draws the page again and keeps what was typed. For a file in use the text typed was lost before.
 
 ## Which model and effort for each milestone

@@ -196,7 +196,7 @@ The folder is untrusted, so reading it must not be steered by its content:
 - a file the application does not use is never read into memory, and a file at the top of the folder is reported only when its name ends in `.toml`: the names are shown, escaped, in the problems;
 - the writer refuses a day, a moment, a whole number, an amount, a yes/no or an id that is not one, because these are written without quotes or as ids: such a value could otherwise write TOML of its own (a table, another field). An amount below zero is written: it is a warning, kept as read. Since T1 a whole number out of its range, a choice outside its list, a key that is not valid and an id given twice are refused too, because the reader would refuse them;
 - a file whose bytes are not UTF-8 gives no text (`storage.read`: `notText`), and is an error: read leniently, its accents would become U+FFFD and the next save would write that (STO-0014);
-- a key of more than 32 parts (`a.b.c…`) is refused by `toml-io.tooDeep` before the parser, which makes a table of each part, takes the memory;
+- a key of more than 4 parts (`a.b.c…`) is refused by `toml-io.tooDeep` before the parser, which makes a table of each part, takes the memory;
 - `toml-io.problemList` keeps at most 100 errors and 100 warnings of one file, with one more line that counts the rest, so a hostile file can't make a page no browser draws;
 - the time zone of the organisation (`settings.toml` `time_zone`, `Europe/Lisbon` by default) is checked with `Intl.DateTimeFormat` and kept as `model.timeZone`.
 

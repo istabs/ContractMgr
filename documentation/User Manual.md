@@ -267,7 +267,7 @@ Some problems come from the programs that keep the folder:
 
 - **Not UTF-8 text.** An editor saved the file with another encoding. Open it in that editor and save it again as UTF-8. Until then the file is left out, so that its accented letters are not spoiled.
 - **Written with other capitals.** `Contracts` for `contracts`, or `Suppliers.toml` for `suppliers.toml`. macOS and Windows take both names for the same file, so nothing is saved there until you rename it as the message says.
-- **The marks of a git merge.** Two changes met in the file and nobody chose between them. The problem gives the line: keep what is right and remove the lines that begin with `<<<<<<<`, `=======` and `>>>>>>>`.
+- **The marks of a git merge.** Two changes met in the file and nobody chose between them. The problem gives the line: keep what is right and remove the lines that begin with `<<<<<<<`, `=======` and `>>>>>>>`. If such a line belongs to a text of yours, put a space before it.
 
 What a folder without a server can't do, and you should know when you share one:
 

@@ -47,7 +47,7 @@ function tasks(uids = UIDS) {
 function build(uids = UIDS) {
   const out = { [TASKS]: tasks(uids) };
   for (const f of uids.files) {
-    if (path.isAbsolute(f) || f.split('/').includes('..')) throw new Error('Not a path of the project: ' + f);
+    if (path.isAbsolute(f) || f.includes('\\') || f.split('/').some((x) => x.startsWith('.'))) throw new Error('Not a path of the project: ' + f);
     out[f] = rename(fs.readFileSync(path.join(TABS, f), 'utf8'), uids);
   }
   return out;
