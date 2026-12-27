@@ -36,7 +36,7 @@ No sign-in. Roles decide what is shown; they do not protect the folder.
 
 ## What changes: working together
 
-Through a synchronised folder; a save asks before overwriting another person's change, or that of another tab. The copies a synchronisation client leaves are reported, not ignored. A deletion looks at the folder as it is at that moment, and waits while a file that may use the record can't be read yet. A save reads the folder again first, so it never picks a record deleted meanwhile nor gives a contract number twice; a folder that disappears (an unplugged drive, a share not connected) is said so and never shown empty; a reference to a missing record is kept until someone changes it. Two limits remain, said in the User Manual: a change landing in the milliseconds between the check and the write, and a file cut exactly between two blocks.
+Through a synchronised folder; a save asks before overwriting another person's change, or that of another tab. A file that holds many records (settings, people, suppliers, scopes) is never written over: the page reloads it and keeps what was typed, to save again. The copies a synchronisation client leaves are reported, not ignored. A deletion looks at the folder as it is at that moment, and waits while a file that may use the record can't be read yet. A save reads the folder again first, so it never picks a record deleted meanwhile nor gives a contract number twice; a folder that disappears (an unplugged drive, a share not connected) is said so and never shown empty; a reference to a missing record is kept until someone changes it. Two limits remain, said in the User Manual: a change landing in the milliseconds between the check and the write, and a file cut exactly between two blocks.
 
 ---
 

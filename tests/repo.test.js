@@ -82,7 +82,7 @@ test('save: writes, gives the new model and leaves the old one as it was', async
   assert.equal(repo.storage.files['contracts/n1.toml'], undefined);
 });
 
-test('save: a file changed outside since it was read is a conflict and nothing is written; force overwrites', async () => {
+test('save: a file changed outside since it was read is a conflict and nothing is written; force overwrites a record\'s own file', async () => {
   const storage = folder();
   const repo = new Repo(storage);
   await repo.load();
@@ -94,9 +94,59 @@ test('save: a file changed outside since it was read is a conflict and nothing i
   assert.equal(storage.files['people.toml'].text, people); // the first file was not written either
   assert.match(storage.files['suppliers.toml'].text, /Other/);
   assert.equal(repo.model.supplier.get('1').name, 'Acme');
-  await repo.save(change, { force: true });
+  // a record with a file of its own: the person may choose to write over the change
+  const own = folder({ 'contracts/1.toml': 'schema = 1\nnumber = "A"\n' });
+  const r2 = new Repo(own);
+  await r2.load();
+  await own.write('contracts/1.toml', 'schema = 1\nnumber = "Other"\n');
+  const mine = [{ kind: 'contract', id: '1', data: { number: 'Mine' } }];
+  await assert.rejects(r2.save(mine), (e) => e.code === 'conflict' && e.overwrite === true && /or overwrite it\.$/.test(e.message));
+  await r2.save(mine, { force: true });
+  assert.equal(r2.model.contract.get('1').number, 'Mine');
+});
+
+// Found by TABS's Gate B: "Overwrite" wrote the whole of a file of many records as the page had read it.
+// @relation(STO-0044, scope=function)
+test('save: a file of many records changed outside is never written over, forced or not; nothing of the save is written', async () => {
+  const data = {
+    settings: { organisation: 'Mine', time_zone: '', counters: { 2026: 1 }, roles: {} }, scopes: { scopes: [] }, 'scopes-history': null,
+    suppliers: { suppliers: [] }, people: { titles: [], people: [] }, types: { types: [] }, highlights: { highlights: [] }
+  };
+  for (const kind of Object.keys(data)) {
+    if (!data[kind]) continue;
+    const path = io.pathOf(kind);
+    // changed; there now and not when read; no longer TOML; too large
+    for (const [was, now] of [['schema = 1\n', 'schema = 1\n# theirs\n'], [undefined, 'schema = 1\n'], ['schema = 1\n', 'not toml ='], ['schema = 1\n', '#' + 'x'.repeat(io.MAX_FILE)]]) {
+      const storage = new MemoryStorage(Object.assign({ 'contracts/1.toml': 'schema = 1\nnumber = "A"\n' }, was ? { [path]: was } : {}));
+      const repo = new Repo(storage);
+      await repo.load();
+      await storage.write(path, now);
+      const save = [{ kind: 'contract', id: '1', data: { number: 'B' } }, { kind, data: data[kind] }];
+      for (const force of [false, true]) {
+        await assert.rejects(repo.save(save, { force }), (e) => e.code === 'conflict' && e.overwrite === false && e.paths.join() === path &&
+          e.message === path + ' was changed outside the application since it was read. It holds many records, so it is not written over: ' +
+            'reload to see the change, then make yours again.', path + ' ' + force);
+        assert.equal(storage.files[path].text, now, path);
+        assert.match(storage.files['contracts/1.toml'].text, /"A"/, 'the first file was not written either');
+      }
+    }
+  }
+});
+
+// @relation(STO-0044, scope=function)
+test('save: a file of many records deleted outside may be written again; with another one changed, it may not', async () => {
+  const storage = folder({ 'scopes.toml': 'schema = 1\n' });
+  const repo = new Repo(storage);
+  await repo.load();
+  await storage.remove('suppliers.toml');
+  await assert.rejects(repo.save([supplier(repo, 'Mine')]), (e) => e.code === 'conflict' && e.overwrite === true);
+  await repo.save([supplier(repo, 'Mine')], { force: true });
   assert.equal(repo.model.supplier.get('1').name, 'Mine');
-  assert.equal(repo.model.person.get('1').ref, 'CSB');
+  // two changed: both named
+  await storage.write('suppliers.toml', SUPPLIERS);
+  await storage.write('people.toml', PEOPLE.replace('CSA', 'X'));
+  await assert.rejects(repo.save([supplier(repo, 'Again'), { kind: 'people', data: { titles: [], people: [] } }], { force: true }), (e) => e.overwrite === false &&
+    /^suppliers\.toml, people\.toml were changed outside the application since they were read\. They hold many records, so they are not written over: /.test(e.message));
 });
 
 test('save: a conflict for a file created, removed or made too large outside; none for one only touched', async () => {
@@ -695,7 +745,7 @@ test('save: the question for files deleted outside says deleted; for one changed
   const both = [supplier(repo, 'Mine'), { kind: 'people', data: { titles: [], people: [] } }];
   await assert.rejects(repo.save(both), (e) => e.code === 'conflict' && /^suppliers\.toml, people\.toml were deleted outside the application since they were read\. Reload to see them gone, or overwrite to write them again\.$/.test(e.message));
   await storage.write('people.toml', PEOPLE.replace('CSA', 'X'));
-  await assert.rejects(repo.save(both), (e) => e.code === 'conflict' && /were changed outside the application since it was read\. Reload to see the change, or overwrite it\.$/.test(e.message));
+  await assert.rejects(repo.save(both), (e) => e.code === 'conflict' && e.overwrite === false && e.paths.join() === 'people.toml' && /^people\.toml was changed outside/.test(e.message));
 });
 
 // @relation(STO-0039, scope=function)

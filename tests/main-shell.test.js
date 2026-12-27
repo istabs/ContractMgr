@@ -73,7 +73,7 @@ function formEl(name, fields, confirm) {
   const attrs = { 'data-form': name };
   if (confirm) attrs['data-confirm'] = confirm;
   return {
-    tagName: 'FORM', attrs, elements: Object.entries(fields || {}).map(([n, v]) => ({ name: n, value: v, type: 'text', tagName: 'INPUT' })),
+    tagName: 'FORM', attrs, elements: Object.entries(fields || {}).map(([n, v]) => ({ name: n, value: v, defaultValue: v, type: 'text', tagName: 'INPUT' })),
     matches: (sel) => sel === 'form[data-form]', getAttribute: (k) => (k in attrs ? attrs[k] : null), hasAttribute: (k) => k in attrs,
     closest: (sel) => (sel === '#view form[data-form]:not([data-form="table-filter"])' ? {} : null)
   };
@@ -286,6 +286,90 @@ test('a refused form is drawn again with what was typed, and an error no field s
   // another view forgets it
   await s.hash('#/tenders');
   assert.equal(s.last().ctx.form, null);
+});
+
+// ---- a file of many records changed elsewhere (STO-0044, STO-0045)
+
+// The Settings form over the example folder, drawn from what the shell gives the page; `type(form)` changes fields.
+async function settingsForm() {
+  const S = require('../app/js/services/settings.js');
+  const s = await shell(texts(), { hash: '#/settings', local: { 'contractmgr2.whoami.demo': '1' } });
+  const fields = (ctx) => (ctx.form ? ctx.form.values : { organisation: ctx.model.settings.organisation, time_zone: ctx.model.settings.time_zone });
+  const asked = [];
+  let answer = null;
+  s.CM.dialog.conflict = (text, overwrite) => { asked.push([text, overwrite]); return Promise.resolve(answer); };
+  s.ids.view.querySelector = (q) => (q === 'form[data-form="f"]' ? formEl('f', fields(s.last().ctx)) : null);
+  s.behaviour.form = async (ctx, values) => {
+    if (await ctx.run((repo) => S.save_settings(repo, ctx.actor, values), { form: 'f', values, fields: ['organisation', 'time_zone'] })) ctx.done('Saved the settings.');
+  };
+  const outside = (from, to) => {
+    const old = s.storage.files['settings.toml'].text, text = old.replace(from, to);
+    assert.notEqual(text, old);
+    return s.storage.write('settings.toml', text);
+  };
+  const submit = (typed) => { // the form as the page drew it last, with `typed` over it
+    const form = formEl('f', fields(s.last().ctx));
+    for (const e of form.elements) if (e.name in typed) e.value = typed[e.name];
+    return s.submit(form);
+  };
+  return { s, asked, outside, submit, fields: () => fields(s.last().ctx), answer: (a) => { answer = a; }, text: () => s.storage.files['settings.toml'].text };
+}
+
+// @relation(STO-0044, scope=function)
+// @relation(CTR-0010, scope=function)
+test('settings.toml changed elsewhere: no Overwrite, and a contract number given there is not taken back', async () => {
+  const w = await settingsForm();
+  await w.outside(/^2026 = \d+$/m, '2026 = 77');
+  w.answer('overwrite'); // even if it were answered
+  await w.submit({ organisation: 'Mine' });
+  assert.ok(w.asked.length >= 1 && w.asked.every((a) => a[1] === false));
+  assert.match(w.text(), /^2026 = 77$/m);
+  assert.doesNotMatch(w.text(), /Mine/);
+});
+
+// @relation(STO-0045, scope=function)
+test('Reload then keeps what was typed, shows what changed elsewhere in the other fields, and a second save goes through', async () => {
+  const w = await settingsForm();
+  await w.outside(/^2026 = \d+$/m, '2026 = 77');
+  await w.outside(/^time_zone = .*$/m, 'time_zone = "Atlantic/Azores"');
+  w.answer('reload');
+  await w.submit({ organisation: 'Mine' });
+  assert.deepEqual(w.asked.map((a) => a[1]), [false]);
+  assert.deepEqual(w.fields(), { organisation: 'Mine', time_zone: 'Atlantic/Azores' });
+  assert.ok(w.s.messages().some((m) => /keeps what you typed/.test(m)), w.s.messages().join());
+  // the text kept is not saved: the window's focus leaves it, and the folder, as they are
+  const drawn = w.s.pageCalls.length;
+  await w.outside(/^time_zone = .*$/m, 'time_zone = "Europe/Madrid"');
+  await w.s.focus();
+  assert.equal(w.s.pageCalls.length, drawn);
+  // so the next save asks again, and what was typed first still counts as typed
+  await w.submit({});
+  assert.deepEqual(w.fields(), { organisation: 'Mine', time_zone: 'Europe/Madrid' });
+  await w.submit({});
+  assert.equal(w.asked.length, 2);
+  assert.match(w.text(), /^organisation = "Mine"$/m);
+  assert.match(w.text(), /^time_zone = "Europe\/Madrid"$/m);
+  assert.match(w.text(), /^2026 = 77$/m);
+});
+
+// @relation(STO-0045, scope=function)
+test('Cancel leaves the form; Reload without the form any more, or of a record with its own file, keeps nothing', async () => {
+  const w = await settingsForm();
+  await w.outside(/^2026 = \d+$/m, '2026 = 77');
+  const drawn = w.s.pageCalls.length;
+  await w.submit({ organisation: 'Mine' }); // answered null
+  assert.equal(w.s.pageCalls.length, drawn);
+  w.s.ids.view.querySelector = () => null;
+  w.answer('reload');
+  await w.submit({ organisation: 'Mine' });
+  assert.equal(w.s.last().ctx.form, null);
+  assert.ok(w.s.messages().some((m) => /your change was not saved/.test(m)));
+  const R = require('../app/js/repo.js');
+  w.s.behaviour.form = (ctx, values) => ctx.run(() => { throw R.RepoError('conflict', 'x', { paths: ['contracts/1.toml'], overwrite: true }); }, { form: 'f', values, fields: [] });
+  w.s.ids.view.querySelector = () => formEl('f', {});
+  await w.submit({ organisation: 'Mine' });
+  assert.equal(w.asked[w.asked.length - 1][1], true);
+  assert.equal(w.s.last().ctx.form, null);
 });
 
 // ---- questions before acting (UI-0022)

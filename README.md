@@ -42,7 +42,7 @@ The oracle, the visual comparison and the ZAP baseline need the original and oth
 
 - Editing needs Chrome or Edge on a computer. Other browsers open the folder read-only.
 - There is no sign-in and no access control. *Who am I?* and the roles decide what the pages show; they do not protect the files: whoever can write the data folder can change everything, with this application or a text editor. Keep the folder where only the people who may edit it can reach it.
-- Several people work through a folder that a synchronisation service shares. A save asks before it overwrites a change made elsewhere. Two limits remain (the milliseconds between the check and the write; a file cut exactly between two blocks): the [User Manual](documentation/User%20Manual.md) says what to do.
+- Several people work through a folder that a synchronisation service shares. A save asks before it overwrites a change made elsewhere, and never overwrites a file that holds many records. Two limits remain (the milliseconds between the check and the write; a file cut exactly between two blocks): the [User Manual](documentation/User%20Manual.md) says what to do.
 - Everything read from the folder is untrusted: validated on load, escaped when shown, journal HTML sanitised every time; the page has a Content-Security-Policy and no inline script. The browser remembers the folders for the address the page was opened from, so serve nothing else on that address, and when opening by double click do not choose "Allow on every visit".
 - The local server listens on this computer only and serves only the application's files.
 - Never put the real data or database dumps in git: `data/` is ignored.

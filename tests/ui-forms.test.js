@@ -101,3 +101,36 @@ test('keepStored: the stored ids that are not among the choices are added once, 
   assert.deepEqual(F.keepStored(options, 'z', () => null), [options[0], { value: 'z', label: 'z (not found)' }]);
   assert.equal(options.length, 1, 'the choices given are not changed');
 });
+
+// ---- the form after a reload (STO-0045)
+
+// @relation(STO-0045, scope=function)
+test('initial: what a form held when it was drawn, each kind of field, whatever was typed since', () => {
+  const opt = (value, defaultSelected) => ({ value, defaultSelected, selected: false });
+  const elements = [
+    { name: 'a', tagName: 'INPUT', type: 'text', value: 'typed', defaultValue: 'drawn' },
+    { name: 't', tagName: 'TEXTAREA', type: 'textarea', value: 'typed', defaultValue: '' },
+    { name: 'on', tagName: 'INPUT', type: 'checkbox', value: 'on', checked: false, defaultChecked: true },
+    { name: 'off', tagName: 'INPUT', type: 'checkbox', value: 'on', checked: true, defaultChecked: false },
+    { name: 'r', tagName: 'INPUT', type: 'radio', value: '1', checked: false, defaultChecked: true },
+    { name: 'r', tagName: 'INPUT', type: 'radio', value: '2', checked: true, defaultChecked: false },
+    { name: 's', tagName: 'SELECT', value: '', options: [opt('', false), opt('x', true)] },
+    { name: 'first', tagName: 'SELECT', value: 'y', options: [opt('x', false), opt('y', false)] },
+    { name: 'none', tagName: 'SELECT', value: '', options: [] },
+    { name: 'm', tagName: 'SELECT', multiple: true, options: [opt('1', true), opt('2', false), opt('3', true)] },
+    { name: 'dis', tagName: 'INPUT', type: 'text', disabled: true, defaultValue: 'x' },
+    { name: 'go', tagName: 'BUTTON', type: 'submit', value: '1' }, { name: '', tagName: 'INPUT', type: 'text', defaultValue: 'x' }
+  ];
+  assert.deepEqual(F.initial({ elements }), { a: 'drawn', t: '', on: 'on', r: '1', s: 'x', first: 'x', none: '', m: ['1', '3'] });
+});
+
+// @relation(STO-0045, scope=function)
+test('merged: the fields the person changed keep what was typed, the others show the folder as it is now', () => {
+  const base = { mine: 'a', theirs: 'a', both: 'a', same: 'a', ticked: 'on', list: ['1'], list2: ['1'] };
+  const typed = { mine: 'b', theirs: 'a', both: 'b', same: 'a', fresh: 'on', list: ['1', '2'], list2: ['1'] };
+  const now = { mine: 'a', theirs: 'c', both: 'c', same: 'a', ticked: 'on', list: ['1'], list2: ['3'], role_new: 'x' };
+  assert.deepEqual(F.merged(typed, base, now),
+    { mine: 'b', theirs: 'c', both: 'b', same: 'a', fresh: 'on', list: ['1', '2'], list2: ['3'], role_new: 'x' }, 'a box unticked stays unticked');
+  assert.deepEqual(F.merged({}, {}, {}), {});
+  assert.deepEqual(F.merged({ constructor: 'x' }, {}, {}), { constructor: 'x' }, 'only own names count');
+});

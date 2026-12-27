@@ -6,8 +6,10 @@
  *
  *   {show: 'form', errors: {field: [message]}, text}     the form is shown again with a message under each field,
  *                                                       as a bound Django form (FormError)
- *   {show: 'conflict', text, paths}                     a question: Reload (read the folder again, the edit is not
- *                                                       saved) or Overwrite (save it over the change made outside)
+ *   {show: 'conflict', text, paths, overwrite}          a question: Reload (read the folder again, the edit is not
+ *                                                       saved) or Overwrite (save it over the change made outside);
+ *                                                       overwrite false: only Reload (a file of many records,
+ *                                                       STO-0044), and the form keeps what was typed (STO-0045)
  *   {show: 'message', text, links, reload, keep, gone}  an error message that stays in the page until the next
  *                                                       action (UI-0003); links: the records to change first
  *                                                       (CTR-0023: "Change it in: ..."); reload: the folder was
@@ -28,6 +30,7 @@
 // @relation(STO-0020, scope=file)
 // @relation(STO-0025, scope=file)
 // @relation(STO-0037, scope=file)
+// @relation(STO-0044, scope=file)
 // @relation(CTR-0023, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
@@ -61,7 +64,7 @@
     var text = textOf(e);
     if (e && e.name === 'RepoError') {
       switch (e.code) {
-        case 'conflict': return { show: 'conflict', text: text, paths: e.paths || [] };
+        case 'conflict': return { show: 'conflict', text: text, paths: e.paths || [], overwrite: e.overwrite !== false };
         // the folder was read again (busy) or a part was written: what the page shows is no longer what it drew
         case 'blocked': return { show: 'message', text: text, links: [], reload: !!e.busy };
         // written in part: drawn again as it is now, the form with what was typed (the record was not written)

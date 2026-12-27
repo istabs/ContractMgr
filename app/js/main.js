@@ -60,6 +60,8 @@
 // @relation(STO-0034, scope=file)
 // @relation(STO-0035, scope=file)
 // @relation(STO-0037, scope=file)
+// @relation(STO-0044, scope=file)
+// @relation(STO-0045, scope=file)
 // @relation(UI-0019, scope=file)
 // @relation(UI-0020, scope=file)
 // @relation(UI-0021, scope=file)
@@ -253,6 +255,29 @@ Chrome or Edge.</p>`);
     return p;
   }
 
+  // What the form being saved held when it was drawn from the records (set when it is submitted): a form drawn again with
+  // what was typed keeps the first one, or what was typed would count as what the folder had (STO-0045).
+  var formBase = {};
+  function baseOf(name, form) {
+    var s = shell.formState;
+    return s && s.name === name && s.url === shell.route.url && s.base ? s.base : F.initial(form);
+  }
+
+  // The folder was read again after a conflict that can't be overwritten: the form is drawn again with what the person
+  // had changed in it, over the records as they are now. Returns whether it could be (the form may be gone with its
+  // record, or belong to no page's form at all).
+  // @relation(STO-0045, scope=function)
+  function keepTyped(opts) {
+    var form = opts.form ? view.querySelector('form[data-form="' + opts.form + '"]') : null; // just drawn from the folder
+    if (!form) return false;
+    var now = F.initial(form);
+    shell.formState = { url: shell.route.url, name: opts.form, values: F.merged(opts.values || {}, formBase, now), errors: {},
+      fields: opts.fields || [], base: now, shown: true };
+    rerender();
+    shell.dirty = true; // not saved: the window's focus leaves the folder and the form as they are (STO-0035)
+    return true;
+  }
+
   // `fn(repo)` calls a service; opts {form, values, fields}: the form to show again with the errors of a FormError.
   // Returns the service's result (true when it gives none), or false when it was refused.
   // @relation(STO-0006, scope=function)
@@ -276,13 +301,13 @@ Chrome or Edge.</p>`);
     var d = E.describe(e, shell.repo.model);
     if (d.unexpected) console.error(e);
     if (d.show === 'form' && opts.form) {
-      shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: d.errors, fields: opts.fields || [] };
+      shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: d.errors, fields: opts.fields || [], base: formBase };
       rerender();
       return false;
     }
     if (d.show === 'conflict') {
-      var choice = await DLG.conflict(d.text);
-      if (choice === 'overwrite') {
+      var choice = await DLG.conflict(d.text, d.overwrite);
+      if (choice === 'overwrite' && d.overwrite) {
         try { var r = await fn(forcing(shell.repo)); return r === undefined ? true : r; } catch (e2) { return await failed(e2, fn, opts); }
       }
       if (choice === 'reload') {
@@ -290,14 +315,16 @@ Chrome or Edge.</p>`);
         shell.formState = null;
         paintBar();
         rerender();
-        say('The folder was read again; your change was not saved.', 'info');
+        // @relation(STO-0044, scope=line)
+        if (!d.overwrite && keepTyped(opts)) say('The folder was read again; your change was not saved. The form keeps what you typed: check it and save again.', 'info');
+        else say('The folder was read again; your change was not saved.', 'info');
       }
       return false;
     }
     say(d.text, 'error', d.links, d.gone);
     // written in part: a form keeps what was typed, as its record was not written (STO-0020)
     // @relation(STO-0020, scope=line)
-    if (d.keep && opts.form) shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: {}, fields: opts.fields || [], shown: true };
+    if (d.keep && opts.form) shell.formState = { url: shell.route.url, name: opts.form, values: opts.values || {}, errors: {}, fields: opts.fields || [], base: formBase, shown: true };
     if (d.reload) { paintBar(); rerender(); } // the folder was read again, or written in part: show it as it is
     return false;
   }
@@ -478,7 +505,9 @@ ${CM.storage.canPick
     if (name === 'table-filter') { go(R.withQuery(o.ctx.route, { q: values.q || '' })); return; }
     if (form.hasAttribute('data-confirm') && !(await DLG.confirm(form.getAttribute('data-confirm'), { danger: true }))) return;
     var fn = o.page.forms && Object.prototype.hasOwnProperty.call(o.page.forms, name) ? o.page.forms[name] : null;
-    if (fn) await fn(o.ctx, values, form);
+    if (!fn) return;
+    if (!shell.busy) formBase = baseOf(name, form);
+    await fn(o.ctx, values, form);
   });
 
   document.addEventListener('change', function (ev) {
