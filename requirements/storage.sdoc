@@ -621,6 +621,17 @@ longer be shown, because its record is gone, only the message shall be shown.
 <<<
 
 [REQUIREMENT]
+UID: STO-0047
+TITLE: An action is applied only to what the page showed
+STATEMENT: >>>
+Completing, reopening, moving, ticking a line of or deleting a record from a page shall be
+refused, with nothing written, when the system knows another text of its file than the one the
+page was drawn from. The refusal shall say that the record was changed, and the page shall be
+drawn again as it is now, so that the person decides again. A question that waits for its
+answer shall end, without an answer, when the page it was asked on is left.
+<<<
+
+[REQUIREMENT]
 UID: STO-0048
 TITLE: Nothing is written where it would not be read again
 STATEMENT: >>>
@@ -651,6 +662,20 @@ A form shall be able to keep the text of the file it was drawn from and give it 
 save. When the system knows another text of that file by then, because another action or the
 window getting the focus read the folder again, the save shall write nothing and ask, as for
 a file changed elsewhere (STO-0006), whether to reload or to overwrite.
+<<<
+
+[REQUIREMENT]
+UID: STO-0051
+TITLE: The folder is read again each minute
+STATEMENT: >>>
+While the page is visible, the system shall read the data folder again each minute, so that
+what others change in a shared folder reaches the views. It shall not do so while something is
+dragged (a scope, a due date, a task), a list of choices, a text box or the notes have the
+keyboard (a box that adds a task, and a list left after a choice, apart), a question is open or
+an action runs; and it shall not draw the view again over a form with changes not saved
+(STO-0035). When a day has passed since the view was drawn, it shall be drawn again. A folder
+that cannot be read shall be said once while it lasts. An action started while the folder is
+being read shall wait for it.
 <<<
 
 [REQUIREMENT]

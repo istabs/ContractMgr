@@ -134,3 +134,33 @@ test('merged: the fields the person changed keep what was typed, the others show
   assert.deepEqual(F.merged({}, {}, {}), {});
   assert.deepEqual(F.merged({ constructor: 'x' }, {}, {}), { constructor: 'x' }, 'only own names count');
 });
+
+// @relation(UI-0032, scope=function)
+test('changes: the fields the person changed, an unticked box as false, a select whose markup selects nothing', () => {
+  const o = (value, was, now) => ({ value, defaultSelected: was, selected: now });
+  const el = (name, more) => Object.assign({ name, type: 'text', tagName: 'INPUT', value: 'a', defaultValue: 'a' }, more);
+  const sel = (name, options, multiple) => ({ name, type: 'select', tagName: 'SELECT', multiple: !!multiple, options, value: (options.find((x) => x.selected) || {}).value });
+  const form = { elements: [el('same'), el('text', { value: 'b' }), el('emptied', { value: '' }), el('', { value: 'b' }), el('off', { value: 'b', disabled: true }),
+    el('go', { type: 'submit', value: 'b' }),
+    el('ticked', { type: 'checkbox', checked: true, defaultChecked: false, value: 'on' }), el('unticked', { type: 'checkbox', checked: false, defaultChecked: true, value: 'on' }),
+    el('left', { type: 'checkbox', checked: true, defaultChecked: true, value: 'on' }),
+    sel('first', [o('1', false, true), o('2', false, false)]), sel('chosen', [o('1', false, false), o('2', false, true)]), sel('kept', [o('1', false, false), o('2', true, true)]),
+    sel('many', [o('1', true, true), o('2', false, true)], true), sel('none', [o('1', false, false)], true)] };
+  assert.deepEqual(F.changes(form), { text: 'b', emptied: '', ticked: 'on', unticked: false, chosen: '2', many: ['1', '2'] });
+  assert.equal(F.changes(form, ['same', 'gone']).same, 'a', 'changed before the form was drawn again');
+  assert.deepEqual(F.changes({ elements: [] }, ['x']), {});
+});
+
+// @relation(UI-0032, scope=function)
+test('putBack: what changes gave goes into the same form drawn again, each kind of field; the others stay as drawn', () => {
+  const box = (name, checked, value) => ({ name, type: 'checkbox', tagName: 'INPUT', checked, value: value || 'on' });
+  const o = (value) => ({ value, selected: false });
+  const el = { same: { name: 'same', type: 'text', value: 'now' }, text: { name: 'text', type: 'text', value: 'now' }, on: box('on', false), off: box('off', true),
+    r1: { name: 'r', type: 'radio', value: '1', checked: true }, r2: { name: 'r', type: 'radio', value: '2', checked: false },
+    many: { name: 'many', tagName: 'SELECT', multiple: true, options: [o('1'), o('2'), o('3')] }, disabled: { name: 'text', type: 'text', value: 'now', disabled: true } };
+  F.putBack({ elements: Object.values(el) }, { text: 'typed', on: 'on', off: false, r: '2', many: ['1', '3'], gone: 'x' });
+  assert.deepEqual([el.same.value, el.text.value, el.on.checked, el.off.checked, el.r1.checked, el.r2.checked, el.many.options.map((x) => x.selected), el.disabled.value],
+    ['now', 'typed', true, false, false, true, [true, false, true], 'now']);
+  F.putBack({ elements: [el.text] }, { constructor: 'x' });
+  assert.equal(el.text.value, 'typed');
+});

@@ -3,7 +3,7 @@
 // the tasks they implement, requirements/tasks.sdoc.
 //
 // A copy differs from its original only in the ids of requirements: both projects number the areas STO, UI, SEC and
-// SYN, and five of TABS's ids mean something else here. uids.json says:
+// SYN, and some of TABS's ids mean something else here. uids.json says:
 //   renamed       TABS's id -> the id it has here
 //   reviewed      ids with another title here that were read and mean the same
 //   requirements  TABS's requirements that ContractMgr2 implements so far, in the order of TABS's file

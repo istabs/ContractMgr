@@ -14,6 +14,8 @@
  *                                  form of its own with data-confirm; opts: {form, canDelete, deleteMessage}
  *   values(form)                   {name: value} of a form of the page (browser): text as typed, a checkbox
  *                                  present only when ticked, a multiple select as a list
+ *   changes(form, also)            {name: value} of the fields changed since the form was drawn (browser)
+ *   putBack(form, given)           puts what changes() gave into the same form drawn again (UI-0032)
  *   initial(form)                  the same for what the form held when it was drawn, whatever was typed since
  *   merged(typed, base, now)       a form drawn again on newer records: what the person changed (typed is not base) as
  *                                  typed, everything else as it is now (STO-0045)
@@ -124,6 +126,38 @@ ${opts.canDelete ? html`<form id="record-delete-form" method="post" data-form="d
     return out;
   }
 
+  // Browser: the fields the person changed since the form was drawn, {name: value}, with false for a box unticked and
+  // `also` (names) counted as changed. What a form drawn again over a newer record puts back (UI-0032).
+  // @relation(UI-0032, scope=function)
+  function changes(formEl, also) {
+    var now = values(formEl), out = {};
+    Array.prototype.forEach.call(formEl.elements, function (el) {
+      if (!el.name || el.disabled || el.type === 'submit' || el.type === 'button') return;
+      var changed = el.type === 'checkbox' || el.type === 'radio' ? el.checked !== el.defaultChecked
+        : el.tagName === 'SELECT' ? selectChanged(el) : el.value !== el.defaultValue;
+      if (changed || (also && also.indexOf(el.name) >= 0)) out[el.name] = Object.prototype.hasOwnProperty.call(now, el.name) ? now[el.name] : false;
+    });
+    return out;
+  }
+  // Browser: puts values changed() gave back into the same form drawn again.
+  // @relation(UI-0032, scope=function)
+  function putBack(formEl, given) {
+    Array.prototype.forEach.call(formEl.elements, function (el) {
+      if (!el.name || el.disabled || !Object.prototype.hasOwnProperty.call(given, el.name)) return;
+      var v = given[el.name];
+      if (el.type === 'checkbox') el.checked = v !== false;
+      else if (el.type === 'radio') el.checked = el.value === v;
+      else if (el.tagName === 'SELECT' && el.multiple) Array.prototype.forEach.call(el.options, function (o) { o.selected = list(v).indexOf(o.value) >= 0; });
+      else el.value = str(v);
+    });
+  }
+  // A select whose markup selects nothing shows its first choice: that is what it was.
+  function selectChanged(el) {
+    var options = Array.prototype.slice.call(el.options), was = options.filter(function (o) { return o.defaultSelected; });
+    if (!was.length && !el.multiple) was = options.slice(0, 1);
+    return options.some(function (o) { return o.selected !== (was.indexOf(o) >= 0); });
+  }
+
   // Browser: what a form of the page held when it was drawn (the default* of its controls), as values() gives it.
   // @relation(STO-0045, scope=function)
   function initial(formEl) {
@@ -156,5 +190,5 @@ ${opts.canDelete ? html`<form id="record-delete-form" method="post" data-form="d
     return out;
   }
 
-  return { BLANK: BLANK, field: field, form: form, names: names, actions: actions, values: values, initial: initial, merged: merged, keepStored: keepStored };
+  return { changes: changes, putBack: putBack, BLANK: BLANK, field: field, form: form, names: names, actions: actions, values: values, initial: initial, merged: merged, keepStored: keepStored };
 });

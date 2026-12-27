@@ -494,3 +494,17 @@ test('kindOf, recordOf, entryOf, eventOf: the route decides the kind; ids that a
   assert.equal(J.entryOf(m, 'tender', 'c1', 'j1'), null);
   assert.equal(J.eventOf(m, 'contract', 'c1', 'e1'), null);
 });
+
+// @relation(UI-0032, scope=function)
+// @relation(JRN-0006, scope=function)
+test('notes page: refused or put back, the editor shows what was written, cleaned; another form of the shell is not its own', async () => {
+  const w = await H.shell(folder({ c1: contract(journal([{ id: 'j1', date: '2025-01-01', description: 'D', body: '<p>antes</p>' }])) }), { who: 'e' });
+  const at = '#/contracts/c1/journal/j1/notes', ctx = w.make(at);
+  let opts = null;
+  await J.notes.forms['journal-notes'](Object.assign(ctx, { back: (f) => f, run: async (fn, o) => { opts = o; return false; } }), { notes: '<p>Meu</p>' });
+  assert.deepEqual(opts, { form: 'journal-notes', values: { notes: '<p>Meu</p>' }, typed: ['notes'] });
+  const drawn = (form) => { const c = ctxOf(w.repo.model, at, { who: 'e' }); c.form = form; return s(J.notes.render(c)); };
+  const out = drawn({ name: 'journal-notes', values: { notes: '<p>Meu</p><script>x</script><img src="images/n1.png">' }, errors: {} });
+  assert.match(out, /data-rt-editor data-max-mb="2"><p>Meu<\/p><img data-folder-src="images\/n1.png" alt=""><\/div>/);
+  for (const form of [null, { name: 'other', values: { notes: 'x' } }]) assert.match(drawn(form), /data-rt-editor data-max-mb="2"><p>antes<\/p><\/div>/);
+});

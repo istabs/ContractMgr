@@ -1,7 +1,7 @@
 // @relation(UI-0003, scope=file)
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isConfirmation, lifetime, remainingAfter, BASE_MS, PER_CHAR_MS, MAX_MS } = require("../app/js/toast.js");
+const { isConfirmation, lifetime, remainingAfter, BASE_MS, PER_CHAR_MS, MAX_MS, ACTION_MS } = require("../app/js/toast.js");
 
 test("success and info messages are confirmations, whatever else the element's classes say", () => {
   assert.equal(isConfirmation(["msg", "success"]), true);
@@ -74,4 +74,11 @@ test("remainingAfter never goes below zero, and ignores a clock that went backwa
   assert.equal(remainingAfter(1000, 5000), 0);
   assert.equal(remainingAfter(1000, -300), 1000);
   assert.equal(remainingAfter(0, 0), 0);
+});
+
+// @relation(UI-0033, scope=function)
+test("a toast that offers something stays ten seconds, whatever its text", () => {
+  assert.equal(ACTION_MS, 10000);
+  for (const text of ["", "Completed.", "x".repeat(10000)]) assert.equal(lifetime(text, true), ACTION_MS);
+  assert.equal(lifetime("Completed.", false), lifetime("Completed."));
 });

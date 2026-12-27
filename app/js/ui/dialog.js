@@ -4,6 +4,7 @@
  * (.gw-modal, app.css). The wording is the caller's: the original's data-confirm texts ("Delete this record?").
  *
  *   ask(text, buttons)  a promise of the value of the button pressed, or null (Escape, closed)
+ *   close()             the question that is open gets no answer: the page behind it changed (STO-0047)
  *   confirm(text, opts) a promise of true (OK) or false; opts {ok: label, danger: true}
  *   conflict(text, overwrite)  'reload', 'overwrite' or null: a file was changed outside the application (STO-0006);
  *                       overwrite false: it may not be written over, so only reloading is offered (STO-0044)
@@ -16,6 +17,8 @@
 (function (root) {
   'use strict';
   var H = root.CM.html, html = H.html;
+  var open = null; // ends the question that is open
+  function close() { if (open) open(null); }
 
   function ask(text, buttons) {
     return new Promise(function (resolve) {
@@ -35,6 +38,7 @@
       function finish(value) {
         if (answered) return;
         answered = true;
+        if (open === finish) open = null;
         if (dlg.open) dlg.close();
         dlg.remove();
         if (back && typeof back.focus === 'function' && root.document.contains(back)) back.focus();
@@ -49,6 +53,7 @@
       dlg.addEventListener('close', function () { finish(null); });
       root.document.body.appendChild(dlg);
       dlg.showModal();
+      open = finish;
       var first = dlg.querySelector('button.default') || dlg.querySelector('button');
       if (first) first.focus();
     });
@@ -65,5 +70,5 @@
     return ask(text, overwrite === false ? [buttons[0], buttons[2]] : buttons);
   }
 
-  (root.CM = root.CM || {}).dialog = { ask: ask, confirm: confirm, conflict: conflict };
+  (root.CM = root.CM || {}).dialog = { ask: ask, close: close, confirm: confirm, conflict: conflict };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -423,3 +423,38 @@ STATEMENT: >>>
 The menubar shall show the version of the application (for example v1.8.0) in
 small text beside its name, on every page, also before a data folder is open.
 <<<
+
+[REQUIREMENT]
+UID: UI-0032
+TITLE: What was typed is not lost without asking
+STATEMENT: >>>
+While a form has changes that are not saved, or was refused, the system shall ask before a
+link of the page, a change of "Who am I?", another folder, closing the folder or closing the
+page loses them. When a save finds that the record was changed elsewhere and the person chooses
+to reload, the page shall show the record as it is now and offer to put back what the person
+had changed: only the fields they changed, so that the other fields keep what was changed
+elsewhere. A form whose file cannot be written over keeps them without asking (STO-0045).
+Saving or refusing one form of a page, or an action beside it such as Undo, shall keep
+what is typed in the other forms that the page still shows. A filter, whose fields go to the
+address, and a window closed with Cancel leave nothing to ask about. The browser's Back and
+Forward are not asked about.
+<<<
+
+[REQUIREMENT]
+UID: UI-0033
+TITLE: A confirmation may offer to undo
+STATEMENT: >>>
+A message that confirms an action may offer one thing to do about it, such as Undo, as a
+button in the toast, which can be used once; pressed while another action runs, it waits for it.
+Such a toast stays ten seconds, and longer while
+the pointer is over it or it has the keyboard focus.
+<<<
+
+[REQUIREMENT]
+UID: UI-0034
+TITLE: A slow action says that it is working
+STATEMENT: >>>
+While an action that writes is running, a second press of a button or of Save shall do
+nothing, and a box ticked meanwhile shall be saved after it. When the action takes longer than
+a quarter of a second the page shall show that it is working, and tell assistive technology so.
+<<<

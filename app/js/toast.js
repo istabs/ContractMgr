@@ -14,6 +14,7 @@
   const BASE_MS = 3500;      // shortest a toast is shown
   const PER_CHAR_MS = 35;    // longer messages take longer to read
   const MAX_MS = 8000;       // and never longer than this
+  const ACTION_MS = 10000;   // a toast that offers something (Undo) leaves the time to reach it
   const FADE_MS = 300;
 
   // Only what confirms or informs disappears; an error or a warning has to be read.
@@ -22,7 +23,8 @@
     return names.includes("success") || names.includes("info");
   }
 
-  function lifetime(text) {
+  function lifetime(text, offers) {
+    if (offers) return ACTION_MS;
     const length = String(text === undefined || text === null ? "" : text).trim().length;
     return Math.min(MAX_MS, BASE_MS + length * PER_CHAR_MS);
   }
@@ -32,7 +34,7 @@
     return Math.max(0, remainingMs - Math.max(0, elapsedMs));
   }
 
-  const api = { isConfirmation, lifetime, remainingAfter, BASE_MS, PER_CHAR_MS, MAX_MS };
+  const api = { isConfirmation, lifetime, remainingAfter, BASE_MS, PER_CHAR_MS, MAX_MS, ACTION_MS };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
@@ -53,7 +55,8 @@
     return stack;
   }
 
-  function show(text, tag) {
+  // `button`: what the message offers (Undo), or null; a press on it is the page's to handle, and closes the toast.
+  function show(text, tag, button) {
     const toast = document.createElement("div");
     toast.className = "toast " + tag;
     const label = document.createElement("span");
@@ -63,10 +66,11 @@
     close.className = "toast-close";
     close.setAttribute("aria-label", "Dismiss");
     close.textContent = "×";
-    toast.append(label, close);
+    if (button) toast.append(label, button, close);
+    else toast.append(label, close);
     stackElement().appendChild(toast);
 
-    let remaining = lifetime(text);
+    let remaining = lifetime(text, !!button);
     let startedAt = 0;
     let timer = null;
     const dismiss = () => {
@@ -97,11 +101,13 @@
     scope.querySelectorAll(".msg, ul.messagelist > li").forEach(message => {
       if (!isConfirmation([...message.classList])) return;
       const tag = message.classList.contains("info") ? "info" : "success";
+      const button = message.querySelector("button[data-action]");
+      if (button) button.remove();
       const text = message.textContent.replace(/\s+/g, " ").trim();
       const list = message.parentElement;
       message.remove();
       if (list && list.matches("ul.messagelist") && !list.children.length) list.remove();
-      if (text) show(text, tag);
+      if (text) show(text, tag, button);
     });
   }
 
