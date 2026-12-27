@@ -8,6 +8,7 @@
 // @relation(CTR-0011, scope=file)
 // @relation(CTR-0024, scope=file)
 // @relation(TND-0008, scope=file)
+// @relation(TND-0032, scope=file)
 // @relation(STO-0019, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
@@ -56,15 +57,19 @@
   // value (the original's pk order), then the others as text. Contracts and tenders put the newest first.
   var by_id = function (a, b) { return U.compareIds(String(a.id), String(b.id)); };
   var by_id_desc = function (a, b) { return by_id(b, a); };
+  // The grid of real dates (TND-0032), which the original does not have: a column per phase, real_<phase> of the row.
+  var TENDER_DATE_COLUMNS = { reference: ['Identifier', 'text', 'ref_display'], name: ['Name', 'text', 'aka'], state: ['State', 'value', 'state_rank'] };
+  Object.keys(W.PHASES).forEach(function (k) { TENDER_DATE_COLUMNS[k] = [W.PHASES[k], 'value', 'real_' + k]; });
   var LISTS = {
     contracts: { columns: LS.COLUMNS, ties: function (a, b) { return nulls_last(a.contract_date, b.contract_date, true) || by_id_desc(a, b); } },
     tenders: { columns: LS.TENDER_COLUMNS, ties: function (a, b) { return nulls_last(a.state_due, b.state_due, false) || by_id_desc(a, b); } },
+    'tender-dates': { columns: TENDER_DATE_COLUMNS, ties: function (a, b) { return nulls_last(a.state_due, b.state_due, false) || by_id_desc(a, b); } },
     suppliers: { columns: LS.SUPPLIER_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.name, b.name) || by_id(a, b); } },
     people: { columns: LS.PERSON_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.ref, b.ref) || by_id(a, b); } },
     titles: { columns: LS.TITLE_COLUMNS, ties: function (a, b) { return N.compare_lower_database(a.name, b.name) || by_id(a, b); } }
   };
 
-  // The rows of the list `list` (contracts, tenders, suppliers, people, titles) in the order of `keys`
+  // The rows of the list `list` (contracts, tenders, tender-dates, suppliers, people, titles) in the order of `keys`
   // ([[column, descending]], from list-sorting.parse_sort), the list's default order breaking the ties. A new array.
   // @relation(CTR-0011, scope=function)
   function order(list, rows, keys) {
@@ -86,5 +91,5 @@
     });
   }
 
-  return { order: order, ref_display: ref_display, state_rank: state_rank, contract_rank: contract_rank, LISTS: Object.keys(LISTS) };
+  return { TENDER_DATE_COLUMNS: TENDER_DATE_COLUMNS, order: order, ref_display: ref_display, state_rank: state_rank, contract_rank: contract_rank, LISTS: Object.keys(LISTS) };
 });

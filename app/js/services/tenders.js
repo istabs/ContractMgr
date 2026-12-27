@@ -24,6 +24,7 @@
   var PHASE_KEYS = Object.keys(W.PHASES);
   var PLAN_KEYS = PHASE_KEYS.filter(function (k) { return k !== 'go'; }); // the phases that have a planned bar, in order
   var PLAN_MODES = ['push', 'squeeze'];
+  var MAX_BATCH = 500; // tenders whose real dates are set at once
   var LAST_DAY = '9999-12-31'; // Python's date.max
   var field = C.field;
 
@@ -228,6 +229,47 @@
     return r.changes.length;
   }
 
+  // Set the real dates typed in the grid (TND-0034), of one or many tenders at once: `cells` is {tender id: {phase:
+  // {from, to}}}, days or '' (none), `from` the date the page showed. The folder is read again first: all is refused
+  // when a tender is gone, a day does not exist or a date is no longer the one shown, and whatever else changed in a
+  // tender is kept. A date that is already the one asked is left alone. The state and the journal stay as they are,
+  // as when the form is saved. Returns the ids of the tenders written.
+  // @relation(TND-0034, scope=function)
+  async function set_real_dates(repo, actor, cells) {
+    C.need(actor, 'editor');
+    var bag = function (o) { return o !== null && typeof o === 'object' && !Array.isArray(o); };
+    var ids = bag(cells) ? Object.keys(cells).sort(U.compareIds) : [];
+    if (!ids.length) throw tendersError('Nothing to change.');
+    if (ids.length > MAX_BATCH) throw tendersError('At most ' + MAX_BATCH + ' tenders can be changed at once.');
+    ids.forEach(function (id) {
+      if (!bag(cells[id])) throw tendersError('The request was not understood.');
+      Object.keys(cells[id]).forEach(function (k) {
+        var c = cells[id][k];
+        if (PHASE_KEYS.indexOf(k) < 0) throw tendersError('Choose a phase of the tender.');
+        if (!bag(c) || typeof c.from !== 'string' || typeof c.to !== 'string') throw tendersError('The request was not understood.');
+      });
+    });
+    await C.reread(repo);
+    var m = repo.model, changes = [];
+    ids.forEach(function (id) {
+      var t = m.tender.get(id), after = t;
+      if (!t) throw tendersError('A tender no longer exists, so nothing was saved.');
+      Object.keys(cells[id]).forEach(function (k) {
+        var c = cells[id][k], now = (t.phases[k] && t.phases[k].real_on) || '', to = c.to === '' ? '' : C.pyDate(c.to);
+        var what = 'The real date of ' + W.PHASES[k] + " of '" + title(t) + "'";
+        if (to === null) throw tendersError(what + ' must be a day, YYYY-MM-DD. Nothing was saved.');
+        if (now === to) return;
+        if (now !== c.from) {
+          throw tendersError(what + ' was changed elsewhere meanwhile, and is now ' + (now || 'empty') + '. Nothing was saved; try again.');
+        }
+        after = withPhase(after, k, { real_on: to || null });
+      });
+      if (after !== t) changes.push(tenderFile(after));
+    });
+    if (changes.length) await repo.save(changes);
+    return changes.map(function (c) { return c.id; });
+  }
+
   // Archive or restore; a real change is written in the journal, without states (TND-0019).
   // @relation(TND-0019, scope=function)
   async function set_archived(repo, actor, id, archived) {
@@ -402,7 +444,7 @@
   return {
     PHASE_KEYS: PHASE_KEYS, PLAN_KEYS: PLAN_KEYS, PLAN_MODES: PLAN_MODES, title: title, plan_base: plan_base,
     common_default: common_default, save_tender: save_tender, change_state: change_state, replan: replan,
-    plan_preview: plan_preview, apply_plan: apply_plan, set_archived: set_archived, update_event: update_event,
+    plan_preview: plan_preview, apply_plan: apply_plan, set_real_dates: set_real_dates, set_archived: set_archived, update_event: update_event,
     delete_tender: delete_tender, add_journal_entry: add_journal_entry, update_journal_entry: update_journal_entry,
     update_journal_notes: update_journal_notes, complete_journal_todo: complete_journal_todo,
     delete_journal_entry: delete_journal_entry, journal_rows: journal_rows

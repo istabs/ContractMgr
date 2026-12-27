@@ -41,3 +41,16 @@ table.data.roles tr.has-error select { border-color: var(--danger); }
 
 /* M6c: a picture of the notes that the data folder does not have, or that is not a picture (JRN-0009): an empty box */
 .rt-content img.img-missing, .rt-editor img.img-missing { display: inline-block; min-width: 6rem; min-height: 4rem; border: 1px dashed var(--line); background: transparent; }
+
+/* the grid of real dates (TND-0032, TND-0033): the header stays below the menubar, the last message at the foot of the
+   window */
+.dates-table thead th { position: sticky; top: var(--top-h, 3rem); z-index: 2; background: var(--bg); }
+.dates-table td.is-late { color: var(--danger); }
+#dates-grid { outline: none; }
+#dates-grid td.cell { cursor: cell; user-select: none; white-space: nowrap; min-width: 6.2rem; font-variant-numeric: tabular-nums; scroll-margin: calc(var(--top-h, 3rem) + 3rem) 0 2.5rem; }
+#dates-grid td.cell.is-selected { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+#dates-grid td.cell.is-active { outline: 2px solid var(--accent); outline-offset: -2px; }
+#dates-grid td.cell.is-saving { opacity: .5; }
+#dates-grid td.cell input { width: 6.2rem; box-sizing: border-box; font: inherit; padding: 0 .15rem; margin: -1px 0; }
+#dates-grid td.cell input[aria-invalid] { border-color: var(--danger); }
+#dates-status:not(:empty) { position: sticky; bottom: 0; padding: .3rem .5rem; background: var(--bg); border-top: 1px solid var(--line); }

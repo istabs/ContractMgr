@@ -83,6 +83,7 @@
     pages['tenders:edit'] = api.edit;
     pages['tenders:detail'] = api.detail;
     (root.CM.parts = root.CM.parts || {}).tenderPlan = { place: api.place }; // for app/js/plan-edit.js
+    root.CM.parts.tenderList = { filtersOf: api.filtersOf, selectRows: api.selectRows, optionsOf: api.optionsOf, filterForm: api.filterForm, filterSubmit: api.filterSubmit }; // for tender-dates.js
     root.CM.parts.tenderSync = { markedCount: api.markedCount, verdictText: api.verdictText, fieldLabel: api.fieldLabel, tenderOf: api.tenderOf, titleOf: api.titleOf }; // for tender-sync.js
   }
 })(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, MONEY, W, G, J, P, TS, SC, JP, SS, SY, WF, FMT) {
@@ -125,8 +126,9 @@
   // _filtered: the group (an unknown one is "open"), the state (one that is no state is none), the words, the scope
   // (with its sub-scopes) and the type; an id that is no record filters nothing. The sort is in `keys`.
   // @relation(TND-0008, scope=function)
-  function filtersOf(m, route) {
-    var st = T.state(route, LS.TENDER_COLUMNS), group = R.get(route.query, 'group'), state = R.get(route.query, 'state');
+  // `columns`: those of another page over the same tenders (the grid of real dates, TND-0032).
+  function filtersOf(m, route, columns) {
+    var st = T.state(route, columns || LS.TENDER_COLUMNS), group = R.get(route.query, 'group'), state = R.get(route.query, 'state');
     if (!GROUPS.some(function (g) { return g[0] === group; })) group = 'open';
     if (!own(W.STATES, state)) state = '';
     var pick = function (name, map) { var id = R.get(route.query, name); return id !== '' && map.has(id) ? map.get(id) : null; };
@@ -146,6 +148,14 @@
     return true;
   }
 
+  // The rows of the tenders the filters and the words let through, in no order yet.
+  // @relation(TND-0008, scope=function)
+  function selectRows(m, f) {
+    var path = f.scope && m.tree.get(f.scope.id) ? m.tree.get(f.scope.id).path : '';
+    var rows = listRows(m).filter(function (r) { return matches(m, f, r, path); });
+    return T.search(rows, f.q, function (r) { return [r.internal_id, r.reference, r.aka, r.description, r.scope__name]; });
+  }
+
   // The choices of the filter boxes: the scopes without sub-scopes in the order of the model, the types by code.
   function optionsOf(m) {
     var leaves = m.scopes.filter(function (s) { var t = m.tree.get(s.id); return t && t.isLeaf; })
@@ -159,10 +169,7 @@
   // and the page asked for (50 a page; "all" up to 2000: table.js).
   // @relation(TND-0008, scope=function)
   function listData(m, route) {
-    var f = filtersOf(m, route), path = f.scope && m.tree.get(f.scope.id) ? m.tree.get(f.scope.id).path : '';
-    var rows = listRows(m).filter(function (r) { return matches(m, f, r, path); });
-    rows = T.search(rows, f.q, function (r) { return [r.internal_id, r.reference, r.aka, r.description, r.scope__name]; });
-    var ordered = T.order('tenders', rows, f.keys);
+    var f = filtersOf(m, route), ordered = T.order('tenders', selectRows(m, f), f.keys);
     var total = ordered.reduce(function (s, r) { return r.price_base === null || r.price_base === undefined ? s : (s || 0) + r.price_base; }, null);
     var h = T.headers(route, f.keys, LS.TENDER_COLUMNS, LS.TENDER_NUMERIC);
     // the first column shows the reference or, without one, the identifier: headed "Identifier" (TND-0008)
@@ -237,7 +244,8 @@
   /* ---------------- the list ---------------- */
 
   // The filter form of list.html. Submitting it is the page's own form (the sort is kept, the page is not).
-  function filterForm(f, o) {
+  // `clear`: the address of the page without filters, when it is not the list.
+  function filterForm(f, o, clear) {
     var opt = function (value, label, current) { return html`<option value="${value}"${attr('selected', current !== null && current !== undefined && String(current) === String(value))}>${label}</option>`; };
     return html`<form method="get" class="filters" data-form="tender-filter">
   <input type="search" name="q" value="${f.q}" placeholder="Search identifier, reference, name, description, scope" aria-label="Search">
@@ -257,7 +265,7 @@
     ${o.types.map(function (t) { return opt(t.id, t.code, f.type && f.type.id); })}
   </select>
   <button type="submit">Filter</button>
-  <a href="${listHref()}">Clear</a>
+  <a href="${clear || listHref()}">Clear</a>
 </form>`;
   }
 
@@ -275,6 +283,12 @@
     var open = all.some(function (d) { return !d.open; });
     all.forEach(function (d) { d.open = open; });
     button.setAttribute('aria-expanded', String(open));
+  }
+
+  // The grid of real dates of the same tenders: the filters go along (TND-0032).
+  // @relation(TND-0032, scope=function)
+  function datesHref(f) {
+    return R.href('tenders:dates', {}, { q: f.q, group: f.group === 'open' ? '' : f.group, state: f.state, scope: f.scope && f.scope.id, type: f.type && f.type.id });
   }
 
   // list.html
@@ -308,6 +322,7 @@ ${T.pager(ctx.route, d.paged)}`;
   <h1>Tenders</h1>
   <span class="actions-row">
     ${DP.switchHtml()}
+    <a class="button" href="${datesHref(d.filters)}">Real dates</a>
     <a class="button" href="${R.href('tenders:types')}">Procedure types</a>${ctx.can.edit && markedCount(ctx.model) ? html`
     <a class="button" href="${R.href('tenders:sync')}">Sync with WABS</a>` : ''}
     ${ctx.can.edit ? html`<a class="button" href="${R.href('tenders:create')}">New tender</a>` : ''}
@@ -851,7 +866,8 @@ ${table}
     actions: Object.assign({ 'plan-preview': planPreview }, SYNC_ACTIONS, JP.detailActions)
   };
 
-  return { GROUPS: GROUPS, STATE_CHOICES: STATE_CHOICES, statusGroup: statusGroup, filtersOf: filtersOf, listRows: listRows,
+  return { GROUPS: GROUPS, STATE_CHOICES: STATE_CHOICES, statusGroup: statusGroup, filtersOf: filtersOf, selectRows: selectRows, optionsOf: optionsOf,
+    filterForm: filterForm, filterSubmit: filterSubmit, listRows: listRows,
     listData: listData, detailData: detailData, formFields: formFields, phaseFields: phaseFields, fieldNames: fieldNames, formValues: formValues,
     reviewData: reviewData, place: place, pyFloat: pyFloat, syncShown: syncShown, choicesHtml: choicesHtml, syncReviewHtml: syncReviewHtml,
     reviews: reviews, markedCount: markedCount, verdictText: function (v) { return own(VERDICT, v) ? VERDICT[v] : v; }, fieldLabel: function (r) { return fieldLabel(r); },

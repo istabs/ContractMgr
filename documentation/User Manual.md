@@ -161,6 +161,17 @@ Click the reference (or the identifier, when there is no reference) to open a te
 
 **Replan due dates** sets the due date of each phase to the real *Go* date plus the days the procedure type prescribes, after you confirm, and says *Replanned: N due dates set.* It needs a type with days and a real Go date (a red message says which is missing); real dates are not touched. It acts in place, also in the side panel, with the Go date and the type as they are in the folder at that moment (changed in another window or by another person, they count).
 
+**Real dates of many tenders at once.** The button **Real dates** above the list opens a table with the tenders you were seeing, a row each, and the real date of each of the nine phases. It has the same filters, and every header sorts. Point at a date to see the planned one; a real date in red is after it. Administrators and editors edit it as a spreadsheet:
+
+- **Select**: click a cell; drag, Shift-click or hold Shift with the arrow keys for several, across phases and tenders.
+- **Type** to replace a date, or press Enter, F2 or double-click to edit it. Enter saves and goes down, Tab saves and goes right, Escape gives up. Delete empties the selected cells. Ctrl or Cmd and `;` puts today.
+- **Copy and paste** (Ctrl/Cmd-C and Ctrl/Cmd-V), also from and to Excel. One date fills all the selected cells; a block goes from the first selected cell, and what does not fit in the table is left out. An empty cell of the block empties the date it falls on.
+- **Dates** are read as `2026-11-16`, `16/11/2026`, `16-11-2026`, `16.11.2026` or `16/11/26`: the day before the month, never the American order. If one value of a pasted block is not a date, nothing is pasted and the message at the foot of the window says which.
+- Each change is **saved at once** (*Saved 4 dates.*). Ctrl/Cmd-Z undoes the last change and Ctrl/Cmd-Shift-Z (or Ctrl-Y) redoes it, until you leave the page.
+- If somebody changed the same date since the table was drawn, your change is refused and the table shows theirs. The reason stays at the foot of the window until you click in the table.
+
+Changing a real date here does not change the state of the tender, its planned dates or its journal. A row keeps its place after a change even when the table is sorted by that date; click the header to sort again.
+
 **Workflow chart.** One row per phase; the thin bar is the plan and the thick one what happened: green if the phase ended on time, red if late (with the days, `+5 d`), blue while it runs, orange when it runs past its due date. The red vertical line is today; the diamonds are Go and the end (outline = planned, filled = real). Hover a row for the dates and durations. Tick **Forecast** (at the right of the summary pills, only while a phase is unfinished) to see the missing phases as dashed bars with their planned length, laid out from the today line, with a **Forecast end** pill. The chart needs the real date of Go; without it a note says so.
 
 **Editing the plan on the chart** (administrators and editors). Press **Edit plan** above the chart: it shows **Push** (chosen) and **Squeeze**, a hint, a small handle at the end of each planned bar that can still change (not those of finished phases), and becomes **Done**.

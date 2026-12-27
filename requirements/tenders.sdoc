@@ -407,3 +407,51 @@ description under its name (TND-0030), a mark that shows all the descriptions
 of the page, or hides them all when all are shown. The triangles of the header
 and of the names shall be grey and small.
 <<<
+
+[REQUIREMENT]
+UID: TND-0032
+TITLE: The real dates of the tenders in one table
+STATEMENT: >>>
+The page Real dates, opened by a button of the tender list that takes the list's
+filters along, shall show a row per tender with its identifier (which opens it),
+name and state, and a column with the real date of each of the nine phases. It
+shall have the filters, the search and the pages of the tender list (TND-0008), and
+every column shall sort, tenders without the date last. Pointing at a date shall
+say the planned one, and a real date after the planned one shall be red and say by
+how many days. The header shall stay in sight. Everyone may see the page.
+<<<
+
+[REQUIREMENT]
+UID: TND-0033
+TITLE: Editing the real dates as in a spreadsheet
+STATEMENT: >>>
+In the page Real dates (TND-0032), administrators and editors shall select cells in
+a rectangle (click, drag, Shift-click, arrows, Shift and arrows) and: type over a
+date, or edit it with Enter, F2 or a double click; save with Enter, which goes down,
+or Tab, which goes right; give up with Escape; empty the selection with Delete or
+Backspace; put today with Ctrl or Cmd and ";"; copy the selection, and paste a block
+of a spreadsheet: a block fills a selection that is a whole number of blocks, and
+otherwise goes once from the first cell, what falls outside the table being left
+out. A date shall be read as year-month-day or day-month-year, separated by "-", "/"
+or ".", never with the month first; a year of two digits is of this century. What is
+no date shall not be saved and shall be said; in a pasted block it refuses the whole
+block, naming the tender and the phase. Viewers, nobody chosen in Who am I? and a
+folder open for reading shall have the table without any of this.
+<<<
+
+[REQUIREMENT]
+UID: TND-0034
+TITLE: Saving and undoing the real dates of the grid
+STATEMENT: >>>
+Each change made in the page Real dates (TND-0033), of one cell or of a block, shall
+be saved at once, the changes one after the other in the order made. The folder is
+read again first, and a change shall be refused whole, writing nothing, when a tender
+no longer exists, a day does not exist, more than 500 tenders change, or a date is no
+longer the one shown because it was changed elsewhere; other changes made elsewhere
+in the same tender shall be kept. The state, the planned dates and the journal shall
+stay as they are. When a change is refused, those waiting behind it shall be dropped
+and the table shall show the dates as they are. Ctrl or Cmd and Z shall undo the
+changes made since the page was opened, the last first, and with Shift, or Ctrl and
+Y, redo them, under the same rules. Leaving the page shall save what still waits
+before the next page is shown.
+<<<
