@@ -23,7 +23,6 @@
  * Moments are texts in UTC to the second, so they compare as texts.
  */
 // @relation(ALR-0003, scope=file)
-// @relation(ALR-0015, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../../util.js') : root.TABS.util, node ? require('../days.js') : root.TABS.days, node ? require('./status.js') : root.TABS.taskStatus);
@@ -78,7 +77,6 @@
 
   // The moment an alert is for on this device: its own, or the one it was put off to; null for one from before this
   // device began to alert, or its restricted folder was attached. One already shown stays: its task was moved there.
-  // @relation(ALR-0015, scope=function)
   function momentOf(a, state) {
     if (state.snoozed[a.key]) return state.snoozed[a.key];
     if (state.since && a.at < state.since) return null;
@@ -207,7 +205,6 @@
   }
 
   // The state once the restricted folders `keys` are attached: from `now` on, for one not attached before.
-  // @relation(ALR-0015, scope=function)
   function attached(state, keys, now) {
     var fresh = keys.filter(function (k) { return !Object.prototype.hasOwnProperty.call(state.folders, k); });
     if (!fresh.length) return state;

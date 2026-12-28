@@ -143,6 +143,8 @@ A folder may keep **tasks** (1.12.0, INT-0003): the original has none. There the
 
 Where tasks are on they also take the place of todos (1.14.0, INT-0010 to INT-0013). A contract's or a tender's page has a block of tasks; a new journal entry offers *Also add a task*, not *This is a todo*; the todos written before can be moved to tasks, and their entries then stay as notes, without owner, due date or completion. The Activity report shows those entries as notes, and does not show tasks. The question before a contract, tender, supplier or scope is deleted says how many tasks link to it. A folder without tasks has none of this.
 
+It also reminds (1.15.0, INT-0015): a bell in the menubar, a page of alerts, notifications and a calendar file. The original has none.
+
 Since T2 the page also does what the original did not:
 
 - It asks before a link, *Who am I?*, another folder or closing the page loses what was typed in a form (UI-0032). The original lost it. Saving one form of a page keeps what is typed in the others, and after *Reload* in a conflict what was typed can be put back.

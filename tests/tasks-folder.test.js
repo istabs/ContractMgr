@@ -61,7 +61,7 @@ async function world(opts = {}) {
   if (apart && opts.hang) apart.state.hang = true;
   kept.delete('tasks:folder:k');
   if (apart && !opts.unknown) kept.set('tasks:folder:k', { name: 'TABS', handle: apart });
-  const s = await shell(null, { demo: false, remembered: { key: 'k', name: 'contracts', handle: data }, permission: 'granted', taskPages: PAGES,
+  const s = await shell(null, { demo: false, remembered: { key: 'k', name: 'contracts', handle: data }, permission: 'granted', taskPages: PAGES, tabs: opts.tabs,
     pages: { 'tasks-away': away }, hash: opts.hash || '#/', local: 'who' in opts ? (opts.who ? { 'contractmgr2.whoami.folder:k': opts.who } : {}) : { 'contractmgr2.whoami.folder:k': '1' } });
   const go = async (h) => { await s.hash(h); return s.last().ctx; };
   return Object.assign(s, { data, apart, go, shell: s.w.CM.shell, menu: () => s.ids['nav-todos'].innerHTML, nav: () => text(s.ids['task-nav'].innerHTML),
@@ -654,4 +654,68 @@ test('tasks/ arrives in the data folder and only the save sees it: no todo is mo
   assert.match(s.messages().join(), /now kept in another folder/);
   assert.notEqual(s.last(), drawn);
   assert.equal(s.last().ctx.tasks.same, true);
+});
+
+/* ---------- the alerts (T6) ---------- */
+
+// Stand-ins of TABS.alerts, TABS.idb and TABS.alertsDevice: what the shell asks of them
+function alarms() {
+  const calls = [], dropped = [];
+  let env = null;
+  const view = { waiting: [], coming: [] };
+  return { calls, dropped, view, env: () => env,
+    tabs: {
+      alerts: { create: (e) => { env = e; return { open: (f) => { calls.push(['open', f]); }, close: () => { calls.push(['close']); e.changed(0); }, look: () => { calls.push(['look']); }, view: () => view }; } },
+      idb: { here: () => true, put: async (k, v) => { dropped.push([k, v]); } }, alertsDevice: { SNAPSHOT: 'alerts' }
+    } };
+}
+const opened = (a) => a.calls.filter((c) => c[0] === 'open').map((c) => c[1]);
+
+test('alerts: opened over the tasks of the folder of their own, under the key of the data folder, with the person there; the bell is shown', async () => {
+  const a = alarms(), s = await world({ tabs: a.tabs });
+  assert.equal(s.ids.bell.hidden, false);
+  assert.equal(opened(a).length, 1);
+  const f = opened(a)[0];
+  assert.deepEqual([f.key, f.repo === s.shell.apart.repo, f.person(), f.demo], ['folder:k', true, '7', false]);
+  await s.focus();
+  assert.equal(opened(a).length, 1, 'the same folder is only looked at again');
+  a.env().changed(2);
+  assert.match(s.w.document.title, /^\(2\) /);
+  assert.match(s.ids['bell-count'].innerHTML, />2</);
+  assert.equal(s.ids.bell.getAttribute('aria-label'), 'Alerts: 2 reminders wait');
+});
+
+test('alerts: tasks off, no bell and nothing opened', async () => {
+  const a = alarms(), s = await world({ tabs: a.tabs, apart: null });
+  assert.equal(s.ids.bell.hidden, true);
+  assert.deepEqual(opened(a), []);
+});
+
+test('alerts: disconnecting closes them and takes away what was left for the worker', async () => {
+  const a = alarms(), s = await world({ tabs: a.tabs, hash: '#/settings' });
+  a.calls.length = 0;
+  await s.press('disconnect-tasks');
+  assert.ok(a.calls.some((c) => c[0] === 'close'));
+  assert.deepEqual(a.dropped, [['alerts', null]]);
+  assert.equal(s.ids.bell.hidden, true);
+});
+
+test('alerts: tasks/ arriving in the data folder moves them to it', async () => {
+  const a = alarms(), s = await world({ tabs: a.tabs });
+  s.data.put('tasks/tasks.toml', 'schema = 1\n');
+  await s.focus();
+  assert.equal(opened(a).at(-1).repo, s.shell.repo);
+  assert.ok(a.dropped.length >= 1);
+});
+
+test('alerts: looked at when the window gets the focus, also with nothing changed, and while something is typed', async () => {
+  const a = alarms(), s = await world({ tabs: a.tabs, hash: '#/tasks/a/edit' });
+  const looks = () => a.calls.filter((c) => c[0] === 'look').length;
+  let n = looks();
+  await s.focus();
+  assert.ok(looks() > n);
+  s.shell.dirty = true;
+  n = looks();
+  await s.focus();
+  assert.ok(looks() > n);
 });

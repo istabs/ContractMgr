@@ -221,6 +221,14 @@ Changed from the copies of TABS (only in what `tools/tabs/copy.js` writes): the 
 
 **Order of the scripts.** The pages of contracts use code of the task pages, so `tabs-bridge.js` to `task-views.js`, `todo-tasks.js` and `record-tasks.js` are loaded before `ui/pages/suppliers.js`.
 
+## Alerts (T6)
+
+`alerts.js`, `alerts-device.js`, `idb.js`, `domain/tasks/alerts-plan.js`, `ics.js`, `services/alerts.js` and `ui/pages/alerts.js` are copies of TABS. The copy tool changes what must differ: the browser database is `contractmgr2-alerts` (TABS's `tabs` would be shared by two applications published at one address, and each would overwrite the other's one snapshot), and the words on the page are ContractMgr's (INT-0014).
+
+**The shell** (`main.js`, *alerts*): `paintAlerts` runs with every drawing of the bar and opens the alerts over the repository of the tasks, under the key of the data folder, closes them where tasks are off or their folder is away, and otherwise looks again; the window getting the focus looks too. A tasks folder that is disconnected or replaced has what it left for the worker removed (`dropAlerts`). `#/alerts` is a page of tasks, so it gets the tasks' side as the others do.
+
+**The worker.** `sw.js` loads the same files the page uses (`importScripts`) and shows what came due when the browser wakes it; a notification opens only an address of the application.
+
 ## Reading the data folder
 
 ```

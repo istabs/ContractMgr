@@ -97,6 +97,8 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 6. Back in `index.html?demo`, as an administrator, open a contract and press **+** on *Journal*. Write a description, tick **Also add a task**, choose an assignee and press **Save**. Result to expect: *Journal entry and task added.*, and the task in the block **Tasks** under the journal. Tick it there, then press **Undo**.
 7. Open **Settings** and, under *Tasks*, press the link beside *3 todos are still in the journals*. Press **Move todos to tasks…**. Untick one and press **Move the ticked todos**. Result to expect: *Moved 2 todos to tasks.*, and only the one you left is still listed. Open the contract of one that was moved: its line is in the journal without a box, and the task is under **Tasks**.
 
+8. Open **Tasks**, **+ Task** or a task's **Edit**, add a reminder a minute from now and save. Result to expect: the bell shows 1 and a message *Reminder: …* appears. Press the bell, then **10 min**, and look under **Coming**. On **Alerts**, press **Download** to get `tasks.ics`.
+
 ## Module 7: tenders (editor, administrator)
 
 Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.

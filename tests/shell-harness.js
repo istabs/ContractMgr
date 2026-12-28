@@ -70,7 +70,7 @@ function formEl(name, fields, more) {
 // The shell started over `files` ({path: text}), as a demonstration when `demo`, else on the start view.
 async function shell(files, opts = {}) {
   const ids = {};
-  for (const id of ['view', 'messages', 'banner', 'update', 'version', 'main-nav', 'tenant', 'who', 'problems-link', 'nav-todos', 'task-nav']) ids[id] = new El('div', id);
+  for (const id of ['view', 'messages', 'banner', 'update', 'version', 'main-nav', 'tenant', 'who', 'problems-link', 'nav-todos', 'task-nav', 'bell', 'bell-count']) ids[id] = new El('div', id);
   const header = new El('header');
   const body = new El('body'), root = new El('html');
   const docListeners = {}, winListeners = {};
@@ -137,6 +137,7 @@ async function shell(files, opts = {}) {
     setInterval: (fn, ms) => { intervals.push([fn, ms]); }
   };
   w.window = w;
+  Object.assign(w.TABS, opts.tabs);
   vm.runInNewContext(MAIN, w);
   await settle();
   const messages = () => ids.messages.kids.map((k) => k.outerHTML);

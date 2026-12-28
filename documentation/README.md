@@ -16,6 +16,7 @@ Start here. Documentation of version 1.0.0.
 | [Tenders](Tenders.md) | know how a tender, its workflow, lots, plan and shared journal are kept and changed |
 | [Reports](Reports.md) | know what the dashboard and each report compute, from which records, and what the pages receive |
 | [Todos](Todos.md) | know how a todo works |
+| [Alerts](Alerts.md) | know how reminders reach you, and what to do so that none is missed |
 | [Tasks](Tasks.md) | add, plan and complete tasks, in a folder that keeps them |
 | [WABS Sync](WABS%20Sync.md) | know how a tender's real dates come from the WABS instance that runs its procedure: the binding file, the verdicts, the review and Apply |
 | [Scope Tree](Scope%20Tree.md) | know how the scope tree is stored, changed and ordered |

@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   var CM = root.CM, TABS = root.TABS;
-  var NAMES = ['today', 'upcoming', 'overdue', 'done', 'tasks:list', 'tasks:create', 'tasks:detail', 'tasks:edit', 'board', 'calendar',
+  var NAMES = ['alerts', 'today', 'upcoming', 'overdue', 'done', 'tasks:list', 'tasks:create', 'tasks:detail', 'tasks:edit', 'board', 'calendar',
     'lists:list', 'lists:create', 'lists:edit'];
   CM.taskPages = Object.create(null);
   NAMES.forEach(function (name) { CM.pages[name] = TABS.pages[name]; CM.taskPages[name] = true; });

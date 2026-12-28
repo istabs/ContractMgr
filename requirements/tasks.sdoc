@@ -413,25 +413,43 @@ the person presses the button for it.
 <<<
 
 [REQUIREMENT]
+UID: ALR-0009
+TITLE: How many reminders wait
+STATEMENT: >>>
+The menubar shall have a bell that leads to the page of alerts, with the number of reminders
+that wait (ALR-0007), and the title of the page shall start with that number. The icon of
+the installed application shall show how many of the tasks this device alerts about are
+overdue or due today, except in the demonstration.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0010
+TITLE: Alerts while no page is open
+STATEMENT: >>>
+Where the browser offers it (Periodic Background Sync) and notifications are allowed, the
+service worker shall show, when the browser wakes it, the reminders of the folder last open
+that came due since. The page shall say whether that is so on this device, and that the
+browser decides when. Nothing shall be sent to or received from a server for it.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0011
+TITLE: Getting the calendar file
+STATEMENT: >>>
+The page of alerts shall give the calendar file (ALR-0005) to download, with the tasks and
+the default reminder chosen on this device. An editor or an administrator shall be able to
+save it in the data folder as tasks/calendar.ics, with the tasks of everybody. It shall not
+be written again when it says the same, nor over a file that is not a calendar of the
+application, and it is written only when asked, from the folder as it is at that moment and
+not while a file it needs is not understood.
+<<<
+
+[REQUIREMENT]
 UID: ALR-0012
 TITLE: Removing a reminder in the form of a task
 STATEMENT: >>>
 A reminder whose minutes and moment are both left empty in the form of a task shall be
 removed when the task is saved, and the form shall say so beside the reminders.
-<<<
-
-[REQUIREMENT]
-UID: ALR-0015
-TITLE: Alerts of restricted folders
-STATEMENT: >>>
-The alerts, the numbers and what the service worker is left shall be those of the data folder
-and of every restricted folder attached, together. Of a folder attached, no reminder from
-before it was attached shall be shown. While one is unavailable, nothing the device remembers
-of its alerts shall be forgotten, its notifications shall stay, also one that names it with
-others, a reminder put off from one of them shall come again, and the service worker shall
-go on having its reminders, unless the person chooses anew whose reminders come. Once one is
-detached, its titles shall be taken at once from what is kept for the service worker, or the
-person told that they could not be, and its notifications closed.
 <<<
 
 [REQUIREMENT]
@@ -479,4 +497,15 @@ STATEMENT: >>>
 The pages shall not offer what the role of the person chosen may not do, nor anything that
 writes while the folder is open for reading only. An address of a form the role may not open
 shall say that it is not allowed.
+<<<
+
+[REQUIREMENT]
+UID: SEC-0006
+TITLE: What the browser keeps for alerts
+STATEMENT: >>>
+For alerts the browser shall keep, on the device, the choices of the person, the ids of the
+tasks with the moments of their reminders shown and put off, and, only where notifications
+are allowed and not for the demonstration, the titles, due days and moments of at most 1 000
+reminders not shown yet of the folder last open. It shall keep no notes, people or other content. The service worker shall load only scripts of the application, at fixed addresses,
+and follow from a notification only an address of the application.
 <<<

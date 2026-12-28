@@ -42,7 +42,7 @@
     'tenders:type-new': 'New procedure type', 'tenders:type-edit': 'Edit procedure type', 'tenders:detail': 'Tender', 'tenders:edit': 'Edit tender',
     'tenders:journal-add': 'New journal entry', 'tenders:journal-edit': 'Edit journal entry', 'tenders:event-edit': 'Edit change of state',
     'tenders:journal-notes': 'Notes', 'todos:list': 'Todos', 'todos:move': 'Move todos to tasks', today: 'Today', upcoming: 'Upcoming', overdue: 'Overdue', done: 'Done', 'tasks:list': 'Tasks',
-    'tasks:create': 'New task', 'tasks:detail': 'Task', 'tasks:edit': 'Edit task', board: 'Board', calendar: 'Calendar',
+    'tasks:create': 'New task', 'tasks:detail': 'Task', 'tasks:edit': 'Edit task', board: 'Board', calendar: 'Calendar', alerts: 'Alerts',
     'lists:list': 'Lists', 'lists:create': 'New list', 'lists:edit': 'Edit list', 'tenant-settings': 'Settings', problems: 'Problems of the data folder'
   };
 
