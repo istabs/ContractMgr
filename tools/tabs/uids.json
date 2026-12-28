@@ -61,13 +61,16 @@
     "ALR-0006",
     "ALR-0007",
     "ALR-0008",
+    "ALR-0009",
+    "ALR-0010",
+    "ALR-0011",
     "ALR-0012",
-    "ALR-0015",
     "TSK-0015",
     "LNK-0006",
     "UI-0031",
     "UI-0035",
-    "UI-0036"
+    "UI-0036",
+    "SEC-0006"
   ],
   "files": [
     [
@@ -253,18 +256,68 @@
     "app/js/ui/pages/lists.js",
     "app/js/ui/pages/task-form.js",
     "app/js/ui/pages/task-lists.js",
-    "app/js/ui/pages/task-views.js"
+    "app/js/ui/pages/task-views.js",
+    "app/js/alerts.js",
+    "app/js/alerts-device.js",
+    "app/js/idb.js",
+    "app/js/services/alerts.js",
+    "app/js/ui/pages/alerts.js",
+    [
+      "tests/alerts-plan.test.js",
+      "tests/tabs/alerts-plan.test.js"
+    ],
+    [
+      "tests/alerts-device.test.js",
+      "tests/tabs/alerts-device.test.js"
+    ],
+    [
+      "tests/alerts.test.js",
+      "tests/tabs/alerts.test.js"
+    ],
+    [
+      "tests/services-alerts.test.js",
+      "tests/tabs/services-alerts.test.js"
+    ],
+    [
+      "tests/ui-alerts.test.js",
+      "tests/tabs/ui-alerts.test.js"
+    ],
+    [
+      "tests/ics.test.js",
+      "tests/tabs/ics.test.js"
+    ],
+    [
+      "tests/fake-idb.js",
+      "tests/tabs/fake-idb.js"
+    ]
   ],
   "dropped": [
+    "ALR-0013",
     "ALR-0014",
+    "ALR-0015",
     "LNK-0004",
     "LNK-0005",
     "LST-0004",
     "PPL-0003",
     "SEC-0008",
     "STO-0050",
+    "STO-0053",
     "TSK-0013",
     "TSK-0014",
     "UI-0039"
-  ]
+  ],
+  "restated": {
+    "ALR-0011": [
+      [
+        "; ALR-0014 is the one change it has besides",
+        ""
+      ]
+    ],
+    "SEC-0006": [
+      [
+        "reminders not shown yet of the folder last open and of the restricted folders attached to it, those\nof a folder detached no longer (ALR-0015). It shall",
+        "reminders not shown yet of the folder last open. It shall"
+      ]
+    ]
+  }
 }

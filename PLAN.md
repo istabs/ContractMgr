@@ -362,6 +362,18 @@ Changed from the plan:
 - `npm run visual` opens the demonstration without tasks: since T3 it had compared the one with tasks with the original.
 - The security review (a separate agent, Fable 5.2, high) found nothing high, one medium finding and five low ones, all fixed with a test that failed first: todos were moved to a tasks folder no longer read when `tasks/` came to the data folder and the page had not seen it yet; a todo became a note for a task that was archived, had another assignee or came after the page was drawn; a message said that a task was not added when a slow folder might still get it; a second task was made when the first id became free; a description over 300 characters gave a title over the limit; the owner who is not in the tasks folder was lost. One case stays: a task half moved whose link to the contract was taken out by hand is not recognised, and moving again makes another.
 
+### T6 done
+
+Done on 2026-12-28, version 1.15.0 ([Alerts](documentation/Alerts.md), [Architecture](documentation/Architecture.md#alerts-t6)). The alert code is TABS's, copied; with tasks off, every page of the example matches `main`'s except for the hidden bell in the menubar. The alerts were walked in headless Chrome, with a real folder, two tabs and the worker. The system notification of a reminder while no page is open (Periodic Background Sync) was not tried in an installed application, and the acceptance tests were not run by hand.
+
+The final review of the six branches, by a separate agent, gave nine findings, fixed or documented before the merge: among them a task with the id `constructor` stopping the browser from keeping anything, a new tasks folder inheriting what was dismissed in the one before, and notifications left on screen after disconnecting. The first is in TABS too.
+
+Changed from the plan:
+
+- The browser database of the alerts is ContractMgr2's own (`contractmgr2-alerts`): TABS keeps its one snapshot under a fixed key, and two applications published at one address would overwrite each other's.
+- TABS's requirements for restricted folders (two of its ALR) are not brought over, and two others are reworded where they speak of them.
+- `WEB-ALR` 001 to 009 are brought over; 010 to 014 are about restricted folders.
+
 ## Which model and effort for each milestone
 
 Three rules behind the table:

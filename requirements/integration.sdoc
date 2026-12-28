@@ -156,3 +156,23 @@ STATEMENT: >>>
 The question before a contract, a tender, a supplier or a scope is deleted shall say how many
 tasks link to it, also done and archived ones. They shall not hold the delete back.
 <<<
+
+[REQUIREMENT]
+UID: INT-0014
+TITLE: What the browser keeps for alerts is not shared with TABS
+STATEMENT: >>>
+What the device keeps for alerts shall be kept apart from that of TABS, which may be published at
+the same address: neither shall overwrite or show the reminders of the other. The notifications and
+the page of alerts shall name ContractMgr.
+<<<
+
+[REQUIREMENT]
+UID: INT-0015
+TITLE: Alerts where tasks are on
+STATEMENT: >>>
+The bell, the page of alerts and the reminders shall be there where tasks are on, over the tasks
+and the person of their folder, and not where they are off. With a tasks folder of its own they
+shall be those of that folder while it is open, the person being the one of INT-0008; the calendar
+file saved shall be kept in that folder. When a tasks folder is disconnected, replaced or no longer
+used, what was left for the service worker shall be removed.
+<<<

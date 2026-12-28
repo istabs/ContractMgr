@@ -43,7 +43,7 @@
   var shell = {
     repo: null, storage: null, folder: null, demo: false, readOnly: false, who: null,
     apart: null, route: null, page: null, visit: 0, day: null, drawn: [], stale: false, idle: null,
-    formState: null, refused: null, submitted: null, busy: false, dirty: false, chosen: false, panel: null, remembered: null
+    formState: null, refused: null, submitted: null, busy: false, dirty: false, chosen: false, panel: null, remembered: null, title: 'ContractMgr', waiting: 0, alertsShown: ''
   };
   CM.shell = shell; // for the console and the tests in a browser
 
@@ -122,6 +122,98 @@
     H.put(entry, html`Todos${open ? html` <span class="badge">${open}</span>` : ''}`);
   }
 
+  /* ---------------- alerts (app/js/alerts.js): the bell, the title, the page of alerts ---------------- */
+
+  // The alerts are over the tasks where they are on and their folder is open, whichever folder that is; the state this
+  // device keeps of them is under the key of the data folder, so that a notification finds the page that shows it.
+  var alertsOver = null;
+  var ALERTS = TABS.alerts ? TABS.alerts.create({ root: window, now: function () { return shell.repo ? tasksClock() : new Date().toISOString(); }, say: say, open: openAlert,
+    changed: alertsChanged, minute: paintCounts, folder: function () { return shell.repo ? shell.folder : null; } }) : null;
+  function tasksClock() { var repo = tasksRepo(); return (repo || shell.repo).instant(); }
+
+  // Opened, or looked at again, after every drawing of the bar; closed where there are no tasks to remind of.
+  // @relation(ALR-0009, scope=function)
+  // @relation(INT-0015, scope=function)
+  function paintAlerts() {
+    if (!ALERTS) return;
+    var side = tasksSide(), repo = side && side.connected ? side.repo : null;
+    $('bell').hidden = !side;
+    if (repo === alertsOver) { if (repo) ALERTS.look(); return; }
+    alertsOver = repo;
+    if (!repo) { ALERTS.close(); return; }
+    unclean = null; // what is kept for the worker is written anew
+    ALERTS.open({ repo: repo, key: shell.folder, demo: shell.demo, person: function () { var s = tasksSide(); return s && s.connected ? tasksActor(s).person || null : null; } });
+  }
+
+  // The tasks folder is taken away, or is another: what was left for the worker has its titles, which go, and the
+  // notifications shown of it are closed. `anew`: the tasks are another folder's from now on, so what this device
+  // showed and dismissed says nothing of them; its choices stay.
+  // @relation(SEC-0006, scope=function)
+  // @relation(INT-0015, scope=function)
+  function dropAlerts(anew) {
+    if (!ALERTS) return;
+    var key = shell.folder, worker = window.navigator && window.navigator.serviceWorker;
+    alertsOver = null;
+    ALERTS.close();
+    if (shell.demo) return;
+    if (worker) {
+      worker.ready.then(function (r) { return r.getNotifications(); }).then(function (all) {
+        all.forEach(function (n) { if (n.data && n.data.folder === key) n.close(); });
+      }).catch(function () { /* they stay until the person closes them */ });
+    }
+    if (!TABS.idb.here()) return;
+    if (anew) {
+      TABS.idb.update(TABS.alertsDevice.keyOf(key), function (kept) {
+        if (!kept) return undefined;
+        var out = { whose: kept.whose };
+        if (kept.before !== undefined) out.before = kept.before;
+        return out;
+      }).catch(function () { /* the reminders of the folder before count as shown */ });
+    }
+    removeSnapshot(key);
+  }
+
+  // Removes what the worker would show of the data folder `key`; one the browser could not remove is said, and tried
+  // again at each refresh until it is, or the reminders of a tasks folder are written over it.
+  // @relation(SEC-0006, scope=function)
+  var unclean = null;
+  function removeSnapshot(key) {
+    TABS.idb.update(TABS.alertsDevice.SNAPSHOT, function (kept) { return kept && kept.folder === key ? null : undefined; }).then(function () {
+      if (unclean === key) unclean = null;
+    }, function () {
+      if (unclean !== key) say('This browser could not remove the reminders of the tasks folder that was here. It will try again.', 'warning');
+      unclean = key;
+    });
+  }
+
+  // Go where an alert leads, asking first when something typed would be lost; on the start view, once a folder is open.
+  // @relation(ALR-0008, scope=function)
+  async function openAlert(hash) {
+    if (!shell.repo) { location.hash = hash; return; }
+    if (!(await mayLose('opening the reminder'))) return;
+    go(hash);
+  }
+
+  function paintTitle() { document.title = (shell.waiting ? '(' + shell.waiting + ') ' : '') + shell.title; }
+
+  // `n` alerts wait. The page of alerts is drawn again when what it shows is no longer so, unless the person is busy in it.
+  // @relation(ALR-0009, scope=function)
+  function alertsChanged(n) {
+    var bell = $('bell'), text = n === 0 ? 'Alerts' : 'Alerts: ' + n + (n === 1 ? ' reminder waits' : ' reminders wait'), v = JSON.stringify(ALERTS.view());
+    shell.waiting = n;
+    paintTitle();
+    bell.title = text;
+    bell.setAttribute('aria-label', text);
+    H.put($('bell-count'), n ? html`<span class="badge overdue">${n}</span>` : html``);
+    if (v === shell.alertsShown) return;
+    shell.alertsShown = v;
+    if (shell.repo && shell.route && shell.route.name === 'alerts' && !(shell.dirty && handling()) && !shell.busy && !document.querySelector('dialog[open]')) {
+      var active = document.activeElement, inside = !!active && view.contains(active);
+      again(); // a choice of this device not yet saved is kept
+      if (inside && !view.contains(document.activeElement) && $('alerts-title')) $('alerts-title').focus(); // its line is gone
+    }
+  }
+
   // The second row of links, above the pages of tasks only.
   var TASK_LINKS = [['today', 'Today', ['today', 'overdue']], ['upcoming', 'Upcoming', ['upcoming']], ['tasks:list', 'Tasks', ['tasks:list', 'tasks:create', 'tasks:detail', 'tasks:edit', 'done']],
     ['board', 'Board', ['board']], ['calendar', 'Calendar', ['calendar']], ['lists:list', 'Lists', ['lists:list', 'lists:create', 'lists:edit']]];
@@ -147,11 +239,12 @@
     var open = !!shell.repo, nav = $('main-nav'), tenant = $('tenant'), who = $('who'), problems = $('problems-link');
     nav.hidden = tenant.hidden = who.hidden = !open;
     problems.hidden = true;
-    if (!open) { who.textContent = ''; return; } // nobody of a folder that is closed
+    if (!open) { who.textContent = ''; paintAlerts(); return; } // nobody of a folder that is closed
     var m = shell.repo.model;
     tenant.textContent = m.settings.organisation || shell.storage.name;
     tenant.title = 'Data folder: ' + shell.storage.name;
     paintCounts();
+    paintAlerts();
     var apart = apartRepo(), found = apart ? m.problems.concat(apart.model.problems) : m.problems, count = found.length;
     if (count) {
       var errors = found.filter(function (p) { return p.level === 'error'; }).length;
@@ -362,6 +455,7 @@ Chrome or Edge.</p>`);
       backTo: function (hash) { var t = RT.backTargetOwn(loadStack(), R.parse(hash).url); return t ? '#' + t : hash; },
       run: function (fn, opts) { return run(fn, opts, at); },
       done: function (text, hash, tag, button) { return done(text, hash, tag, button, at); },
+      alerts: ALERTS,
       say: function (text, tag, links, choose, button) { return say(text, tag, links, choose, button && ofTasks ? { label: button.label, run: button.run, tasks: true } : button); },
       go: go, render: function () { again(at); }
     };
@@ -393,7 +487,8 @@ Chrome or Edge.</p>`);
     ctx.drawing = true;
     try {
       body = page.render(ctx);
-      document.title = (page.title ? page.title(ctx) : 'ContractMgr') + ' · ' + (shell.repo.model.settings.organisation || shell.storage.name);
+      shell.title = (page.title ? page.title(ctx) : 'ContractMgr') + ' · ' + (shell.repo.model.settings.organisation || shell.storage.name);
+      paintTitle();
     } catch (e) {
       console.error(e);
       body = html`<h1>This page could not be shown</h1><p class="msg error">${e && e.message ? e.message : String(e)}</p>`;
@@ -463,7 +558,7 @@ Chrome or Edge.</p>`);
   // The forms whose content is a record's, to be saved with a button: not a filter, whose fields go to the address, nor
   // the box of a todo, which is saved when it is ticked, nor a box that adds a task (`data-keep`).
   // @relation(UI-0032, scope=line)
-  var RECORDS = 'form[data-form]:not([data-form="table-filter"]):not(.filters):not(.todo-check):not([data-keep])';
+  var RECORDS = 'form[data-form]:not([data-form="table-filter"]):not(.filters:not([data-form="choices"])):not(.todo-check):not([data-keep])';
 
   // Which form of the view: a page may have one of the same name in each row, told apart by its hidden fields.
   function keyOf(form) {
@@ -693,13 +788,17 @@ Chrome or Edge.</p>`);
   // @relation(STO-0051, scope=function)
   // @relation(INT-0009, scope=function)
   async function refreshNow() {
+    if (unclean) removeSnapshot(unclean);
     if (!shell.repo || shell.busy || document.querySelector('dialog[open]')) return;
     // a form being typed in keeps the folder as it was read when the form was drawn: reading it again now would make
     // its save compare with the new texts and overwrite a colleague's change without asking (STO-0035); the save
     // finds the change itself and asks to reload or overwrite
-    if (shell.dirty) return;
+    // a reminder may have come due while the window was away, whatever the folder says
+    // @relation(INT-0015, scope=line)
+    if (shell.dirty) { if (ALERTS) ALERTS.look(); return; }
     var apart = apartRepo();
     await Promise.all([look(shell.repo, 'data'), apart ? look(apart, 'tasks') : null]);
+    if (ALERTS) ALERTS.look();
   }
 
   // `repo` read again and, when it changed, the view drawn from it; `which`: 'data' or 'tasks'.
@@ -731,6 +830,8 @@ Chrome or Edge.</p>`);
   // @relation(INT-0007, scope=function)
   function sideMoved() {
     var t = tasksSide();
+    dropAlerts(true);
+    paintAlerts();
     offers.forEach(function (o, k) { if (o.tasks) offers.delete(k); });
     if (t && t.same && shell.apart) say('The tasks of this data folder are now kept in it, and no longer in “' + shell.apart.name + '”.', 'warning');
     else if (!t || !t.same) say('This data folder no longer keeps tasks.' + (t ? ' Its tasks are now those of “' + t.name + '”.' : ''), 'warning');
@@ -827,7 +928,8 @@ Reload the page to use it; the page may then ask to reopen the data folder. <but
     shell.drawn = [];
     document.body.classList.remove('has-panel');
     paintBar(); paintBanner();
-    document.title = 'ContractMgr';
+    shell.title = 'ContractMgr';
+    paintTitle();
     var r = shell.remembered;
     if (CM.pictures) CM.pictures.release(view);
     H.put(view, html`<div class="start">
@@ -901,8 +1003,9 @@ ${CM.storage.canPick
 
   // The folder of the tasks was connected, reconnected or taken away: what is on the page is of another folder now, and
   // so is what a message offers (an Undo).
-  function tasksChanged(text) {
+  function tasksChanged(text, anew) {
     offers.clear();
+    dropAlerts(anew);
     paintBar();
     again();
     if (text) say(text);
@@ -916,7 +1019,7 @@ ${CM.storage.canPick
   // @relation(INT-0007, scope=function)
   async function connectTasks() {
     var dirty = shell.dirty, typed = shell.formState, visit = shell.visit, key = shell.folder;
-    if (!shell.repo || shell.busy || (taskPage(shell.route) && !(await mayLose('choosing the tasks folder')))) return;
+    if (!shell.repo || shell.busy || !(await mayLose('choosing the tasks folder'))) return;
     var here = function (repo) { return shell.repo === repo; }; // is the data folder still the one it is chosen for?
     var text = await onTasks(async function (repo) {
       var S = CM.services.settings, handle = null, storage;
@@ -942,7 +1045,7 @@ ${CM.storage.canPick
       shell.apart = next;
       return 'The tasks are now those of the folder “' + next.name + '”.';
     });
-    if (text) tasksChanged(text);
+    if (text) tasksChanged(text, true);
     else if (visit === shell.visit && dirty) { shell.dirty = dirty; shell.formState = typed; } // none was connected: the form is still there
   }
 
@@ -968,7 +1071,7 @@ ${CM.storage.canPick
   async function disconnectTasks() {
     if (!shell.repo || !shell.apart || shell.busy) return;
     var a = shell.apart, name = a.name, key = shell.folder;
-    if (await onTasks(async function () { if (!shell.demo) await TF.forget(key); if (shell.apart === a) shell.apart = null; return true; })) tasksChanged('The tasks folder “' + name + '” is no longer connected. Its files are as they were.');
+    if (await onTasks(async function () { if (!shell.demo) await TF.forget(key); if (shell.apart === a) shell.apart = null; return true; })) tasksChanged('The tasks folder “' + name + '” is no longer connected. Its files are as they were.', true);
   }
 
   // @relation(UI-0032, scope=function)

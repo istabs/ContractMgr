@@ -8,6 +8,7 @@
 //   reviewed      ids with another title here that were read and mean the same
 //   dropped       TABS's ids of behaviour that is not brought over (its restricted folders): their @relation lines are
 //                 left out of the copies
+//   restated      id -> [[TABS's words, the words here]] of its statement, where it speaks of what is not brought over
 //   requirements  TABS's requirements that ContractMgr2 implements so far, in the order of TABS's file
 //   files         the files copied: a path (the same in both projects), or [path in TABS, path here]
 // Two more things differ. TABS's services/common.js is here services/task-common.js, for this project has a common.js
@@ -50,15 +51,44 @@ function tasks(uids = UIDS) {
   const theirs = requirements(TABS);
   return ['[DOCUMENT]\nTITLE: Tasks (from TABS; written by npm run tabs-copy)\n'].concat(uids.requirements.map((id) => {
     if (!theirs.has(id)) throw new Error(id + ' is not a requirement of TABS');
-    return rename(theirs.get(id).text, uids);
+    return rename(replaced(theirs.get(id).text, (uids.restated || {})[id], id), uids);
   })).join('\n');
 }
+
+// The text with each [from, to] applied. One that is not there any more is a change of TABS to look at.
+function replaced(text, pairs, where) {
+  return (pairs || []).reduce((t, [from, to]) => {
+    if (!t.includes(from)) throw new Error(where + ' no longer says: ' + from);
+    return t.split(from).join(to);
+  }, text);
+}
+
+// What a copy says in another way: the browser's storage must not be shared with TABS, which may be published at the same
+// address (another path), and the words on the page are this application's (INT-0014).
+const WORDS = [/\b([Ww]hile|of|need|with) TABS\b/g, '$1 ContractMgr'];
+const SAID = {
+  // this repository's words for a file that is not its calendar
+  'tests/tabs/services-alerts.test.js': [['is not a calendar that TABS wrote', 'is not a calendar of the tasks that this application wrote']],
+  'app/js/idb.js': [["var DB = 'tabs'", "var DB = 'contractmgr2-alerts'"]],
+  // the messages of the worker are this application's. A page whose alerts are closed (no tasks, or their folder not
+  // readable yet) still says whether it shows the data folder of a notification: 'closed', so that a Snooze is left to
+  // the worker (INT-0015)
+  'app/js/alerts.js': [["showNotification('TABS',", "showNotification('ContractMgr',"],
+    ["postMessage(!cur ? 'none' : cur.key === d.folder ? 'here' : 'other')", "postMessage(cur ? (cur.key === d.folder ? 'here' : 'other') : !env.folder || !env.folder() ? 'none' : env.folder() === d.folder ? 'closed' : 'other')"],
+    ['d.tabs ===', 'd.cm ===']],
+  'tests/tabs/alerts.test.js': [["{ tabs: '", "{ cm: '"]],
+  // a task's id may be a word every object has (`constructor`): only what was noted counts
+  'app/js/domain/tasks/alerts-plan.js': [['var since = state.missing[k] || at;', 'var since = Object.prototype.hasOwnProperty.call(state.missing, k) ? state.missing[k] : at;']],
+  'app/js/ui/pages/alerts.js': [["Save in the data folder</button>`}", "Save in the ${ctx.apart ? 'tasks' : 'data'} folder</button>`}"],
+    [": 'the data folder') + '.'", ": ctx.apart ? 'the tasks folder' : 'the data folder') + '.'"], [": 'the data folder'} (${IO.CALENDAR})", ": ctx.apart ? 'the tasks folder' : 'the data folder'} (${IO.CALENDAR})"]]
+};
 
 const pair = (f) => (Array.isArray(f) ? f : [f, f]);
 
 // What a copy at `to` differs in besides the ids.
 function adapt(text, to) {
-  let out = text.replace(/require\('((?:\.\.?\/)+(?:[a-z-]+\/)*)common\.js'\)/g, (all, dir) => (/(^\.\/$|services\/$)/.test(dir) ? "require('" + dir + "task-common.js')" : all));
+  let out = replaced(text, SAID[to], to).replace(/require\('((?:\.\.?\/)+(?:[a-z-]+\/)*)common\.js'\)/g, (all, dir) => (/(^\.\/$|services\/$)/.test(dir) ? "require('" + dir + "task-common.js')" : all));
+  if (/(^|\/)(ui\/pages\/alerts\.js|ui-alerts\.test\.js|alerts\.test\.js)$/.test(to)) out = out.replace(...WORDS);
   if (to === 'tests/tabs/example.js') out = out.replace("path.join(__dirname, '..', 'example')", "path.join(__dirname, 'example')");
   // ContractMgr's page for what is not there is titled "Not Found"
   if (to === 'tests/tabs/ui-tasks.test.js') out = out.split('<h1>Not found<\\/h1>').join('<h1>Not Found<\\/h1>').split('/Not found/').join('/Not Found/');

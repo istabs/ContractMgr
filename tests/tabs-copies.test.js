@@ -23,7 +23,7 @@ test('the ids are renamed all at once, whole ids only', () => {
 test('a clash of ids that nobody reviewed is found; one renamed, of the tasks or with the same title is not', { skip }, () => {
   const relate = (id) => copy.unknown(copy.UIDS, { x: '// @relation(' + id + ', scope=file)' });
   for (const id of ['STO-0042', 'TSK-0001', 'STO-0014', 'STO-0029']) assert.deepEqual(relate(id), [], id);
-  assert.deepEqual(relate('ALR-0010'), ['x: ALR-0010'], 'not implemented here yet');
+  assert.deepEqual(relate('LST-0009'), ['x: LST-0009'], 'not of TABS, nor here');
   assert.deepEqual(copy.unknown({ ...copy.UIDS, renamed: {} }, { x: '@relation(STO-0042)' }), ['x: STO-0042']);
   assert.throws(() => copy.build({ ...copy.UIDS, requirements: ['TSK-9999'] }), /not a requirement of TABS/);
   assert.throws(() => copy.build({ ...copy.UIDS, files: ['../x.js'] }), /Not a path of the project/);

@@ -71,6 +71,7 @@
     ['todos:list', '/todos', 'M6c'],
     ['todos:move', '/todos/move', 'T5'],
     // the pages of the tasks, under TABS's names, which its pages ask for; #/ is the Dashboard, so Today is #/today
+    ['alerts', '/alerts', 'T6'],
     ['today', '/today', 'T3'],
     ['upcoming', '/upcoming', 'T3'],
     ['overdue', '/overdue', 'T3'],

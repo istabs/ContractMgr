@@ -65,7 +65,7 @@ A person who is assigned to a task, or linked by one, cannot be deleted (INT-000
 
 ## Not yet
 
-Alerts and the bell (1.15.0).
+Nothing planned: alerts came in 1.15.0, see [Alerts](Alerts.md).
 
 ## How it is built
 

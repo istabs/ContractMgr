@@ -5,8 +5,9 @@
  * have, so that the page starts without waiting for the network (UI-0029). It keeps only those files, listed below
  * (tests/shell.test.js checks the list against index.html); never anything of the data folder.
  * BUILD is the fingerprint of those files (npm run stamp, tools/stamp.js; tests/pwa.test.js fails while it is stale):
- * a change to any file changes this file, so the browser installs the new worker, which replaces the old cache. */
-var BUILD = '6806cd62a7d475de';
+ * a change to any file changes this file, so the browser installs the new worker, which replaces the old cache.
+ * At the end it also answers the buttons of a notification, and shows what came due while no page was open. */
+var BUILD = '08123e465127183e';
 var CACHE = 'contractmgr-' + BUILD;
 var FILES = [
   './',
@@ -133,10 +134,13 @@ var FILES = [
   'app/js/domain/tasks/alerts-plan.js',
   'app/js/domain/tasks/ics.js',
   'app/js/domain/tasks/demo-dates.js',
+  'app/js/idb.js',
+  'app/js/alerts-device.js',
   'app/js/services/task-common.js',
   'app/js/services/tasks.js',
   'app/js/services/lists.js',
   'app/js/services/todo-tasks.js',
+  'app/js/services/alerts.js',
   'app/js/ui/drag.js',
   'app/js/ui/pages/task-views.js',
   'app/js/ui/pages/record-tasks.js',
@@ -145,7 +149,9 @@ var FILES = [
   'app/js/ui/pages/board.js',
   'app/js/ui/pages/calendar.js',
   'app/js/ui/pages/lists.js',
+  'app/js/ui/pages/alerts.js',
   'app/js/tabs-pages.js',
+  'app/js/alerts.js',
   'app/js/ui/pages/tender-sync.js',
   'app/js/ui/pages/tender-dates.js',
   'app/js/ui/pages/procedure-types.js',
@@ -192,4 +198,78 @@ self.addEventListener('fetch', function (e) {
 // @relation(UI-0028, scope=function)
 self.addEventListener('message', function (e) {
   if (e.data === 'build' && e.ports && e.ports[0]) e.ports[0].postMessage(BUILD);
+});
+
+/* ---------- alerts ---------- */
+
+// Reminders that came due while no page is open, and the buttons of a notification (from TABS, ../TABS/sw.js). The
+// code that decides about them is the page's own, so that the two never differ. Where the worker can't load scripts (a
+// test of the files it keeps) there are no alerts.
+// @relation(ALR-0008, scope=file)
+// @relation(ALR-0010, scope=file)
+// @relation(SEC-0006, scope=file)
+if (typeof importScripts === 'function') {
+  importScripts('app/js/util.js', 'app/js/domain/days.js');
+  self.TABS = { util: self.CM.util, days: self.CM.days }; // what the files below ask of TABS's namespace
+  importScripts('app/js/domain/tasks/status.js', 'app/js/domain/tasks/alerts-plan.js', 'app/js/idb.js', 'app/js/alerts-device.js');
+}
+
+// The browser wakes the worker now and then (it decides when, hours apart): what came due since is shown from the
+// snapshot the page left. An open page has already counted what it showed, so nothing comes twice.
+// @relation(ALR-0010, scope=function)
+async function showDue() {
+  var V = TABS.alertsDevice, kept = await TABS.idb.get(V.SNAPSHOT);
+  if (!kept || !Array.isArray(kept.alerts) || !self.Notification || Notification.permission !== 'granted') return;
+  var found = await V.claim(TABS.idb, kept.folder, kept.alerts, new Date(), { can: true });
+  await Promise.all(V.notices(found.show, kept.folder, false).map(function (n) { return self.registration.showNotification(n[0], n[1]); }));
+}
+self.addEventListener('periodicsync', function (e) {
+  if (e.tag === TABS.alertsDevice.SYNC) e.waitUntil(showDue());
+});
+
+// What a page shows: 'here' (the folder of the notification), 'closed' (that folder, without its reminders), 'none' (the start view), 'other', or null when it does not
+// answer (a tab the browser put to sleep).
+function which(client, folder) {
+  return new Promise(function (resolve) {
+    var channel = new MessageChannel();
+    channel.port1.onmessage = function (e) { resolve(e.data); };
+    setTimeout(function () { resolve(null); }, 500);
+    client.postMessage({ cm: 'which', folder: folder }, [channel.port2]);
+  });
+}
+// The open pages of the application (the demonstration, or a folder), and what each answers.
+async function pagesFor(data) {
+  var all = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(function (c) {
+    return c.url.indexOf(self.registration.scope) === 0 && new URL(c.url).searchParams.has('demo') === !!data.demo;
+  });
+  var says = await Promise.all(all.map(function (c) { return which(c, data.folder); }));
+  return { all: all, first: function (answer) { return all[says.indexOf(answer)] || null; } };
+}
+
+// Open: the page that shows the folder, else one on its start view, else a new one.
+// @relation(ALR-0008, scope=function)
+async function openFrom(data) {
+  // only an address of the application, whatever the notification carries (SEC-0006)
+  var hash = typeof data.hash === 'string' && data.hash.indexOf('#/') === 0 ? data.hash : '#/';
+  var pages = await pagesFor(data), page = pages.first('here') || pages.first('closed') || pages.first('none');
+  if (!page) { await self.clients.openWindow(self.registration.scope + (data.demo ? '?demo' : '') + hash); return; }
+  await page.focus();
+  page.postMessage({ cm: 'open', hash: hash });
+}
+// Snooze: by the page that shows the folder, which sets its clock; with none open, noted for the next look.
+// @relation(ALR-0007, scope=function)
+async function snoozeFrom(data) {
+  var V = TABS.alertsDevice, now = new Date(), until = new Date(now.getTime() + V.SNOOZE * 60000);
+  var page = (await pagesFor(data)).first('here');
+  if (page) page.postMessage({ cm: 'snooze', key: data.key, alert: data.alert });
+  else if (!data.demo) {
+    await V.change(TABS.idb, data.folder, now, function (r) { return V.putOff(r, data.key, until, now); });
+    await TABS.idb.update(V.SNAPSHOT, function (kept) { return V.withAlert(kept, data.folder, data.alert); });
+  }
+}
+self.addEventListener('notificationclick', function (e) {
+  var data = e.notification.data;
+  e.notification.close();
+  if (!data) return;
+  e.waitUntil(e.action === 'snooze' && data.key ? snoozeFrom(data) : openFrom(data));
 });
