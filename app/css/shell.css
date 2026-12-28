@@ -65,3 +65,9 @@ body.working::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 
 #dates-grid td.cell input { width: 6.2rem; box-sizing: border-box; font: inherit; padding: 0 .15rem; margin: -1px 0; }
 #dates-grid td.cell input[aria-invalid] { border-color: var(--danger); }
 #dates-status:not(:empty) { position: sticky; bottom: 0; padding: .3rem .5rem; background: var(--bg); border-top: 1px solid var(--line); }
+
+/* the second row of links, above the pages of tasks (INT-0001) */
+.task-nav { display: flex; flex-wrap: wrap; gap: 1rem; padding: .5rem 1rem; border-bottom: 1px solid var(--line); }
+.task-nav[hidden] { display: none; }
+.task-nav a { text-decoration: none; }
+.task-nav a[aria-current] { font-weight: 600; }

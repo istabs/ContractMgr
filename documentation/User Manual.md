@@ -222,6 +222,10 @@ After saving a line you come back to where you were: the record's page or panel,
 
 **Todos** in the menubar lists the todos of all contracts and tenders, with the number of open ones (overdue ones included) beside it; the number changes as soon as a todo is logged, done or reopened, and when the folder changes elsewhere. The page shows **Open** (the default), **Overdue**, **Done** or **All**; each todo with its date, description, owner, due date, the contract or tender it is about (a link to it) and its status. Click the headers to sort, as in the other lists; without a sort the earliest due date comes first and those without one last. Editors and administrators have **Done** (or **Reopen**) and **Edit** on each row. A todo common to the lots of a tender is listed once. New todos are written in a journal, with **+**.
 
+## Tasks
+
+A folder can keep **tasks** besides the journals: an administrator presses **Settings → Keep tasks in this folder**. The menu then has **Tasks** instead of **Todos**, with a second row: **Today**, **Upcoming**, **Tasks**, **Board**, **Calendar** and **Lists**. A task has a due date, an assignee, a list, a priority, a checklist, can repeat, and can link to a contract or tender (`contract:1`). The todos already written stay in their journals. More in [Tasks](Tasks.md).
+
 ## The Dashboard and the reports
 
 The first page of the menubar is the **Dashboard**: cards that open the maps (*Contracts Gantt*, *Procurement Workflow*, *Procurement Priority*, *Budget*, *Todos*) with a live summary, small buttons to the *Activity report*, *Fulfilment Plan* and *Duration by procedure type*, the number of active tenders and of contracts in force, the funnel of tenders by state (click it for the workflow), the contracts ending within six months with no continuity and the contracts at risk from a late tender. Every report reads the folder as it is now and is drawn again when the folder changes: drawn again where you are (coming back to the window, an action in the side panel), it keeps its search, what you folded or left out and the panel open on its item; opened anew from the menubar, it starts afresh.

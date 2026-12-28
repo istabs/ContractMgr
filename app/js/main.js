@@ -91,6 +91,37 @@
 // @relation(UI-0021, scope=file)
 // @relation(UI-0022, scope=file)
 // @relation(SEC-0004, scope=file)
+  // The menu's Todos entry with the number of open todos; where tasks are on, Tasks, with the number that are overdue
+  // or due today for the person. Apart from the rest of the bar: it changes with the clock, and drawing "Who am I?" again
+  // would close it under the person's hand.
+  // @relation(TOD-0011, scope=function)
+  // @relation(UI-0031, scope=function)
+  function paintCounts() {
+    if (!shell.repo) return;
+    var m = shell.repo.model, entry = $('nav-todos'), on = tasksOn();
+    entry.setAttribute('href', on ? '#/today' : '#/todos');
+    if (on) {
+      var n = TABS.taskStatus.counts(m, W.chosen(m, shell.who), shell.repo.instant()), all = n.overdue + n.today;
+      H.put(entry, html`Tasks${all ? html` <span class="badge${n.overdue ? ' overdue' : ''}" title="${n.overdue} overdue, ${n.today} due today">${all}</span>` : ''}`);
+      return;
+    }
+    var open = 0;
+    try { open = CM.services.todos.counts(m, today())[0]; } catch (e) { open = 0; }
+    H.put(entry, html`Todos${open ? html` <span class="badge">${open}</span>` : ''}`);
+  }
+
+  // The second row of links, above the pages of tasks only.
+  var TASK_LINKS = [['today', 'Today', ['today', 'overdue']], ['upcoming', 'Upcoming', ['upcoming']], ['tasks:list', 'Tasks', ['tasks:list', 'tasks:create', 'tasks:detail', 'tasks:edit', 'done']],
+    ['board', 'Board', ['board']], ['calendar', 'Calendar', ['calendar']], ['lists:list', 'Lists', ['lists:list', 'lists:create', 'lists:edit']]];
+  // @relation(INT-0004, scope=function)
+  function paintTaskNav(route) {
+    var nav = $('task-nav'), show = !!route && !!CM.taskPages && own(CM.taskPages, route.name) && tasksOn();
+    nav.hidden = !show;
+    H.put(nav, show ? html`${H.join(TASK_LINKS.map(function (l) {
+      return html`<a href="${R.href(l[0])}"${H.attr('aria-current', l[2].indexOf(route.name) >= 0 && 'page')}>${l[1]}</a>`;
+    }), ' ')}` : html``);
+  }
+
   function paintBar() {
     var open = !!shell.repo, nav = $('main-nav'), tenant = $('tenant'), who = $('who'), problems = $('problems-link');
     nav.hidden = tenant.hidden = who.hidden = !open;
@@ -99,11 +130,7 @@
     var m = shell.repo.model;
     tenant.textContent = m.settings.organisation || shell.storage.name;
     tenant.title = 'Data folder: ' + shell.storage.name;
-    var n = 0;
-    try { n = CM.services.todos.counts(m, today())[0]; } catch (e) { n = 0; }
-    // the number of open todos on the menu's Todos entry
-    // @relation(TOD-0011, scope=line)
-    H.put($('nav-todos'), html`Todos${n ? html` <span class="badge">${n}</span>` : ''}`);
+    paintCounts();
     var count = m.problems.length;
     if (count) {
       var errors = m.problems.filter(function (p) { return p.level === 'error'; }).length;
@@ -124,7 +151,7 @@ ${options.map(function (o) { return html`<option value="${o.id}"${H.attr('select
     if (!shell.repo) { banner.textContent = ''; return; }
     if (shell.demo) {
       H.put(banner, html`<p class="banner demo" role="note"><strong>Demonstration.</strong> The example data, in memory: you can change
-them, nothing is saved anywhere, and reloading the page starts again from the example. <a href="${location.pathname}">Leave the demonstration</a></p>`);
+them, nothing is saved anywhere, and reloading the page starts again from the example. <a href="?">Leave the demonstration</a></p>`);
     } else if (shell.readOnly) {
       H.put(banner, html`<p class="banner read-only" role="note"><strong>Read only.</strong> This browser can't write a folder, so
 "${shell.storage.name}" is open for reading only and no control changes a record. The pages show the folder as it was when it
@@ -177,8 +204,23 @@ Chrome or Edge.</p>`);
 
   /* ---------------- views ---------------- */
 
+  // Tasks are on for this folder (tasks/ in it); off, the pages of tasks are not there.
+  // @relation(INT-0003, scope=function)
+  function tasksOn() { return !!shell.repo && CM.services.settings.tasks_on(shell.repo); }
+
+  // How many tasks are open and how many of them are late, everyone's, for the dashboard (as its count of todos).
+  function taskSummary(m) {
+    var now = shell.repo.instant(), open = 0, late = 0;
+    m.tasks.forEach(function (t) {
+      if (t.archived || !TABS.taskStatus.isOpen(t)) return;
+      open++;
+      if (TABS.taskStatus.dueState(m, t, now) === 'overdue') late++;
+    });
+    return { open: open, overdue: late };
+  }
+
   function pageOf(route) {
-    if (route.name === 'notfound') return CM.pages.notfound;
+    if (route.name === 'notfound' || (CM.taskPages && own(CM.taskPages, route.name) && !tasksOn())) return CM.pages.notfound;
     return own(CM.pages, route.name) ? CM.pages[route.name] : CM.pages.placeholder;
   }
 
@@ -215,7 +257,10 @@ Chrome or Edge.</p>`);
       repo: shell.repo, model: m, route: route, actor: actor, can: W.permissions(actor, shell.readOnly),
       readOnly: shell.readOnly, demo: shell.demo, folderName: shell.storage.name, folderKey: shell.folder, version: CM.version,
       panel: !!inPanel, redraw: !!redraw, drawing: false,
-      tasks: null, // the tasks of TABS: none yet (PLAN.md, "Tasks")
+      // @relation(INT-0001, scope=line)
+      tasks: tasksOn() ? { repo: shell.repo, model: m, actor: actor, can: W.permissions(actor, shell.readOnly), same: true, connected: true,
+        summary: taskSummary(m) } : null,
+      canEdit: function (record) { return W.canEdit(m, actor, shell.readOnly, [], record); }, folders: [], canAttach: false,
       form: form,
       // the values a form shows, the record's (`stored`) or what was typed, and the errors under its fields
       fill: function (name, stored) { return form && form.name === name ? form.values : stored; },
@@ -310,6 +355,8 @@ Chrome or Edge.</p>`);
     shell.day = today();
     document.body.classList.remove('has-panel'); // the view is drawn with its panel closed; wire() opens it again
     unmount();
+    paintTaskNav(route);
+    paintCounts();
     shell.page = draw(view, route, false, !isNew);
     shell.panel = DP.wire(view, function (panel, hash) { draw(panel, R.parse(hash), true); }, before);
     // what was typed and refused is still not saved
@@ -595,7 +642,11 @@ Chrome or Edge.</p>`);
 
   // Each minute while the page is seen: what others changed in a shared folder reaches the views.
   // @relation(STO-0051, scope=line)
-  setInterval(function () { if (document.visibilityState === 'visible' && !handling()) refreshNow(); }, 60000);
+  setInterval(function () {
+    if (document.visibilityState !== 'visible') return;
+    paintCounts(); // a due time, or midnight, may have passed
+    if (!handling()) refreshNow();
+  }, 60000);
   window.addEventListener('focus', refreshNow);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshNow(); });
 
@@ -720,7 +771,7 @@ ${CM.storage.canPick
   // @relation(UI-0032, scope=function)
   async function closeFolder() {
     if (shell.busy || !(await mayLose('closing the folder'))) return;
-    if (shell.demo) { location.href = location.pathname; return; }
+    if (shell.demo) { location.href = '?'; return; } // not location.pathname: "//x/" would name a site
     showStart();
   }
 
@@ -886,9 +937,20 @@ ${CM.storage.canPick
 
   /* ---------------- start ---------------- */
 
+  // The example data; with its tasks, their dates moved so that they are about today (STO-0046), unless `?tasks=off`.
+  // @relation(STO-0046, scope=function)
+  // @relation(INT-0005, scope=function)
+  function demoData(withTasks) {
+    var data = CM.exampleData;
+    if (!withTasks || !data.tasks) return data;
+    var tasks = TABS.demoDates.shift(Object.assign({ 'settings.toml': data.files['settings.toml'] }, data.tasks), new Date().toISOString());
+    delete tasks['settings.toml'];
+    return Object.assign({}, data, { files: Object.assign({}, data.files, tasks) });
+  }
+
   (async function start() {
     var query = new URLSearchParams(location.search);
-    if (query.has('demo')) { await open(CM.storage.demoStorage(CM.exampleData), 'demo', { demo: true }); return; }
+    if (query.has('demo')) { await open(CM.storage.demoStorage(demoData(query.get('tasks') !== 'off')), 'demo', { demo: true }); return; }
     var list = await FOLDERS.load();
     shell.remembered = list[0] || null;
     if (shell.remembered && CM.storage.canPick && (await FOLDERS.permission(shell.remembered)) === 'granted') {

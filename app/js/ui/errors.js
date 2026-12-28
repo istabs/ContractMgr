@@ -49,6 +49,7 @@
     if (!b || typeof b.id !== 'string') return null;
     if (m && m.contract && m.contract.get(b.id) === b) return { href: R.href('contracts:edit', { id: b.id }), label: 'Contract ' + J.contract_title(b) };
     if (m && m.tender && m.tender.get(b.id) === b) return { href: R.href('tenders:edit', { id: b.id }), label: 'Tender ' + J.tender_title(b) };
+    if (m && m.task && m.task.get(b.id) === b) return { href: R.href('tasks:detail', { id: b.id }), label: 'Task ' + b.title };
     if (m && m.person && m.person.get(b.id) === b) return { href: R.href('contracts:person-edit', { id: b.id }), label: 'Person ' + J.person_label(b) };
     return null;
   }

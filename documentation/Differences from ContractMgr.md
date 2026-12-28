@@ -139,12 +139,14 @@ Kept as the original, after a check:
 
 The menubar is the original's, except that **Sign out** becomes **Who am I?** (a choice remembered by the browser for each folder, STO-0033) and that a **⚠ problems** link appears when the folder has files the application could not use (STO-0034). Settings also shows the organisation and its time zone (the original's tenant administration), the roles and the data folder, with **Close the folder**. When the window comes back, and each minute while it is seen, the page reads again what changed in the folder (STO-0035, STO-0051). A refused save that the original answered with a page of errors keeps the typed values and shows the reason under each field (UI-0021). Every page of the menu and of the dashboard is built (M8b): no address leads to a page "of a later version". Every page uses the width of the window (UI-0027, 1.0.1): the original holds its pages to 72rem (about 1,150 pixels) except the Contracts Gantt, the Budget and the Procurement Priority; the rule is in `app/css/shell.css`, so the original's `app.css` stays as it was copied. The installed application updates when its files change (UI-0028, 1.1.0): the original's static files were versioned by the server (UI-0002, withdrawn); here the service worker carries a fingerprint of the files, and an open window says *A new version of ContractMgr is ready* with **Reload** instead of being served the new files silently. A New or Edit page opened by a role that can't use it is the original's *403 Forbidden*, with a line saying to choose oneself in *Who am I?* (UI-0023).
 
+A folder may keep **tasks** (1.12.0, INT-0003): the original has none. There the menu has Tasks instead of Todos and the Dashboard a Tasks card; a folder without them is as the original. Saving from Settings turns them on; an administrator has a *Tasks* group there.
+
 Since T2 the page also does what the original did not:
 
 - It asks before a link, *Who am I?*, another folder or closing the page loses what was typed in a form (UI-0032). The original lost it. Saving one form of a page keeps what is typed in the others, and after *Reload* in a conflict what was typed can be put back.
 - A refused form puts the keyboard on the first field with a problem.
 - A second press while a save runs does nothing, and a save that takes longer than a quarter of a second shows a bar (UI-0034).
-- A toast can carry one button, such as *Undo* (UI-0033). No page of contracts or tenders uses it yet: it is for the tasks (T3).
+- A toast can carry one button, such as *Undo* (UI-0033). The tasks use it (T3).
 
 The original's menubar also links to the user's other tenants (`nav.switch`, when the user belongs to several); there are no tenants, and another organisation is another folder, opened after *Close the folder* (D3). The original's journal entry form says below *Author* "Left empty, the author is your user name (…)." when the user is no key person; the author here is the person chosen in *Who am I?*, always a key person, or nobody (D4), so the sentence is not shown.
 

@@ -1,0 +1,92 @@
+/* The pages of tasks. Only the variables of app.css are used, so both themes apply (UI-0013). */
+.late { color: var(--danger); }
+tr.is-done td.row-link > a { text-decoration: line-through; color: var(--muted); }
+td.tick-cell, th:first-child .sr { width: 1.5rem; }
+.tick { width: 1.05rem; height: 1.05rem; vertical-align: middle; }
+.tag { font-size: .85rem; text-decoration: none; white-space: nowrap; }
+.dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .35rem; background: #8a93a6; }
+.colour-red { background: #d64541; } .colour-orange { background: #e67e22; } .colour-yellow { background: #d4a90b; }
+.colour-green { background: #2e9e5b; } .colour-teal { background: #1a9e9e; } .colour-blue { background: #2f6fd0; }
+.colour-purple { background: #8a55c9; } .colour-pink { background: #d65c9e; }
+.badge.priority-urgent, .badge.priority-high { color: var(--danger); border-color: var(--danger); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ul.plain { list-style: none; margin: 0; padding: 0; }
+.notes { white-space: pre-wrap; max-width: 60rem; overflow-wrap: anywhere; }
+fieldset.group { border: 1px solid var(--line); border-radius: 6px; margin: .8rem 0; max-width: 40rem; }
+fieldset.group .line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .35rem 0; }
+fieldset.group .line input[type=text] { flex: 1; min-width: 8rem; }
+fieldset.group .line input[type=number] { width: 6rem; }
+form.stack { max-width: 44rem; }
+.filters label { white-space: nowrap; }
+@media (max-width: 599px) { table.tasks th:nth-child(3), table.tasks td:nth-child(3), table.tasks th:nth-child(4), table.tasks td:nth-child(4) { display: none; } }
+.scroll-x { overflow-x: auto; }
+/* the tables of the groups line up, and the box of quick add shows its example */
+@media (min-width: 600px) { table.tasks th:nth-child(3) { width: 15rem; } table.tasks th:nth-child(4) { width: 16rem; } table.tasks th:nth-child(5) { width: 12rem; } }
+form[data-form="quick"] input[type="text"] { flex: 1 1 14rem; max-width: 42rem; }
+
+/* Board and calendar (BRD-0001, CAL-0001) */
+main:has(.board), main:has(.calendar) { max-width: none; }
+.board { display: grid; grid-template-columns: repeat(4, minmax(13rem, 1fr)); gap: .75rem; align-items: stretch; overflow-x: auto; }
+.column { border: 1px solid var(--line); border-radius: 6px; padding: .5rem; min-height: 12rem; min-width: 0; }
+.column h2 { margin: .1rem 0 .5rem; font-size: 1rem; }
+.cards, .chips { list-style: none; margin: 0; padding: 0; }
+.card { border: 1px solid var(--line); border-radius: 6px; padding: .5rem; margin-bottom: .5rem; background: var(--bg); overflow-wrap: anywhere; }
+.card[draggable], .chip[draggable] { cursor: grab; }
+.card-facts { display: flex; flex-wrap: wrap; gap: .2rem .6rem; font-size: .85rem; margin-top: .25rem; }
+.card-moves { display: flex; gap: .25rem; margin-top: .4rem; }
+.card-moves button { padding: 0 .5rem; line-height: 1.5; }
+.is-done .card-title a, .chip.is-done a { text-decoration: line-through; color: var(--muted); }
+.dragging { opacity: .45; }
+.drop-target { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.card.drop-before { box-shadow: 0 -4px 0 -1px var(--accent); }
+.calendar-nav { margin: .6rem 0; }
+.calendar-span { margin-left: .6rem; }
+.calendar-nav a[aria-current] { background: var(--accent); color: var(--bg); }
+.calendar { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.calendar th { text-align: left; padding: .2rem .4rem; font-size: .85rem; color: var(--muted); }
+.calendar tr.selected > td { background: none; box-shadow: none; }
+.calendar .week-number { width: 2.6rem; text-align: center; vertical-align: top; font-size: .8rem; font-weight: 400; color: var(--muted); padding: .3rem 0; }
+.calendar abbr { text-decoration: none; }
+.week-word { display: none; }
+.day { border: 1px solid var(--line); vertical-align: top; height: 7rem; padding: .25rem; }
+.one-week .day { height: 22rem; }
+.day.outside .day-head { opacity: .55; }
+.day-head { font-size: .85rem; }
+.day-head a { text-decoration: none; padding: 0 .3rem; }
+.day-name { display: none; }
+.is-today .day-head a, .is-today .day-head > span:last-child { background: var(--accent); color: var(--bg); border-radius: 1rem; padding: 0 .4rem; font-weight: 700; }
+.chip { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 4px; margin-top: .2rem; padding: 0 .25rem; font-size: .82rem; position: relative; }
+.chip .dot { flex: none; }
+.chip a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; color: var(--fg); }
+.one-week .chip a { white-space: normal; overflow-wrap: anywhere; }
+.chip.is-late { border-color: var(--danger); }
+.chip.is-late a { color: var(--danger); }
+.chip-moves { position: absolute; right: 0; top: 0; bottom: 0; display: flex; opacity: 0; pointer-events: none; background: var(--bg); }
+.chip:hover .chip-moves, .chip:focus-within .chip-moves { opacity: 1; pointer-events: auto; }
+.one-week .chip-moves { position: static; opacity: 1; pointer-events: auto; }
+.chip-moves button { padding: 0 .35rem; line-height: 1.3; border: 0; }
+.more { font-size: .82rem; }
+@media (hover: none) { .chip-moves { position: static; opacity: 1; pointer-events: auto; } }
+@media (max-width: 599px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .column { min-height: 0; }
+  .calendar thead { display: none; }
+  .calendar, .calendar tbody, .calendar tr, .calendar td { display: block; }
+  .calendar .day { height: auto; border-width: 0 0 1px; }
+  .calendar .day.empty:not(.is-today) { display: none; }
+  .day-name { display: inline; }
+  .calendar tr.bare { display: none; }
+  .calendar th.week-number { display: block; width: auto; text-align: left; padding: .8rem .25rem .1rem; font-weight: 700; }
+  .week-word { display: inline; }
+}
+
+/* Alerts (ALR-0007): on a phone each reminder is a block, its buttons under it, and nothing scrolls sideways */
+@media (max-width: 599px) {
+  table.alerts thead { display: none; }
+  table.alerts, table.alerts tbody, table.alerts tr { display: block; }
+  table.alerts tr { border-bottom: 1px solid var(--line); padding: .4rem 0; }
+  table.alerts td { display: inline-block; border: 0; padding: .15rem .3rem; }
+  table.alerts td.row-link { width: calc(100% - 3rem); }
+  table.alerts td.row-actions { display: block; }
+  .filters label { white-space: normal; }
+}

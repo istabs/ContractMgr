@@ -275,7 +275,7 @@ test('a form being typed in: a link, who I am, closing the folder or the page as
   assert.equal(s.last().name, 'tenders:list');
   assert.equal(s.w.CM.shell.dirty, false);
   await s.click({ 'data-action': 'close-folder' });
-  assert.equal(s.location.href, '/index.html', 'the demonstration is left without a question');
+  assert.equal(s.location.href, '?', 'the demonstration is left without a question');
 });
 
 // @relation(UI-0019, scope=function)

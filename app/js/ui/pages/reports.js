@@ -161,7 +161,9 @@
       ${map('workflow', 'workflow', 'Procurement Workflow', 'Tenders by state of the workflow, from Lead to the end', d.active_count + ' active · ' + d.lead_count + ' in Lead')}
       ${map('priority', 'priority', 'Procurement Priority', 'Tenders to treat first, by their impact on next year\'s execution', d.at_risk.length + ' contract' + pluralize(d.at_risk.length) + ' at risk')}
       ${map('budget', 'budget', 'Budget', 'The charges of the contracts in a year, by scope and period', budget + ' in ' + d.budget_year)}
-      ${map('todos:list', 'todos', 'Todos', 'What is still to be done, from the journals and the list', d.todo_open + ' open · ' + d.todo_overdue + ' overdue')}
+      ${ctx.tasks
+        ? map('tasks:list', 'todos', 'Tasks', 'What is to be done, by whom and by when', ctx.tasks.summary.open + ' open · ' + ctx.tasks.summary.overdue + ' overdue')
+        : map('todos:list', 'todos', 'Todos', 'What is still to be done, from the journals and the list', d.todo_open + ' open · ' + d.todo_overdue + ' overdue')}
     </div>
     <div class="db-links">
       <a class="db-link" href="${R.href('activity')}">Activity report</a>

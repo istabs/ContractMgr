@@ -109,12 +109,11 @@
 
   // list.html's pager: nothing when everything fits on one page.
   // @relation(CTR-0003, scope=function)
-  function pager(route, paged, maxAll) {
-    maxAll = maxAll || MAX_ALL;
+  function pager(route, paged) {
     var at = function (page) { return R.withQuery(route, { page: page }, true); };
     if (paged.all) {
       return html`<nav class="pager" aria-label="Pages">
-  <span>All ${paged.rows.length} shown${paged.capped ? `, the first ${maxAll} of ${paged.count}: narrow the filters to see the others` : ''}</span>
+  <span>All ${paged.rows.length} shown${paged.capped ? `, the first ${paged.rows.length} of ${paged.count}: narrow the filters to see the others` : ''}</span>
   <a href="${R.withQuery(route, {})}">Show in pages</a>
 </nav>`;
     }

@@ -68,7 +68,21 @@
     ['tenders:journal-edit', '/tenders/:id/journal/:entry/edit', 'M6c'],
     ['tenders:event-edit', '/tenders/:id/journal/event/:event/edit', 'M6c'],
     ['tenders:journal-notes', '/tenders/:id/journal/:entry/notes', 'M6c'],
-    ['todos:list', '/todos', 'M6c']
+    ['todos:list', '/todos', 'M6c'],
+    // the pages of the tasks, under TABS's names, which its pages ask for; #/ is the Dashboard, so Today is #/today
+    ['today', '/today', 'T3'],
+    ['upcoming', '/upcoming', 'T3'],
+    ['overdue', '/overdue', 'T3'],
+    ['done', '/done', 'T3'],
+    ['tasks:list', '/tasks', 'T3'],
+    ['tasks:create', '/tasks/new', 'T3'],
+    ['tasks:detail', '/tasks/:id', 'T3'],
+    ['tasks:edit', '/tasks/:id/edit', 'T3'],
+    ['board', '/board', 'T3'],
+    ['calendar', '/calendar', 'T3'],
+    ['lists:list', '/lists', 'T3'],
+    ['lists:create', '/lists/new', 'T3'],
+    ['lists:edit', '/lists/:id/edit', 'T3']
   ].map(function (r) { return { name: r[0], path: r[1], milestone: r[2], parts: r[1].split('/').filter(Boolean) }; });
 
   var BY_NAME = Object.create(null);
@@ -144,8 +158,12 @@
     return q;
   }
 
+  // Names the task pages ask for that are pages of another name here: a person is a person of the contracts.
+  // @relation(INT-0001, scope=line)
+  var ALIASES = { 'people:list': 'contracts:people', 'people:edit': 'contracts:person-edit' };
+
   function href(name, params, query) {
-    var r = BY_NAME[name];
+    var r = BY_NAME[Object.prototype.hasOwnProperty.call(ALIASES, name) ? ALIASES[name] : name];
     if (!r) throw new Error('No route ' + name);
     var path = '/' + r.parts.map(function (p) {
       if (p.charAt(0) !== ':') return p;

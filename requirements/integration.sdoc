@@ -19,3 +19,39 @@ The system shall be able to use a data folder for its tasks only: it then reads 
 settings.toml, people.toml and what is under tasks/, and neither reads, changes nor reports
 any other file of that folder.
 <<<
+
+[REQUIREMENT]
+UID: INT-0003
+TITLE: Tasks are on where the folder keeps them
+STATEMENT: >>>
+The system shall treat tasks as on for a data folder that has tasks/tasks.toml or a file in
+tasks/items/, and as off otherwise: then no page, menu entry or card of tasks shall show.
+An administrator shall be able to turn them on from Settings, which writes a list file with
+no list and never writes over one that is there.
+<<<
+
+[REQUIREMENT]
+UID: INT-0004
+TITLE: The pages of tasks among those of contracts
+STATEMENT: >>>
+Where tasks are on, the menu shall have Tasks in place of Todos, with the number of tasks
+overdue or due today (UI-0031), the pages of tasks shall have a second row of links, and the
+Dashboard shall show a Tasks card with the open and overdue tasks in place of the Todos card.
+<<<
+
+[REQUIREMENT]
+UID: INT-0005
+TITLE: The demonstration with tasks
+STATEMENT: >>>
+The demonstration shall have tasks, with their dates moved to be about today (STO-0046), and
+shall be without them at the address ?demo&tasks=off.
+<<<
+
+[REQUIREMENT]
+UID: INT-0006
+TITLE: A person a task names is not deleted
+STATEMENT: >>>
+A person who is the assignee of a task or is linked by one, also a task done or archived,
+shall not be deleted, and the refusal shall link to those tasks. Nor while a task file is
+not fully known.
+<<<

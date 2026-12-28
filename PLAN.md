@@ -396,3 +396,16 @@ If one model is preferred throughout: Opus 5.5, at medium where the table says S
 6. Open the folder in Safari: read-only, no editing control.
 7. The UAT checklist, complete.
 8. `strictdoc export` and the dangling-reference check: no output.
+
+### T3 done
+
+Done on 2026-12-28, version 1.12.0 ([Tasks](documentation/Tasks.md), [Architecture](documentation/Architecture.md#the-task-pages-t3)). With tasks off, the 368 page views of the example match `main`'s before T3. The task pages were walked in headless Chrome in the demonstration.
+
+Changed from the plan:
+
+- TB was done first, in TABS; TABS had meanwhile released its restricted folders (1.2.0). The copies are of that version, with its lines about restricted folders dropped and the members its pages ask of a model of several folders given by this one.
+- `alerts-plan.js` and `ics.js` are copied already: the task services write the calendar file and count with them. The bell and the alerts stay in T6.
+- TABS's tests run in `tests/tabs/`, and `npm test` includes them.
+- The settings of reminders (`remind_at`) have no control yet; WEB-LST-003 of TABS is withdrawn here.
+- The refusal to delete a person whom tasks name (INT-0006) came forward from T5: the security review of T3 (a separate agent, no security finding) noted that tasks can already be written.
+

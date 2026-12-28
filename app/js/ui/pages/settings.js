@@ -88,7 +88,18 @@ ${admin ? H.raw('<p class="form-actions"><button type="submit" form="roles-form"
   <dt>Problems</dt><dd>${n ? html`<a href="#/problems">${n} ${n === 1 ? 'problem' : 'problems'}</a>` : 'none'}</dd>
   <dt>Version</dt><dd>ContractMgr2 ${ctx.version}</dd>
 </dl>
+${tasksSection(ctx)}
 <p><button type="button" data-action="close-folder">${ctx.demo ? 'Leave the demonstration' : 'Close the folder'}</button></p>`;
+  }
+
+  // Where tasks are: on, a line that says so; off, the button that turns them on, for an administrator.
+  // @relation(INT-0003, scope=function)
+  function tasksSection(ctx) {
+    if (ctx.tasks) return html`<h2>Tasks</h2><p>Tasks are kept in the folder <code>tasks</code> of this data folder.</p>`;
+    if (!ctx.can.admin) return '';
+    return html`<h2>Tasks</h2>
+<p class="muted">This folder keeps no tasks. Once it does, the menu has Tasks in place of the count of todos.</p>
+<p><button type="button" data-action="keep-tasks">Keep tasks in this folder</button></p>`;
   }
 
   // The values of the roles form, as the service takes them: only the people whose role changed.
@@ -106,6 +117,12 @@ ${admin ? H.raw('<p class="form-actions"><button type="submit" form="roles-form"
     title: function () { return 'Settings'; },
     render: render,
     changedRoles: changedRoles,
+    actions: {
+      'keep-tasks': async function (ctx) {
+        var done = await ctx.run(function (repo) { return S.keep_tasks(repo, ctx.actor); });
+        if (done) ctx.done('Tasks are now kept in this folder.');
+      }
+    },
     forms: {
       organisation: async function (ctx, values) {
         var done = await ctx.run(function (repo) { return S.save_settings(repo, ctx.actor, values); }, { form: 'organisation', values: values, fields: F.names(ORG_FIELDS) });
