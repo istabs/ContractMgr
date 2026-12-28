@@ -360,6 +360,7 @@ Changed from the plan:
 - The links written in a todo's description become words in the task's title, which shows no links; the description as it was goes to the task's notes.
 - A todo moved half-way and changed meanwhile is not ticked, and the page says what differs.
 - `npm run visual` opens the demonstration without tasks: since T3 it had compared the one with tasks with the original.
+- The security review (a separate agent, Fable 5.2, high) found nothing high, one medium finding and five low ones, all fixed with a test that failed first: todos were moved to a tasks folder no longer read when `tasks/` came to the data folder and the page had not seen it yet; a todo became a note for a task that was archived, had another assignee or came after the page was drawn; a message said that a task was not added when a slow folder might still get it; a second task was made when the first id became free; a description over 300 characters gave a title over the limit; the owner who is not in the tasks folder was lost. One case stays: a task half moved whose link to the contract was taken out by hand is not recognised, and moving again makes another.
 
 ## Which model and effort for each milestone
 

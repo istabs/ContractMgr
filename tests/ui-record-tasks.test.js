@@ -183,8 +183,8 @@ test('the page that moves them: what each becomes, and who may', async () => {
   const w = await world(folder({}, todo('j1', 'Um', 'owner = "e"\ndue = 2025-02-01\n') + todo('j2', 'Dois') + todo('j3', 'Três') + todo('j4', 'Quatro')), { apart: Object.assign({}, ITEMS, extra) });
   const out = w.draw(P.move, '#/todos/move'), box = (id) => out.match(new RegExp('<input type="checkbox" name="pick:contract:c1:' + id + '"[^>]*>'))[0];
   assert.deepEqual(['j1', 'j2', 'j3', 'j4'].map((id) => [/ checked/.test(box(id)), / disabled/.test(box(id))]), [[true, false], [true, false], [false, false], [false, true]]);
-  assert.match(text(out), /\(EDI is not among the people of the tasks\) 2025-02-01 To do/);
-  assert.match(text(out), /Três Already a task , with another title: only its journal entry changes\./);
+  assert.match(text(out), /\(EDI is not among the people of the tasks: the notes will name them\) 2025-02-01 To do/);
+  assert.match(text(out), /Três Already a task , which differs in its title: only its journal entry changes\./);
   assert.match(text(out), /todo-c-j4\.toml is there and is not fully understood/);
   const page = async (texts, opts) => text((await world(texts, opts)).draw(P.move, '#/todos/move'));
   const texts = folder(ITEMS, todo('j1', 'Um'));
@@ -212,18 +212,33 @@ test('moving the ticked ones, and what is said', async () => {
   const w = await world(folder(ITEMS, todo('j1', 'Um') + todo('j2', 'Dois'))), send = P.move.forms['todos-move'];
   await send(w.make('#/todos/move'), {});
   assert.deepEqual([w.log.say[0][0], w.log.done.length], ['Tick the todos to move.', 0]);
-  await send(w.make('#/todos/move'), { 'pick:contract:c1:j1': 'on', other: 'on' });
+  await send(w.make('#/todos/move'), { 'pick:contract:c1:j1': 'new', other: 'on' });
   assert.deepEqual(w.log.done[0], ['Moved 1 todo to tasks.', null]);
   assert.deepEqual(w.repo.model.contract.get('c1').journal.map((e) => e.kind), ['note', 'todo']);
-  await send(w.make('#/todos/move'), { 'pick:contract:c1:j1': 'on', 'pick:contract:c1:j2': 'on' });
+  await send(w.make('#/todos/move'), { 'pick:contract:c1:j1': 'new', 'pick:contract:c1:j2': 'new' });
   assert.equal(w.log.done[1][0], 'Moved 1 todo to tasks. 1 was no longer a todo.');
   const row = (title) => ({ title });
   assert.equal(P.movedText({ moved: [row('A'), row('B')], failed: { row: row('C'), message: 'Disk full.', half: true }, left: 2, gone: 0 }),
     "Moved 'A', 'B'. 'C' was not: Disk full. Its task is written and its journal entry is still a todo: move it again to finish. 2 others were not tried.");
   assert.equal(P.movedText({ moved: [], failed: { row: row('C'), message: 'Disk full.', half: false }, left: 1, gone: 0 }), "No todo was moved. 'C' was not: Disk full. 1 other was not tried.");
   const e = await world(folder(ITEMS, todo('j1', 'Um')), { who: 'e' });
-  await send(e.make('#/todos/move'), { 'pick:contract:c1:j1': 'on' });
+  await send(e.make('#/todos/move'), { 'pick:contract:c1:j1': 'new' });
   assert.deepEqual([e.log.done.length, e.repo.model.contract.get('c1').journal[0].kind], [0, 'todo']);
+});
+
+test('the page sends what it showed of each todo; a task that came meanwhile stops the move and draws it again', async () => {
+  const w = await world(folder(ITEMS, todo('j1', 'Um')));
+  const value = /name="pick:contract:c1:j1"[^>]* value="([^"]*)"/.exec(w.draw(P.move, '#/todos/move'))[1];
+  assert.ok(value);
+  await w.repo.storage.write('tasks/items/todo-c-j1.toml', task('Outra coisa', ['contract:c1'], 'archived = true\n'));
+  await P.move.forms['todos-move'](w.make('#/todos/move'), { 'pick:contract:c1:j1': value });
+  assert.match(w.log.done[0][0], /^No todo was moved\. 'Um' was not: .*changed since the page was drawn/);
+  assert.equal(w.repo.model.contract.get('c1').journal[0].kind, 'todo');
+  const after = w.draw(P.move, '#/todos/move'), box = /<input type="checkbox" name="pick:contract:c1:j1"[^>]*>/.exec(after)[0];
+  assert.doesNotMatch(box, / checked/);
+  assert.match(text(after), /which differs in its title and is archived/);
+  await P.move.forms['todos-move'](w.make('#/todos/move'), { 'pick:contract:c1:j1': / value="([^"]*)"/.exec(box)[1] });
+  assert.equal(w.repo.model.contract.get('c1').journal[0].kind, 'note');
 });
 
 /* ---------- the questions, and tasks off ---------- */
@@ -256,7 +271,7 @@ test('the tasks moved to another folder after the page was drawn: nothing is wri
   const w = await world(folder({}, todo('j1', 'Um')), { apart: ITEMS });
   const make = (hash) => Object.assign(w.make(hash), { sameTasks: () => false }), before = w.tasks.model;
   await C.detail.actions.toggle(make('#/contracts/c1'), { checked: true, getAttribute: () => 'k2' });
-  await P.move.forms['todos-move'](make('#/todos/move'), { 'pick:contract:c1:j1': 'on' });
+  await P.move.forms['todos-move'](make('#/todos/move'), { 'pick:contract:c1:j1': 'new' });
   assert.deepEqual([w.log.say.length, w.log.renders], [2, 2]);
   assert.match(w.log.say[0][0], /another folder than the one this page was drawn from, so nothing was saved/);
   const values = { date: '2026-01-01', description: 'Ligar', task: 'on', assignee: '7' };

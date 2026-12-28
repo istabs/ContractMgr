@@ -639,3 +639,16 @@ test('a page of a contract acts on its tasks in their folder: what it showed of 
   await s.act((ctx) => { same.push(ctx.sameTasks()); });
   assert.deepEqual(same, [true, false]);
 });
+
+test('tasks/ arrives in the data folder and only the save sees it: no todo is moved to the folder that is no longer read, and the page is drawn again', async () => {
+  const s = await world({ hash: '#/todos/move' }), MOVE = require('../app/js/ui/pages/todos.js').move.forms['todos-move'];
+  s.data.put('tasks/tasks.toml', 'schema = 1\n');
+  const before = [s.data.all(), s.apart.all()], drawn = s.last();
+  const picks = Object.fromEntries(require('../app/js/services/todos.js').todo_rows(s.shell.repo.model, null, 'all').map((r) => ['pick:' + (r.contract ? 'contract:' + r.contract.id : 'tender:' + r.tender.id) + ':' + r.entry.id, 'new']));
+  assert.ok(Object.keys(picks).length);
+  await s.act((ctx) => MOVE(ctx, picks));
+  assert.deepEqual([s.data.all(), s.apart.all()], before);
+  assert.match(s.messages().join(), /now kept in another folder/);
+  assert.notEqual(s.last(), drawn);
+  assert.equal(s.last().ctx.tasks.same, true);
+});

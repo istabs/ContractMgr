@@ -123,6 +123,13 @@ ${d.rows.length ? html`<table class="data todos">
 
   var PICK = 'pick:'; // the name of the box of a todo, followed by its key
 
+  // ", which differs in its title, notes and is archived": what the task already there has of its own.
+  function differing(r) {
+    var its = r.differs.filter(function (d) { return d !== 'archived'; });
+    var says = (its.length ? ['differs in its ' + its.join(', ')] : []).concat(its.length < r.differs.length ? ['is archived'] : []);
+    return says.length ? ', which ' + says.join(' and ') : '';
+  }
+
   // Every todo with what it becomes, ticked unless its task is already there and says something else.
   // @relation(INT-0010, scope=function)
   function renderMove(ctx) {
@@ -143,10 +150,10 @@ ${d.rows.length ? html`<table class="data todos">
   ${rows.map(function (r) {
     var there = r.assignee ? ctx.tasks.model.person.get(r.assignee) : null;
     return html`<tr>
-    <td><input type="checkbox" name="${PICK + r.key}" id="${PICK + r.key}"${attr('checked', !r.problem && !r.differs.length)}${attr('disabled', !!r.problem)} aria-label="${'Move ' + r.title}"></td>
-    <td>${r.title}${r.problem ? html`<br><span class="field-error">${r.problem}</span>` : r.task ? html`<br><span class="muted">Already <a href="${R.href('tasks:detail', { id: r.task.id })}">a task</a>${r.differs.length ? html`, with another ${r.differs.join(', ')}` : ''}: only its journal entry changes.</span>` : ''}</td>
+    <td><input type="checkbox" name="${PICK + r.key}" id="${PICK + r.key}" value="${TT.mark(r)}"${attr('checked', !r.problem && !r.differs.length)}${attr('disabled', !!r.problem)} aria-label="${'Move ' + r.title}"></td>
+    <td>${r.title}${r.problem ? html`<br><span class="field-error">${r.problem}</span>` : r.task ? html`<br><span class="muted">Already <a href="${R.href('tasks:detail', { id: r.task.id })}">a task</a>${differing(r)}: only its journal entry changes.</span>` : ''}</td>
     <td>${r.kind === 'contract' ? html`<a href="${R.href('contracts:detail', { id: r.shown.id })}">Contract ${r.source}</a>` : html`<a href="${R.href('tenders:detail', { id: r.shown.id })}">Tender ${r.source}</a>`}${r.links.length > 1 ? html` <span class="muted">and ${r.links.length - 1} more</span>` : ''}</td>
-    <td>${there ? there.ref : r.owner ? html`— <span class="muted">(${r.owner} is not among the people of the tasks)</span>` : '—'}</td>
+    <td>${there ? there.ref : r.owner ? html`— <span class="muted">(${r.owner} is not among the people of the tasks${r.named && !r.task ? ': the notes will name them' : ''})</span>` : '—'}</td>
     <td class="nowrap">${r.due || ''}</td>
     <td>${r.done ? 'Done' : 'To do'}</td>
   </tr>`;
@@ -172,9 +179,12 @@ ${d.rows.length ? html`<table class="data todos">
   // @relation(INT-0010, scope=function)
   async function moveTicked(ctx, values) {
     var keys = Object.keys(values).filter(function (k) { return k.indexOf(PICK) === 0 && values[k]; }).map(function (k) { return k.slice(PICK.length); });
+    var shown = Object.create(null);
+    keys.forEach(function (k) { shown[k] = values[PICK + k]; });
     if (TK.moved(ctx)) return;
     if (!keys.length) { ctx.say('Tick the todos to move.', 'info'); return; }
-    var r = await ctx.run(function (repo) { return TT.move(repo, ctx.actor, TK.side(ctx, repo) || { repo: repo, actor: null, same: true }, keys); });
+    var r = await ctx.run(function (repo) { return TT.move(repo, ctx.actor, TK.side(ctx, repo) || { repo: repo, actor: null, same: true }, keys, shown); });
+    if (!r && ctx.sameTasks && !ctx.sameTasks()) { ctx.render(); return; } // it was only seen while saving, and is said
     if (r) ctx.done(movedText(r), null, r.failed ? 'error' : 'success');
   }
 

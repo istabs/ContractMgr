@@ -112,10 +112,12 @@ title is its description (its links written as words, and the description as it 
 the notes), linked to its contract or to every tender that shares it, with the
 owner as the assignee, the due date, the completion and the moment and author of its creation;
 its journal entry shall stay, as a note. With a tasks folder of its own the owner shall be the
-person of INT-0008, and none, said on the page, when there is none. The task shall be written before the
+person of INT-0008, and none, said on the page and named in the notes of the task, when there is none. The task shall be written before the
 entry, under an id made of the entry's, so that a move that stopped between the two is
 finished by moving again and never gives a second task; an id that the task of another record has
-shall not be taken for it. The move shall stop at the first todo that fails and say which were
+shall not be taken for it. A todo whose task is already there and differs from it, or is archived,
+shall say so and not be ticked. A todo shall not be moved when its task is no longer what the page
+showed, nor any when the tasks came to be kept in another folder meanwhile. The move shall stop at the first todo that fails and say which were
 moved, which one was not and why. Settings shall say how many todos are left in the journals
 and lead to them, as the menu then does not.
 <<<
@@ -130,7 +132,9 @@ to those who may edit tasks. When it is ticked, a task with the description of t
 title, as in INT-0010, linked to the contract or to every tender of the entry, shall be saved before the entry.
 An assignee or a date without the tick shall be refused. When either is refused nothing shall be
 saved; when the entry can't be written, the task just added shall be taken back, or, when that
-fails too, the message shall say that it was added. An entry that is a todo shall still be edited and ticked as
+fails too, the message shall say that it was added; when the task's own writing failed in a folder of its
+own, that it may have been. Nothing shall be saved when the tasks came to be kept in another folder
+after the form was drawn. An entry that is a todo shall still be edited and ticked as
 one; a note shall not be turned into a todo.
 <<<
 

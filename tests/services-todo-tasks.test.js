@@ -30,6 +30,7 @@ const THERE = Object.assign({ 'settings.toml': 'schema = 1\n[roles]\n7 = "editor
 class Storage extends MemoryStorage {
   constructor(texts) { super(texts); this.fail = null; this.writes = []; }
   async write(path, ...rest) { if (this.fail && this.fail.test(path)) throw new Error('disk full'); this.writes.push(path); return super.write(path, ...rest); }
+  put(path, text) { return super.write(path, text); } // another program
 }
 // {repo, side, data, there}: `apart` for two folders
 async function world(opts = {}) {
@@ -265,8 +266,12 @@ both('nor can the task be taken back: the message says that it was added', async
 test('two folders: the task can not be written: neither is, and it is no question to write over', async () => {
   const w = await world({ apart: true, contracts: { c1: contract([]) } });
   w.there.fail = /tasks/;
-  await assert.rejects(TT.add_entry('contract', w.repo, EDITOR, 'c1', NEW, {}, w.side), (e) => e.name === 'TasksFolder' && /^Neither the task nor the journal entry was added\. .*disk full/.test(e.message));
+  await assert.rejects(TT.add_entry('contract', w.repo, EDITOR, 'c1', NEW, {}, w.side), (e) => e.name === 'TasksFolder' && /^The journal entry was not added, and the task may have been: look at the tasks before saving again\. .*disk full/.test(e.message));
   assert.deepEqual(w.data.writes, []);
+  // refused before writing: neither is there, for sure
+  w.there.fail = null; w.side.repo.readOnly = true;
+  await assert.rejects(TT.add_entry('contract', w.repo, EDITOR, 'c1', NEW, {}, w.side), (e) => e.name === 'TasksFolder' && /^Neither the task nor the journal entry was added\. /.test(e.message));
+  assert.deepEqual([w.data.writes, tasks(w).length], [[], 0]);
 });
 
 test('no side of the tasks: as the journal services do, whatever is sent', async () => {
@@ -287,4 +292,84 @@ test('the links of a description are words in the title and links in the notes',
   const long = await world({ contracts: { c1: contract([]) }, tenders: { t1: 'internal_id = "T-1"\naka = "' + 'y'.repeat(300) + '"\nstate = "lead"\n' } });
   const r = await TT.add_entry('contract', long.repo, EDITOR, 'c1', { date: '2026-01-02', description: '[[tender:t1]]', task: 'on' }, {}, long.side);
   assert.equal(r.task.title, 't1');
+});
+
+/* ---------- what the security review of T5 found ---------- */
+
+test('the tasks came to be in another folder since the page was drawn, and only the reading of the save sees it: nothing is written', async () => {
+  const c = { c1: contract([{ id: 'j1', description: 'Um' }]) };
+  // tasks/ arrives in the data folder while the tasks are in one of their own
+  const a = await world({ apart: true, contracts: c }), row = keys(a);
+  await a.data.put('tasks/tasks.toml', 'schema = 1\n');
+  await assert.rejects(move(a, row), (e) => e.name === 'SideChanged' && /now kept in another folder/.test(e.message));
+  await a.repo.refresh();
+  await assert.rejects(TT.add_entry('contract', a.repo, EDITOR, 'c1', NEW, {}, a.side), (e) => e.name === 'FormError' && !!e.errors.task);
+  const b = await world({ apart: true, contracts: c });
+  await b.data.put('tasks/tasks.toml', 'schema = 1\n');
+  await assert.rejects(TT.add_entry('contract', b.repo, EDITOR, 'c1', NEW, {}, b.side), (e) => e.name === 'FormError' && !!e.errors.task);
+  // tasks/ goes away from the data folder that kept them: it is not made again
+  const g = await world({ contracts: c }), h = await world({ contracts: c });
+  for (const w of [g, h]) await w.data.remove('tasks/tasks.toml');
+  await assert.rejects(move(g, row), { name: 'SideChanged' });
+  await assert.rejects(TT.add_entry('contract', h.repo, EDITOR, 'c1', NEW, {}, h.side), { name: 'FormError' });
+  for (const w of [a, b, g, h]) assert.deepEqual([w.data.writes, w.there.writes], [[], []]);
+  assert.equal((await TT.add_entry('contract', h.repo, EDITOR, 'c1', { date: '2026-01-02', description: 'Só nota' }, {}, h.side)).task, null, 'an entry alone is not held back');
+});
+
+both('a task already there that is archived, or of another person, or with other notes says so', async (apart) => {
+  const w = await world({ apart, contracts: { c1: contract([{ id: 'j1', description: 'Um', owner: 'p1' }]) },
+    tasks: { 'tasks/items/todo-c-j1.toml': 'schema = 1\ntitle = "Um"\narchived = true\nassignee = "' + (apart ? '8' : 'p2') + '"\nnotes = "outra"\nlinks = ["contract:c1"]\n' } });
+  assert.deepEqual(plan(w)[0].differs, ['assignee', 'notes', 'archived']);
+});
+
+both('what a todo becomes is no longer what the page showed: it is not moved, and the page is to be looked at again', async (apart) => {
+  const w = await world({ apart, contracts: { c1: contract([{ id: 'j1', description: 'Um' }, { id: 'j2', description: 'Dois' }]) } });
+  const shown = Object.fromEntries(plan(w).map((r) => [r.key, TT.mark(r)]));
+  await w.there.put('tasks/items/todo-c-j1.toml', 'schema = 1\ntitle = "Nada disto"\nstatus = "done"\narchived = true\nlinks = ["contract:c1"]\n');
+  const go = () => TT.move(w.repo, ADMIN, w.side, ['contract:c1:j2', 'contract:c1:j1'], shown), r = await go();
+  assert.deepEqual([r.moved.map((x) => x.entry.id), r.failed.row.entry.id, r.failed.half, /changed since the page was drawn/.test(r.failed.message)], [['j2'], 'j1', false, true]);
+  assert.equal(entry(w, 'c1', 'j1').kind, 'todo');
+  // seen as it is now, and ticked: only the entry changes
+  const now = Object.fromEntries(plan(w).map((x) => [x.key, TT.mark(x)]));
+  assert.equal((await TT.move(w.repo, ADMIN, w.side, ['contract:c1:j1'], now)).moved.length, 1);
+  assert.equal(entry(w, 'c1', 'j1').kind, 'note');
+});
+
+both('two contracts with the same entry id: the task of the second is found again also after that of the first is deleted', async (apart) => {
+  const w = await world({ apart, contracts: { c1: contract([{ id: 'j1', description: 'Um' }]), c2: contract([{ id: 'j1', description: 'Dois' }], '2/2025') } });
+  await move(w, ['contract:c1:j1']);
+  w.data.fail = /c2/;
+  if (apart) assert.equal((await move(w, ['contract:c2:j1'])).failed.half, true);
+  else { // one save would leave no task: the state is made by hand
+    const id = plan(w)[0].id;
+    await w.data.put('tasks/items/' + id + '.toml', 'schema = 1\ntitle = "Dois"\nlinks = ["contract:c2"]\n');
+  }
+  w.data.fail = null;
+  await w.there.remove('tasks/items/todo-c-j1.toml');
+  assert.equal((await move(w, ['contract:c2:j1'])).moved.length, 1);
+  assert.deepEqual(tasks(w).map((t) => t.title), ['Dois']);
+});
+
+both('a description too long for a title, written by hand: the title is cut, the notes have it whole', async (apart) => {
+  const long = '😀'.repeat(400);
+  const w = await world({ apart, contracts: { c1: contract([{ id: 'j1', description: long }]) } });
+  await move(w);
+  assert.deepEqual([tasks(w)[0].title, tasks(w)[0].notes], ['😀'.repeat(299) + '…', long]);
+  assert.deepEqual(w.side.repo.model.problems.filter((p) => /tasks/.test(p.file)), []);
+});
+
+test('two folders: an owner who is not among the people of the tasks is named in the notes', async () => {
+  const w = await world({ apart: true, contracts: { c1: contract([{ id: 'j1', description: 'Um', owner: 'p2' }, { id: 'j2', description: 'Ver [[contract:1/2025]]', owner: 'p2' }, { id: 'j3', description: 'De quem já não há', owner: 'zz' }]) } });
+  await move(w);
+  assert.deepEqual(['j1', 'j2', 'j3'].map((id) => w.side.repo.model.task.get('todo-c-' + id).notes), ['Owner: ana', 'Ver [[contract:1/2025]]\n\nOwner: ana', '']);
+});
+
+test('two folders, one for reading only: nothing is begun', async () => {
+  for (const which of ['data', 'there']) {
+    const w = await world({ apart: true, contracts: { c1: contract([{ id: 'j1', description: 'Um' }]) } });
+    (which === 'data' ? w.repo : w.side.repo).readOnly = true;
+    await assert.rejects(move(w), /reading only/);
+    await assert.rejects(TT.add_entry('contract', w.repo, EDITOR, 'c1', NEW, {}, w.side), /reading only/);
+    assert.deepEqual([w.data.writes, w.there.writes], [[], []]);
+  }
 });

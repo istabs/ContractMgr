@@ -1108,7 +1108,7 @@ window.UAT_DATA = {
           expected: "Settings says how many are left. The page lists every todo with the assignee, date and state its task will have. After moving, only the unticked one is listed; the tasks have the same title, assignee, date and state; the journal has each entry as a note, with its date, author and notes. At the end the page says there are no todos and leads to the tasks. The editor gets 403 Forbidden (INT-0010)." },
         { id: "WEB-INT-016", title: "Owners who are not in the tasks folder",
           steps: ["Connect a tasks folder of its own that has only some of the people of the contracts", "As an administrator open Move todos to tasks…", "Move them all"],
-          expected: "An owner with the same reference there is the assignee; for another the page says that the person is not among the people of the tasks, and the task has no assignee. The tasks are in the tasks folder and TABS opens it with no problem (INT-0010, INT-0008)." },
+          expected: "An owner with the same reference there is the assignee; for another the page says that the person is not among the people of the tasks, and the task has no assignee and names the owner in its notes. The tasks are in the tasks folder and TABS opens it with no problem (INT-0010, INT-0008)." },
         { id: "WEB-INT-017", title: "Deleting a record that has tasks",
           steps: ["As an administrator press Delete on a contract with a task, and cancel", "Do the same on a supplier and a scope that a task links to, and on one that none does"],
           expected: "The question says how many tasks link to the record and that they stay; without tasks it is the usual question (INT-0013)." },

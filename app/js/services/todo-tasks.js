@@ -5,7 +5,8 @@
  * twice in sight, never one lost.
  *
  *   plan(m, there, same)      the todos of the contracts' model `m`, as they would be moved to the tasks' model `there`
- *   move(repo, actor, side, keys)   moves those: {moved, failed, left, gone}
+ *   mark(row)                 what the page showed of one, for move to know whether it is still so
+ *   move(repo, actor, side, keys, shown)   moves those: {moved, failed, left, gone}
  *   add_entry(kind, repo, actor, id, fields, opts, side)   a new journal entry, with a task when fields.task: {entry, task}
  *   tasksOf(there, kind, id)  the tasks that link to a record
  * `side`: {repo, actor, same}, where the tasks are and who the person is there.
@@ -17,13 +18,26 @@
   var api = factory(node ? require('../util.js') : CM.util, node ? require('../toml-io.js') : CM.tomlIo, node ? require('./common.js') : CM.services.common,
     node ? require('./journal.js') : CM.services.journal, node ? require('./contracts.js') : CM.services.contracts,
     node ? require('./tenders.js') : CM.services.tenders, node ? require('./todos.js') : CM.services.todos, node ? require('./tasks.js') : root.TABS.services.tasks,
-    node ? require('../domain/journal-links.js') : CM.journalLinks);
+    node ? require('../domain/journal-links.js') : CM.journalLinks, node ? require('./settings.js') : CM.services.settings);
   if (node) module.exports = api;
   else CM.services.todoTasks = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, C, JR, CS, TS, TD, V, J) {
+})(typeof self !== 'undefined' ? self : globalThis, function (U, IO, C, JR, CS, TS, TD, V, J, SET) {
   'use strict';
 
   var SERVICES = { contract: CS, tender: TS };
+
+  /* ---------- the side of the tasks ---------- */
+
+  // Asked after the data folder was read again: `side` is where the tasks were when the page was drawn, and tasks/ may
+  // have come to the data folder since, or gone from it (INT-0007). What is written then would be in the wrong folder.
+  // @relation(INT-0010, scope=function)
+  // @relation(INT-0011, scope=function)
+  function sideChanged(repo, side) { return SET.tasks_on(repo) !== !!side.same; }
+
+  // Before the first of two writes, as the second would be refused.
+  function writable(repo) {
+    if (repo.readOnly) throw C.ServiceError('The ' + (repo.storage.what || 'data folder') + ' is open for reading only, so nothing was saved.', { name: 'ReadOnly' });
+  }
 
   /* ---------- the todos as tasks ---------- */
 
@@ -62,12 +76,14 @@
     };
     var title = U.collapse(J.plain_text(text, name));
     if (U.charLength(title) > JR.DESCRIPTION_MAX) title = U.collapse(J.plain_text(text, function () { return ''; })); // shorter than the text
+    var letters = Array.from(title); // a description written by hand may be longer than a title may be
+    if (letters.length > JR.DESCRIPTION_MAX) title = letters.slice(0, JR.DESCRIPTION_MAX - 1).join('') + '…';
     return { title: title || '(todo without a description)', notes: title === text ? '' : text };
   }
 
   // Every todo, as services/todos.js lists them: {key, kind, record, entry, title, notes, due, done, owner, assignee, id, task,
   // differs, problem}. `record`: the contract, or the tender whose file has the entry. `assignee`: the owner as a person of the tasks, null for none
-  // or for one who is not there (`owner` is then not empty). `task`: the one it was already moved to, when only its entry
+  // or for one who is not there (`owner` is then not empty, and `named`: the notes say who it was). `task`: the one it was already moved to, when only its entry
   // was left to write, with what it `differs` in. `problem`: why it can't be moved now, or ''.
   // @relation(INT-0010, scope=function)
   function plan(m, there, same) {
@@ -78,7 +94,14 @@
       var row = { key: kind + ':' + rec.id + ':' + e.id, kind: kind, record: rec, shown: r.contract || r.tender, source: r.source_name, entry: e, title: words.title, notes: words.notes,
         due: e.due || null, done: !!e.done_at, owner: r.owner || e.owner || '', assignee: C.personThere(m, e.owner, there, same),
         id: null, task: null, differs: [], links: links, problem: '' };
-      idsOf(kind, rec, e).some(function (id) {
+      row.named = !!r.owner && !row.assignee;
+      if (row.named) row.notes += (row.notes ? '\n\n' : '') + 'Owner: ' + r.owner;
+      // its own task, under either id, before an id that is free: the first may have become free since
+      var ids = idsOf(kind, rec, e), own = ids.filter(function (id) {
+        var t = there.task.get(id);
+        return t && links.some(function (l) { return t.links.indexOf(l) >= 0; });
+      });
+      own.concat(ids).some(function (id) {
         var path = IO.pathOf('task', id), t = there.task.get(id);
         if (there.unread.has(path) || (t && there.blocked.has(path))) { row.id = id; row.problem = path + ' is there and is not fully understood. Fix or remove that file first.'; return true; }
         if (t && !links.some(function (l) { return t.links.indexOf(l) >= 0; })) return false; // of another record
@@ -92,10 +115,17 @@
         if (row.task.title !== row.title) row.differs.push('title');
         if ((row.task.due || null) !== row.due) row.differs.push('due date');
         if ((row.task.status === 'done') !== row.done) row.differs.push('state');
+        if ((row.task.assignee || null) !== row.assignee) row.differs.push('assignee');
+        if ((row.task.notes || '') !== row.notes) row.differs.push('notes');
+        if (row.task.archived) row.differs.push('archived');
       }
       return row;
     });
   }
+
+  // What moving the row does, as the page says it: a new task, or none as this one is there, with what it differs in.
+  // @relation(INT-0010, scope=function)
+  function mark(row) { return row.task ? 'task ' + row.id + ' ' + row.differs.join(',') : 'new'; }
 
   // The task a todo becomes: every field of a task, those a todo has filled in.
   // @relation(INT-0010, scope=function)
@@ -119,30 +149,36 @@
   // What the folder of the tasks refuses, when it is another: said as what it is, and never as a conflict of the data
   // folder, which the page would offer to write over.
   // @relation(INT-0009, scope=function)
-  async function onSide(side, fn, head) {
+  async function onSide(side, fn, head, maybe) {
     try { return await fn(); } catch (e) {
       if (side.same || !e || e.name !== 'RepoError') throw e;
-      throw C.ServiceError(head + reason(e), { name: 'TasksFolder' });
+      // a write that failed or did not answer in time may still have arrived (tasks-folder.js answering)
+      throw C.ServiceError((maybe && e.code === 'write' ? maybe : head) + reason(e), { name: 'TasksFolder' });
     }
   }
 
   // Moves the todos named by `keys` (of plan), one after the other: the task, then the entry as a note. In one folder the
-  // two are one save, which writes nothing when either file was changed meanwhile. It stops at the first that fails.
+  // two are one save, which writes nothing when either file was changed meanwhile. It stops at the first that fails, or
+  // that is no longer as `shown` says ({key: its mark}, for those the page had).
   // Moving again finishes one that stopped between the two. {moved: [rows], failed: null or {row, message, half}, left:
   // how many were not tried, gone: how many were no longer todos}. `half`: its task is written and its entry is not.
   // @relation(INT-0010, scope=function)
   // @relation(STO-0020, scope=function)
-  async function move(repo, actor, side, keys) {
+  async function move(repo, actor, side, keys, shown) {
     C.need(actor, 'admin');
     C.need(side.actor, 'editor');
+    writable(repo);
+    writable(side.repo);
     await C.reread(repo);
+    if (sideChanged(repo, side)) throw C.ServiceError('The tasks are now kept in another folder than the one this page was drawn from, so nothing was moved.', { name: 'SideChanged' });
     if (!side.same) await onSide(side, function () { return C.reread(side.repo); }, 'Nothing was moved. ');
     var out = { moved: [], failed: null, left: 0, gone: 0 }, todo = Array.from(new Set(keys));
     for (var i = 0; i < todo.length; i++) {
-      var row = plan(repo.model, side.repo.model, side.same).filter(function (r) { return r.key === todo[i]; })[0];
+      var row = plan(repo.model, side.repo.model, side.same).filter(function (r) { return r.key === todo[i]; })[0], changed = false;
       if (!row) { out.gone++; continue; }
       try {
         if (row.problem) throw C.ServiceError(row.problem, { name: 'Unreadable' });
+        if (shown && shown[row.key] !== mark(row)) { changed = true; throw C.ServiceError('Its task changed since the page was drawn: look at it again before moving it.', { name: 'Changed' }); }
         var task = row.task ? [] : [{ kind: 'task', id: row.id, data: taskFrom(row, repo.model, side.repo.model, side.same) }];
         if (side.same) await repo.save(task.concat([noted(row)]));
         else {
@@ -151,7 +187,7 @@
         }
         out.moved.push(row);
       } catch (e) {
-        out.failed = { row: row, message: reason(e), half: !!row.task || side.repo.model.task.has(row.id) };
+        out.failed = { row: row, message: reason(e), half: !changed && (!!row.task || side.repo.model.task.has(row.id)) };
         out.left = todo.length - i - 1;
         break;
       }
@@ -193,12 +229,15 @@
     }));
     if (Object.keys(errors).length) throw C.formError(errors);
     if (!wanted) return { entry: await svc.add_journal_entry(repo, actor, id, fields, opts), task: null };
+    writable(repo);
+    m = await C.current(repo, [IO.pathOf(kind, id)]);
+    if (sideChanged(repo, side)) throw C.formError({ task: ['The tasks are now kept in another folder than the one this form was drawn from, so nothing was saved: choose the assignee again.'] });
 
     var lots = kind === 'tender' && C.bool(C.field(fields, 'common')) ? m.refs.lots.list(id) : [];
     var words = wordsOf(m, v.description);
     var task = await onSide(side, function () {
       return V.save_task(side.repo, side.actor, null, { title: words.title, notes: words.notes, assignee: assignee, due: due, links: linksOf(kind, rec, { also: lots }) });
-    }, 'Neither the task nor the journal entry was added. ');
+    }, 'Neither the task nor the journal entry was added. ', 'The journal entry was not added, and the task may have been: look at the tasks before saving again. ');
     try {
       return { entry: await svc.add_journal_entry(repo, actor, id, fields, opts), task: task };
     } catch (e) {
@@ -213,5 +252,5 @@
   // @relation(INT-0012, scope=function)
   function tasksOf(there, kind, id) { return there.refs.tasksOfLink.list(kind + ':' + id).map(function (x) { return there.task.get(x); }); }
 
-  return { plan: plan, move: move, add_entry: add_entry, tasksOf: tasksOf, idsOf: idsOf };
+  return { plan: plan, mark: mark, move: move, add_entry: add_entry, tasksOf: tasksOf, idsOf: idsOf };
 });

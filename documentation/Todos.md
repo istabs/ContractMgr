@@ -43,12 +43,12 @@ A todo already written stays one until it is moved: its journal still has its bo
 
 | The todo | The task |
 |---|---|
-| description | title. Links in it are written as words, as a title shows no links; the description as it was then goes to the notes |
-| owner | assignee. In a tasks folder of its own, the person there with the same reference; nobody when there is none, and the page says so |
+| description | title, cut at 300 characters (the notes then have it whole). Links in it are written as words, as a title shows no links; the description as it was then goes to the notes |
+| owner | assignee. In a tasks folder of its own, the person there with the same reference; nobody when there is none: the page says so and the notes say *Owner:* and the reference |
 | due day, completion | due day; *Done* with its moment, or *To do* |
 | the contract, or every tender it is common to | links |
 | when it was written, and its author | when it was created, and by whom |
 
 The journal entry stays with its date, author, description and notes, as a note (JTD-0003).
 
-The task is written first, then the entry. If only the first is written, the todo is still listed, marked *Already a task*; moving it again finishes it and gives no second task, because the task's id is made of the entry's (`todo-c-…` for a contract, `todo-t-…` for a tender). When that task was changed meanwhile, the page says in what, and the todo is not ticked: moving it keeps the task as it is. The move stops at the first todo that fails and says what was moved, what was not and why.
+The task is written first, then the entry. If only the first is written, the todo is still listed, marked *Already a task*; moving it again finishes it and gives no second task, because the task's id is made of the entry's (`todo-c-…` for a contract, `todo-t-…` for a tender). When that task was changed or archived meanwhile, the page says in what it differs, and the todo is not ticked: moving it keeps the task as it is. A todo whose task changed after the page was drawn is not moved until it is looked at again. The move stops at the first todo that fails and says what was moved, what was not and why.
