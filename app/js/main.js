@@ -42,7 +42,7 @@
   // {name, handle, repo, why}: repo null when it could not be opened, and `why` ('permission', 'unused' or a text).
   var shell = {
     repo: null, storage: null, folder: null, demo: false, readOnly: false, who: null,
-    apart: null, route: null, page: null, visit: 0, day: null, drawn: [], stale: false, reading: null, idle: null,
+    apart: null, route: null, page: null, visit: 0, day: null, drawn: [], stale: false, idle: null,
     formState: null, refused: null, submitted: null, busy: false, dirty: false, chosen: false, panel: null, remembered: null
   };
   CM.shell = shell; // for the console and the tests in a browser
@@ -55,10 +55,11 @@
   function clearMessages() { messages.textContent = ''; unread = {}; }
 
   // What a message offers to do (Undo, Put back what I typed): number -> {run(ctx), tasks}. A toast outlives the next
-  // action, so the last ones are kept, and its page: `tasks` says that a page of tasks offered it (INT-0007).
+  // action, so the last ones are kept, and its page: `tasks` says that a page of tasks offered it (INT-0007), and `repo`
+  // from which folder.
   var offers = new Map(), lastOffer = 0;
   function offer(button) {
-    offers.set(String(++lastOffer), { run: button.run, tasks: !!button.tasks });
+    offers.set(String(++lastOffer), { run: button.run, tasks: !!button.tasks, repo: button.tasks ? tasksRepo() : null });
     if (offers.size > 20) offers.delete(offers.keys().next().value);
     return lastOffer;
   }
@@ -240,6 +241,22 @@ Chrome or Edge.</p>`);
   // The repository of the tasks when it is open and is another than the contracts', else null.
   function apartRepo() { var t = tasksSide(); return t && !t.same ? t.repo : null; }
 
+  // The repository of the tasks when they are on and it is open, whichever folder it is of, else null.
+  function tasksRepo() { var t = tasksSide(); return t ? t.repo : null; }
+
+  // Where the tasks were when each view was drawn, by its address: tasks/ may appear in the data folder, by another
+  // person, while a form of a task of the other folder is open (INT-0007).
+  var drawnSide = {};
+
+  // The tasks are of another folder than the one a view, or what a message offers, was made from: nothing is done, or it
+  // would be written in the wrong folder, with the ids of the people of the other.
+  // @relation(INT-0007, scope=function)
+  function sideChanged() {
+    clearMessages();
+    say('The tasks are now kept in another folder than the one this page was drawn from, so nothing was saved.' + (shell.dirty ? ' Copy what you typed, then leave this page and open it again.' : ''), 'error');
+    if (!shell.dirty) rerender();
+  }
+
   // Who the person is for the tasks: with a folder of its own, its person with the same reference and the role that
   // folder gives (STO-0031).
   // @relation(INT-0008, scope=function)
@@ -363,6 +380,7 @@ Chrome or Edge.</p>`);
     // a form shown again is still the one drawn from the older text
     drawnFrom[route.url] = form && form.seen ? form.seen : {};
     drawnOver[route.url] = new Map(ctx.repo.files);
+    drawnSide[route.url] = tasksRepo();
     ctx.drawing = true;
     try {
       body = page.render(ctx);
@@ -417,7 +435,7 @@ Chrome or Edge.</p>`);
     if (!shell.repo) return;
     var route = R.parse(location.hash), same = !isNew && !!shell.route && shell.route.url === route.url;
     var before = same && shell.panel ? shell.panel.state() : null, putBack = same ? standing() : null;
-    if (isNew) { shell.visit++; drawnFrom = {}; drawnOver = {}; }
+    if (isNew) { shell.visit++; drawnFrom = {}; drawnOver = {}; drawnSide = {}; }
     shell.route = route;
     shell.day = days();
     document.body.classList.remove('has-panel'); // the view is drawn with its panel closed; wire() opens it again
@@ -559,7 +577,7 @@ Chrome or Edge.</p>`);
     working(true);
     clearMessages();
     try {
-      if (shell.reading) await shell.reading; // or the save would find the folder read again under it
+      if (reads.has(repo)) await reads.get(repo); // or the save would find the folder read again under it
       before = repo.model;
       result = await attempt(fn, repo, opts || {}, at);
       return result;
@@ -594,6 +612,8 @@ Chrome or Edge.</p>`);
   async function failed(e, fn, repo, opts, at) {
     var d = E.describe(e, repo.model), sent = shell.submitted;
     if (d.unexpected) console.error(e);
+    // said by code of TABS, which has one folder (INT-0009)
+    if (e && e.name === 'ReadFailed' && repo !== shell.repo) d.text = d.text.replace(/^The data folder /, 'The tasks folder ');
     if (sent && (sent.url !== at.url || sent.name !== opts.form)) sent = null;
     var but = opts.form ? { name: opts.form } : at;
     // what was typed, to be shown again with the `errors` of its fields; the texts the form was drawn from stay (STO-0050)
@@ -647,7 +667,7 @@ Chrome or Edge.</p>`);
     if (!d.overwrite && keepTyped(opts, sent)) { say('The folder was read again; your change was not saved. The form keeps what you typed: check it and save again.', 'info'); return; }
     if (!sent || !(opts.typed || Object.keys(sent.changes)).length) { say('The folder was read again; your change was not saved.', 'info'); return; }
     say('The folder was read again; your change was not saved.', 'warning', null, false, { label: 'Put back what I typed', run: function () {
-      if (moved(at)) return;
+      if (moved(at) || (repo !== shell.repo && repo !== apartRepo())) return;
       clearMessages();
       if (!keepTyped(opts, sent)) say('The form is no longer on this page, so nothing was put back.', 'info');
     } });
@@ -655,39 +675,56 @@ Chrome or Edge.</p>`);
 
   /* ---------------- refresh when the window gets the focus (STO-0006), and each minute (STO-0051) ---------------- */
 
+  // The folders being read again now: repository -> the promise of its end. What acts on a folder waits for that one only.
+  var reads = new Map();
+
+  // Each folder on its own: one that can't be read, or does not answer, leaves the other as it is now (INT-0009).
   // @relation(STO-0006, scope=function)
   // @relation(STO-0035, scope=function)
   // @relation(STO-0051, scope=function)
+  // @relation(INT-0009, scope=function)
   async function refreshNow() {
-    if (!shell.repo || shell.reading || shell.busy || document.querySelector('dialog[open]')) return;
+    if (!shell.repo || shell.busy || document.querySelector('dialog[open]')) return;
     // a form being typed in keeps the folder as it was read when the form was drawn: reading it again now would make
     // its save compare with the new texts and overwrite a colleague's change without asking (STO-0035); the save
     // finds the change itself and asks to reload or overwrite
     if (shell.dirty) return;
-    var repo = shell.repo, apart = apartRepo(), before = repo.model, tasksBefore = apart && apart.model, read;
-    shell.reading = new Promise(function (resolve) { read = resolve; });
-    try {
-      // each on its own: one that can't be read leaves the other as it is now (INT-0009)
-      var done = await Promise.all([readAgain(repo, 'data'), apart ? readAgain(apart, 'tasks') : true]);
-      if (shell.repo !== repo) return; // another folder was opened meanwhile
-      if (repo.model !== before) shell.stale = 'data';
-      else if (apart && apart.model !== tasksBefore) shell.stale = shell.stale || 'tasks';
-      if (!done[0] && shell.stale !== 'tasks') return; // as before: the page stays as it is until the folder can be read
-      if (!shell.stale) {
-        // midnight has passed: what is late is another thing
-        if (shell.day !== days() && !shell.dirty && !handling()) { paintBar(); rerender(); }
-        return;
-      }
-      // drawing the view ends a drag and closes a list of choices: it is drawn at a later look
-      if (handling()) return;
-      var which = shell.stale === 'tasks' ? 'tasks' : 'data';
-      paintBar();
-      if (shell.dirty) say('Files of the ' + which + ' folder changed outside the application. The page shows them once this form is saved or left.', 'info');
-      else { rerender(); say('The ' + which + ' folder changed outside the application; the page shows it now.', 'info'); }
-    } finally {
-      shell.reading = null;
-      read();
+    var apart = apartRepo();
+    await Promise.all([look(shell.repo, 'data'), apart ? look(apart, 'tasks') : null]);
+  }
+
+  // `repo` read again and, when it changed, the view drawn from it; `which`: 'data' or 'tasks'.
+  async function look(repo, which) {
+    if (reads.has(repo)) return;
+    var before = repo.model, side = tasksRepo(), read, ok;
+    reads.set(repo, new Promise(function (resolve) { read = resolve; }));
+    try { ok = await readAgain(repo, which); } finally { reads.delete(repo); read(); }
+    while (shell.busy) await shell.idle; // the other folder's action, which did not wait for this one
+    if (repo !== shell.repo && repo !== apartRepo()) return; // another folder was opened meanwhile
+    if (repo.model !== before && shell.drawn.indexOf(repo.model) < 0 && shell.stale !== 'data') shell.stale = which;
+    if (tasksRepo() !== side) sideMoved();
+    if (!ok) return; // the page stays as it is until the folder can be read
+    if (!shell.stale) {
+      // midnight has passed: what is late is another thing
+      if (shell.day !== days() && !shell.dirty && !handling()) { paintBar(); rerender(); }
+      return;
     }
+    // drawing the view ends a drag and closes a list of choices: it is drawn at a later look
+    if (handling()) return;
+    var changed = shell.stale === 'tasks' ? 'tasks' : 'data';
+    paintBar();
+    if (shell.dirty) say('Files of the ' + changed + ' folder changed outside the application. The page shows them once this form is saved or left.', 'info');
+    else { rerender(); say('The ' + changed + ' folder changed outside the application; the page shows it now.', 'info'); }
+  }
+
+  // tasks/ appeared in the data folder, or is no longer there: the tasks are another folder's from now on. The page may
+  // not be drawn again yet (someone is typing in it), and what was offered was of the other.
+  // @relation(INT-0007, scope=function)
+  function sideMoved() {
+    var t = tasksSide();
+    offers.forEach(function (o, k) { if (o.tasks) offers.delete(k); });
+    if (t && t.same && shell.apart) say('The tasks of this data folder are now kept in it, and no longer in “' + shell.apart.name + '”.', 'warning');
+    else if (!t || !t.same) say('This data folder no longer keeps tasks.' + (t ? ' Its tasks are now those of “' + t.name + '”.' : ''), 'warning');
   }
 
   // One folder read again; false, with a message that stays until it can be read, when it could not.
@@ -816,6 +853,7 @@ ${CM.storage.canPick
     try { shell.who = localStorage.getItem(W.key(folderKey)); } catch (e) { shell.who = null; }
     paintBar(); paintBanner();
     render(true);
+    if (apart && apart.why === 'reading') readRemembered(apart); // not waited for: the contracts are there already
   }
 
   /* ---------------- a folder of its own for the tasks (INT-0007; ui/tasks-folder.js) ---------------- */
@@ -838,7 +876,18 @@ ${CM.storage.canPick
     if (!handle) return null;
     if (CM.services.settings.tasks_on(repo)) return { name: handle.name, handle: handle, repo: null, why: 'unused' };
     if (!(await TF.allowed(handle, false))) return { name: handle.name, handle: handle, repo: null, why: 'permission' };
-    return await readApart(TF.storageOf(handle), handle);
+    return { name: handle.name, handle: handle, repo: null, why: 'reading' };
+  }
+
+  // Reads the folder `a` that is remembered, after the page is there, and shows its tasks.
+  // @relation(INT-0009, scope=function)
+  async function readRemembered(a) {
+    var next = await readApart(TF.storageOf(a.handle), a.handle);
+    while (shell.busy) await shell.idle;
+    if (shell.apart !== a) return; // another was connected, or it was disconnected
+    shell.apart = next;
+    paintBar();
+    if (shell.dirty || handling()) shell.stale = shell.stale || 'tasks'; else rerender();
   }
 
   // The folder of the tasks was connected, reconnected or taken away: what is on the page is of another folder now, and
@@ -857,14 +906,16 @@ ${CM.storage.canPick
   // with no tasks is asked about, as it may be the wrong one. What was connected stays until the new one is read.
   // @relation(INT-0007, scope=function)
   async function connectTasks() {
+    var dirty = shell.dirty, typed = shell.formState, visit = shell.visit, key = shell.folder;
     if (!shell.repo || shell.busy || (taskPage(shell.route) && !(await mayLose('choosing the tasks folder')))) return;
+    var here = function (repo) { return shell.repo === repo; }; // is the data folder still the one it is chosen for?
     var text = await onTasks(async function (repo) {
       var S = CM.services.settings, handle = null, storage;
       if (S.tasks_on(repo)) throw CM.services.common.ServiceError('This data folder keeps its own tasks.');
       if (shell.demo) storage = demoTasks();
       else {
         handle = await ask(function () { return TF.choose(); });
-        if (!handle) return false; // the chooser was closed
+        if (!handle || !here(repo)) return false; // the chooser was closed
         var is = await TF.relation(shell.storage.root, handle);
         if (is === 'same') {
           await S.keep_tasks(repo, W.actor(repo.model, shell.who));
@@ -876,11 +927,14 @@ ${CM.storage.canPick
       var next = await readApart(storage, handle);
       if (!next.repo) throw CM.services.common.ServiceError(next.why);
       if (!S.tasks_on(next.repo) && !(await ask(function () { return DLG.confirm('The folder “' + next.name + '” holds no tasks yet. Keep the tasks of this data folder in it?', { ok: 'Keep them there' }); }))) return false;
-      if (handle) await TF.remember(shell.folder, handle);
+      if (!here(repo)) return false;
+      if (handle) await TF.remember(key, handle);
+      if (!here(repo)) return false;
       shell.apart = next;
       return 'The tasks are now those of the folder “' + next.name + '”.';
     });
     if (text) tasksChanged(text);
+    else if (visit === shell.visit && dirty) { shell.dirty = dirty; shell.formState = typed; } // none was connected: the form is still there
   }
 
   // The permission asked again, or a folder that could not be read tried again.
@@ -892,7 +946,9 @@ ${CM.storage.canPick
       if (!(await ask(function () { return TF.allowed(a.handle, true); }))) {
         throw CM.services.common.ServiceError('The browser was not allowed to use the tasks folder “' + a.name + '”. Press Reconnect to be asked again.');
       }
-      shell.apart = await readApart(TF.storageOf(a.handle), a.handle);
+      var next = await readApart(TF.storageOf(a.handle), a.handle);
+      if (shell.apart !== a) return false;
+      shell.apart = next;
       return true;
     });
     if (ok) tasksChanged(shell.apart.repo ? 'The tasks folder “' + shell.apart.name + '” is connected.' : null); // else the page says why
@@ -902,8 +958,8 @@ ${CM.storage.canPick
   // @relation(INT-0007, scope=function)
   async function disconnectTasks() {
     if (!shell.repo || !shell.apart || shell.busy) return;
-    var name = shell.apart.name;
-    if (await onTasks(async function () { if (!shell.demo) await TF.forget(shell.folder); shell.apart = null; return true; })) tasksChanged('The tasks folder “' + name + '” is no longer connected. Its files are as they were.');
+    var a = shell.apart, name = a.name, key = shell.folder;
+    if (await onTasks(async function () { if (!shell.demo) await TF.forget(key); if (shell.apart === a) shell.apart = null; return true; })) tasksChanged('The tasks folder “' + name + '” is no longer connected. Its files are as they were.');
   }
 
   // @relation(UI-0032, scope=function)
@@ -954,7 +1010,7 @@ ${CM.storage.canPick
   // @relation(STO-0047, scope=function)
   function owner(el, form, box) {
     var panel = el.closest && el.closest('#detail-panel');
-    var route = panel ? R.parse('#' + panel.getAttribute('data-panel-url')) : shell.route, repo = shell.repo, apart = shell.apart;
+    var route = panel ? R.parse('#' + panel.getAttribute('data-panel-url')) : shell.route, repo = shell.repo, apart = shell.apart, side = drawnSide[route.url];
     var by = { visit: shell.visit, over: drawnOver[route.url], box: !!box };
     if (form) { by.form = form.getAttribute('data-form'); by.key = keyOf(form); }
     return {
@@ -963,6 +1019,13 @@ ${CM.storage.canPick
       stands: function () {
         if (shell.repo === repo && shell.apart === apart && !moved(by)) return true;
         if (shell.repo) say('The page changed while the question was open, so nothing was done.', 'info');
+        return false;
+      },
+      // a page of tasks: are they still those of the folder it was drawn from? Asked last, after any wait.
+      // @relation(INT-0007, scope=line)
+      sameSide: function () {
+        if (!shell.repo || !taskPage(route) || tasksRepo() === side) return true;
+        sideChanged();
         return false;
       }
     };
@@ -973,7 +1036,7 @@ ${CM.storage.canPick
   shell.invoke = async function (el, name, arg) {
     if (!shell.repo || !el) return null;
     var o = owner(el);
-    return own(o.page.actions, name) ? o.page.actions[name](o.context(), el, arg) : null;
+    return own(o.page.actions, name) && o.sameSide() ? o.page.actions[name](o.context(), el, arg) : null;
   };
 
   // @relation(UI-0033, scope=function)
@@ -982,6 +1045,7 @@ ${CM.storage.canPick
     while (shell.busy) await shell.idle; // or it would be used up and do nothing
     var offered = offers.get(key);
     offers.delete(key); // once: a second press finds nothing
+    if (offered && offered.tasks && offered.repo !== tasksRepo()) { sideChanged(); return; }
     if (offered && shell.repo) await offered.run(context(shell.route, false, false, { visit: shell.visit, offer: true, tasks: offered.tasks }));
   }
 
@@ -996,7 +1060,7 @@ ${CM.storage.canPick
     // a box ticked while another action runs already shows its tick: it waits; a second press of a button is dropped (run)
     // @relation(UI-0034, scope=line)
     while (ev.type === 'change' && shell.busy) await shell.idle;
-    if (shell.repo && own(o.page.actions, name)) await o.page.actions[name](o.context(), el, ev);
+    if (shell.repo && own(o.page.actions, name) && o.sameSide()) await o.page.actions[name](o.context(), el, ev);
   }
 
   document.addEventListener('click', async function (ev) {
@@ -1044,6 +1108,7 @@ ${CM.storage.canPick
     if (form.hasAttribute('data-confirm') && (!(await DLG.confirm(form.getAttribute('data-confirm'), { danger: true })) || !o.stands())) return;
     while (box && shell.busy) await shell.idle; // it already shows its tick
     if (shell.busy || !shell.repo || !own(o.page.forms, name)) return; // busy: the same form, sent twice
+    if (!o.sameSide()) return;
     var ctx = o.context(), before = ctx.form && ctx.form.name === name ? ctx.form.changed : [];
     shell.submitted = { url: ctx.route.url, name: name, base: baseOf(name, form), changes: F.changes(form, before), seen: drawnFrom[ctx.route.url] };
     await o.page.forms[name](ctx, values, form);

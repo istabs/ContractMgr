@@ -197,9 +197,11 @@ Changed from the copies of TABS (only in what `tools/tabs/copy.js` writes): the 
 
 **The pages do not know.** `context()` gives a page of tasks (`CM.taskPages`) the side of the tasks in `ctx.repo`, `model`, `actor`, `can`, `readOnly`, `canEdit`, `seen`, `shown`, `run`, `now` and `today`, so the copies of TABS stay unchanged. `ctx.tasks` gives the same side to every other page. What an action was started on is kept in `at.repo` and `at.tasks`, which `run`, the questions of a conflict and *Reload* follow; a message's *Undo* keeps `tasks`, so it works on the tasks also when it is pressed on a page of contracts. Connecting or disconnecting drops those offers.
 
+**The side a page was drawn from** is kept with it (`drawnSide`): `tasks/` may appear in the data folder while a form of a task of the other folder is open. An action, a form or an *Undo* of the older side then does nothing and says so (`sameSide`, `sideChanged`), as it would write in the wrong folder with the ids of the other's people.
+
 **Who the person is** (`tasks-folder.js` `me`, INT-0008) is found again each time from the reference, never kept: ids of the two folders are unrelated numbers.
 
-**Refreshing** reads both at once, each with its own failure (`readAgain`, INT-0009). `shell.stale` says which one changed, `shell.drawn` holds both models.
+**Refreshing** reads both at once, each with its own failure and its own message (`look`, `readAgain`, INT-0009); an action waits only for the folder it writes (`reads`). The data folder opens first: a remembered tasks folder is read after its page is there (`readRemembered`, `why` is `reading` meanwhile). Each operation on a tasks folder is given up after `tasks-folder.js` `limits.answer`, 30 seconds, as a share that is away may never answer. `shell.stale` says which one changed, `shell.drawn` holds both models.
 
 **Links.** `CM.shell.records()` gives `tabs-pages.js` the contracts' model when the tasks are apart. A link to a person is then text, as the person has no page here.
 

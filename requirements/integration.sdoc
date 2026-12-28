@@ -73,6 +73,9 @@ tasks in it as INT-0003 says; a folder inside those the records are kept in shal
 folder that holds no tasks shall be used only after a confirmation. A link of a task to a
 contract, a tender, a supplier or a scope shall open the record of the data folder, and one to a
 person shall be shown as text.
+When the tasks come to be those of another folder while a page of tasks is shown (someone adds
+tasks/ to the data folder), what was typed or offered on that page shall be written in neither,
+and the page shall say so.
 <<<
 
 [REQUIREMENT]
@@ -92,6 +95,8 @@ TITLE: The two folders fail apart
 STATEMENT: >>>
 The data folder and the tasks folder shall be read, refreshed and saved each on its own: a
 folder that is gone, is refused by the browser or can't be read or written shall leave the other
-usable and unchanged, and the message shall say which of the two it is. The problems of the
+usable and unchanged, and the message shall say which of the two it is. The data folder shall
+open without waiting for the tasks folder, and a tasks folder that does not answer shall be
+given up after a while. The problems of the
 tasks folder shall be listed apart, under its name.
 <<<

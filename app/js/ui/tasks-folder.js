@@ -13,6 +13,7 @@
  *                             or null (INT-0008)
  *   relation(data, handle)    what a chosen folder is to the data folder: 'same', 'inside' (in one of the folders the
  *                             application keeps its files in) or null
+ *   limits.answer             how long the folder may take over one file before it counts as not answering
  * Browser:
  *   choose()                  the handle chosen now, null when the person closes the chooser. Called from a click.
  *   allowed(handle, ask)      may it be read and written? `ask`: ask the person (from a click)
@@ -36,9 +37,30 @@
   // @relation(INT-0007, scope=function)
   function available(ctx) { return !!(ctx && (ctx.demo || ST.canPick)); }
 
+  // How long a tasks folder may take over one file or one listing before it counts as not answering, in milliseconds.
+  var limits = { answer: 30000 };
+
+  // The storage with each of its operations given up after that time: a share that is away may never answer, and what
+  // waits for it would never end (INT-0009). A write given up may still arrive: the next reading shows it.
+  // @relation(INT-0009, scope=function)
+  function answering(storage) {
+    ['list', 'read', 'readBytes', 'write', 'remove'].forEach(function (name) {
+      var does = storage[name];
+      if (typeof does !== 'function') return;
+      storage[name] = function () {
+        var args = arguments, timer;
+        return Promise.race([does.apply(storage, args), new Promise(function (resolve, reject) {
+          timer = setTimeout(function () { reject(new Error('the folder “' + storage.name + '” did not answer')); }, limits.answer);
+          if (timer && timer.unref) timer.unref(); // Node: it does not keep the tests running
+        })]).finally(function () { clearTimeout(timer); });
+      };
+    });
+    return storage;
+  }
+
   // @relation(INT-0002, scope=function)
   function repository(storage) {
-    storage.what = 'tasks folder'; // in the messages: it is not the data folder that is gone
+    answering(storage).what = 'tasks folder'; // in the messages: it is not the data folder that is gone
     return new REPO.Repo(storage, { only: KINDS });
   }
 
@@ -91,6 +113,6 @@
   function remember(folderKey, handle) { return FOLDERS.put(storeKey(folderKey), { name: handle.name, handle: handle }); }
   function forget(folderKey) { return FOLDERS.drop(storeKey(folderKey)); }
 
-  return { KINDS: KINDS, storeKey: storeKey, available: available, repository: repository, me: me, relation: relation,
+  return { KINDS: KINDS, limits: limits, storeKey: storeKey, available: available, repository: repository, me: me, relation: relation,
     choose: choose, allowed: allowed, storageOf: storageOf, remembered: remembered, remember: remember, forget: forget };
 });

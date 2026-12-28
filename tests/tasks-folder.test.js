@@ -55,6 +55,7 @@ async function world(opts = {}) {
   const data = directory('contracts', opts.data || texts()), apart = opts.apart === null ? null : directory('TABS', opts.apart || TASKS);
   if (apart && opts.permission) apart.state.permission = opts.permission;
   if (apart && opts.gone) apart.state.gone = true;
+  if (apart && opts.hang) apart.state.hang = true;
   kept.delete('tasks:folder:k');
   if (apart && !opts.unknown) kept.set('tasks:folder:k', { name: 'TABS', handle: apart });
   const s = await shell(null, { demo: false, remembered: { key: 'k', name: 'contracts', handle: data }, permission: 'granted', taskPages: PAGES,
@@ -472,4 +473,141 @@ test('the demonstration with the tasks in a folder of their own, connected from 
   await off.click({ 'data-action': 'disconnect-tasks' });
   assert.equal(off.last().ctx.tasks, null);
   assert.equal(kept.size, 0, 'nothing of a demonstration is remembered');
+});
+
+/* ---------- the findings of the security review of T4 ---------- */
+
+// The cursor is in a field: the view is not drawn again when the folder is read
+const typing = (s) => { s.w.document.activeElement = { tagName: 'INPUT', type: 'text', id: 't', classList: { contains: () => false }, closest: () => null, isContentEditable: false, focus() {} }; };
+
+test('tasks/ appears in the data folder while a form of a task is open: it is written in neither folder, and that is said', async () => {
+  const inside = task('Another task, of the data folder', 'notes = "important"\n');
+  for (const by of ['form', 'tick']) {
+    const s = await world({ hash: '#/tasks/a/edit' });
+    typing(s);
+    s.data.put('tasks/items/a.toml', inside);
+    await s.focus();
+    assert.match(s.messages().join(), /The tasks of this data folder are now kept in it, and no longer in “TABS”/);
+    let ran = 0;
+    s.behaviour.form = s.behaviour.action = () => { ran++; };
+    if (by === 'form') await s.submit(formEl('f', { title: ['', 'Lost'] })); else await s.click({ 'data-action': 'act' });
+    assert.match(s.messages().join(), /another folder than the one this page was drawn from, so nothing was saved/);
+    assert.deepEqual([ran, s.data.text('tasks/items/a.toml'), s.last().ctx.apart], [0, inside, null], 'the page is now that of the data folder');
+    assert.deepEqual(s.apart.all(), TASKS);
+  }
+  // what is typed stays, and is still not saved
+  const t = await world({ hash: '#/tasks/a/edit' });
+  typing(t);
+  t.data.put('tasks/items/a.toml', inside);
+  await t.focus();
+  const form = formEl('f', { title: ['', 'Typed'] }), drawn = t.last();
+  await t.input(form);
+  await t.submit(form);
+  assert.match(t.messages().join(), /so nothing was saved\. Copy what you typed/);
+  assert.deepEqual([t.shell.dirty, t.last() === drawn, t.data.text('tasks/items/a.toml')], [true, true, inside]);
+});
+
+test('an Undo offered before the tasks moved to the data folder does nothing', async () => {
+  const s = await world({ hash: '#/today' });
+  let ran = 0;
+  await s.act(async (ctx) => ctx.done('Done.', null, 'success', { label: 'Undo', run: async () => { ran++; } }));
+  const n = /data-offer="(\d+)"/.exec(s.messages().join())[1];
+  s.data.put('tasks/tasks.toml', 'schema = 1\n');
+  await s.focus();
+  await s.click({ 'data-action': 'offer', 'data-offer': n });
+  assert.equal(ran, 0);
+});
+
+test('a tasks folder that does not answer: the contracts open, are read again and are saved', async () => {
+  const limit = TF.limits.answer;
+  try {
+    const s = await world({ hang: true, hash: '#/contracts' });
+    assert.equal(s.last().ctx.model.contracts.length > 0, true);
+    assert.deepEqual([s.last().ctx.tasks.connected, s.last().ctx.tasks.why], [false, 'reading']);
+    const save = (name) => s.act((ctx) => ctx.run((repo) => SUP.save_supplier(repo, ctx.actor, null, { name })));
+    await save('While it opens');
+    assert.match(s.data.text('suppliers.toml'), /While it opens/);
+    await s.go('#/today');
+    assert.match(text(s.ids.view.innerHTML), /It is being read/);
+
+    const w = await world({ hash: '#/contracts' });
+    w.apart.state.hang = true;
+    w.focus();
+    await w.act((ctx) => ctx.run((repo) => SUP.save_supplier(repo, ctx.actor, null, { name: 'While it is read again' })));
+    assert.match(w.data.text('suppliers.toml'), /While it is read again/);
+    w.data.put('contracts/zz.toml', 'schema = 1\nnumber = "zz"\n');
+    await w.focus();
+    assert.ok(w.last().ctx.model.contract.has('zz'), 'and the data folder is still read again');
+  } finally { TF.limits.answer = limit; }
+});
+
+test('a tasks folder that does not answer is given up after a while, and can be tried again', async () => {
+  const limit = TF.limits.answer;
+  TF.limits.answer = 20;
+  try {
+    const s = await world({ hang: true, hash: '#/today' });
+    await new Promise((r) => setTimeout(r, 60));
+    assert.match(text(s.ids.view.innerHTML), /did not answer/);
+    s.apart.state.hang = false;
+    await s.press('reconnect-tasks');
+    assert.equal(s.last().ctx.model.tasks.length, 2);
+    s.apart.state.hang = true;
+    await s.focus();
+    await new Promise((r) => setTimeout(r, 60));
+    assert.match(s.messages().join(), /The tasks folder .*could not be read again .*did not answer/);
+  } finally { TF.limits.answer = limit; }
+});
+
+test('a folder kept for tasks only whose last task is deleted elsewhere is empty of tasks, not gone', async () => {
+  const s = await world({ apart: { 'notes.txt': 'mine', 'tasks/items/a.toml': task('Only') }, hash: '#/today' });
+  s.apart.drop('tasks/items/a.toml');
+  await s.focus();
+  assert.doesNotMatch(s.messages().join(), /has no file any more/);
+  assert.equal(s.last().ctx.model.tasks.length, 0);
+  await s.act((ctx) => ctx.run((repo) => T.quick_add(repo, ctx.actor, 'Next')));
+  assert.deepEqual([s.messages(), Object.keys(s.apart.all()).length], [[], 2]);
+  for (const p of Object.keys(s.apart.all())) s.apart.drop(p);
+  await s.focus();
+  assert.match(s.messages().join(), /has no file any more/, 'with nothing at all in it, it is gone');
+});
+
+test('a tick that waits while another tasks folder is connected does not act on that one', async () => {
+  const s = await world({ hash: '#/today' });
+  pick = directory('Other', { 'tasks/items/a.toml': task('Same id, of another folder') });
+  let ran = 0;
+  s.behaviour.action = () => { ran++; };
+  let tick;
+  const other = pick;
+  globalThis.showDirectoryPicker = async () => { tick = s.change({ 'data-action': 'act' }, 'INPUT'); return other; };
+  await s.press('connect-tasks');
+  await tick;
+  assert.equal(s.last().ctx.tasks.name, 'Other');
+  assert.equal(ran, 0);
+});
+
+test('"Lose them", then the chooser closed: the form is still not saved, and is asked about again', async () => {
+  const s = await world({ hash: '#/tasks/a/edit' });
+  await s.input(formEl('f', { title: ['Late', 'Typed'] }));
+  assert.equal(s.shell.dirty, true);
+  s.answers.push(true);
+  await s.press('connect-tasks');
+  assert.equal(s.shell.dirty, true);
+});
+
+test('another data folder opened while the tasks folder is chosen: nothing is remembered nor connected', async () => {
+  const s = await world({ unknown: true, hash: '#/settings' });
+  const chosen = s.apart;
+  globalThis.showDirectoryPicker = async () => { s.shell.repo = Object.assign(Object.create(Object.getPrototypeOf(s.shell.repo)), s.shell.repo); return chosen; };
+  await s.press('connect-tasks');
+  assert.deepEqual([kept.size, s.shell.apart], [0, null]);
+});
+
+test('what fails in the tasks folder is not said to be the data folder', async () => {
+  const s = await world({ hash: '#/today' }), repo = s.last().ctx.repo;
+  await assert.rejects(repo.save([{ kind: 'task', id: 'a', remove: true }], { base: {} }), /^RepoError: The tasks folder was read again|^Error: The tasks folder was read again/);
+  repo.storage.list = async () => { throw new Error('denied'); };
+  await s.act((ctx) => ctx.run((r) => T.delete_task(r, ctx.actor, 'a')));
+  assert.match(s.messages().join(), /The tasks folder could not be read again, so nothing was saved: denied/);
+  const C = require('../app/js/services/common.js');
+  await assert.rejects(C.reread(repo), /The tasks folder could not be read again/);
 });

@@ -257,7 +257,7 @@
     } catch (e) {
       if (e && e.name === 'RepoError') throw e;
       var reason = String(e && e.message ? e.message : e && e.name ? e.name : e).replace(/\.$/, '');
-      throw ServiceError('The data folder could not be read again, so nothing was saved: ' + reason + '.', { name: 'ReadFailed' });
+      throw ServiceError('The ' + ((repo.storage && repo.storage.what) || 'data folder') + ' could not be read again, so nothing was saved: ' + reason + '.', { name: 'ReadFailed' });
     }
   }
 

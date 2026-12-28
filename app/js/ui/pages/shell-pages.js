@@ -142,13 +142,14 @@ ${problemTable(theirs)}` : html`<p class="muted">It has no problems.</p>`}` : ''
       var t = ctx.tasks;
       return html`<div class="page-head"><h1>${titleOf(ctx.route.name)}</h1></div>
 <p>The tasks are kept in the folder “${t.name}”, which is not connected now. ${awayText(t)}</p>
-<p><button type="button" class="default" data-action="reconnect-tasks">Reconnect the tasks folder</button>
+<p>${t.why === 'reading' ? '' : html`<button type="button" class="default" data-action="reconnect-tasks">Reconnect the tasks folder</button>`}
 <button type="button" data-action="connect-tasks">Choose another folder…</button></p>`;
     },
     actions: {}, forms: {}, awayText: awayText
   };
   // Why it is not connected, here and in Settings.
   function awayText(t) {
+    if (t.why === 'reading') return 'It is being read.';
     return t.why === 'permission' || t.why === 'unused' || !t.why ? 'The browser asks again to allow it.' : t.why;
   }
 

@@ -133,7 +133,7 @@ async function shell(files, opts = {}) {
     sessionStorage: store(session), localStorage: store(local), scrollY: 0, innerWidth: 1400,
     scrollTo: (x, y) => { scrolls.push(y); log.push('scroll ' + y); }, addEventListener: on(winListeners),
     TABS: { taskStatus: require('../app/js/domain/tasks/status.js'), demoDates: require('../app/js/domain/tasks/demo-dates.js') },
-    CustomEvent, URLSearchParams, console, setTimeout, clearTimeout, Promise, dialogOpen: false, auto: false,
+    CustomEvent, URLSearchParams, console, setTimeout, clearTimeout, dialogOpen: false, auto: false,
     setInterval: (fn, ms) => { intervals.push([fn, ms]); }
   };
   w.window = w;

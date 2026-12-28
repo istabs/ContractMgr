@@ -1,10 +1,11 @@
 // A FileSystemDirectoryHandle over objects, for the tests of the folder of its own of the tasks: directory(name, files)
 // with {path: text}. `state` of the folder at the top: gone (the folder is no longer there), permission ('granted',
-// 'prompt', 'denied'), answer (what the person says when asked), failWrite (a path, or true: writing fails).
+// 'prompt', 'denied'), answer (what the person says when asked), failWrite (a path, or true: writing fails),
+// hang (listing it never answers, as a share that is away).
 const error = (name, message) => Object.assign(new Error(message || name), { name });
 
 function directory(name, files) {
-  const state = { gone: false, permission: 'granted', answer: 'granted', failWrite: null, asked: 0 };
+  const state = { gone: false, permission: 'granted', answer: 'granted', failWrite: null, hang: false, asked: 0 };
   let clock = 1000;
   const texts = new Map();
   for (const [p, t] of Object.entries(files || {})) texts.set(p, { text: t, lastModified: ++clock });
@@ -39,6 +40,7 @@ function directory(name, files) {
       },
       async removeEntry(n) { if (!texts.delete(prefix + n)) throw error('NotFoundError'); },
       async *entries() {
+        if (state.hang) await new Promise(() => {});
         if (state.gone) throw error('NotFoundError');
         const seen = new Set();
         for (const p of [...texts.keys()]) {
