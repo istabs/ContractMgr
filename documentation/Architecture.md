@@ -175,6 +175,7 @@ TABS (`../TABS`, only read from here) is a tasks application built on this archi
 | STO-0043 | STO-0049 | a file no longer understood is never written over |
 | STO-0045 | STO-0050 | a form is compared with what it was drawn from |
 | STO-0048 to STO-0051 | the numbers 0053 to 0056 of STO, reserved | restricted folders, TABS's milestone M9 (being written on 2026-12-27; not part of this plan) |
+| STO, numbers 0052 to 0056 | STO, numbers 0057 to 0061, reserved | TABS's restricted folders, not part of this plan |
 | SYN-0001 | STO-0051 | the folder is read again each minute |
 | SYN-0002 | STO-0052 | the marks of a git merge |
 
