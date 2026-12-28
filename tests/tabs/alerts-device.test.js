@@ -149,6 +149,16 @@ test('claim: a folder attached is noted with its moment, once; forgotten only wh
   assert.deepEqual(s.data.get('alerts:f'), before, 'the worker, which is not told them, notes none');
 });
 
+// @relation(ALR-0004, scope=function)
+test('claim: after a task called `constructor` loses its reminders, what is noted can still be saved', async () => {
+  const s = store(), a = alert('constructor', NOW);
+  s.data.set('alerts:f', kept());
+  await V.claim(s.idb, 'f', [a], NOW, { can: true, all: [a] });
+  await V.change(s.idb, 'f', NOW, (r) => { r.state = P.dismiss(r.state, 'constructor', NOW); return r; });
+  await V.claim(s.idb, 'f', [], NOW, { can: true, all: [] });
+  assert.equal(s.data.get('alerts:f').state.missing.constructor, NOW);
+});
+
 test('merge: a folder attached counts from the earlier moment', () => {
   const st = (folders) => Object.assign(P.newState(SINCE), { folders }), rec = (f) => ({ whose: 'mine', state: st(f) });
   assert.deepEqual(V.merge(rec({ a: NOW, b: SINCE, c: NOW }), rec({ a: SINCE, b: NOW, d: NOW }), NOW, false).state.folders, { a: SINCE, b: SINCE, c: NOW, d: NOW });
