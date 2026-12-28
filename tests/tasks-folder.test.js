@@ -666,11 +666,15 @@ function alarms() {
   return { calls, dropped, view, env: () => env,
     tabs: {
       alerts: { create: (e) => { env = e; return { open: (f) => { calls.push(['open', f]); }, close: () => { calls.push(['close']); e.changed(0); }, look: () => { calls.push(['look']); }, view: () => view }; } },
-      idb: { here: () => true, put: async (k, v) => { dropped.push([k, v]); } }, alertsDevice: { SNAPSHOT: 'alerts' }
+      idb: { here: () => true, update: async (k, fn) => {
+        const next = fn(k === 'alerts' ? { folder: 'folder:k', alerts: [] } : { whose: 'all', state: {} });
+        if (next !== undefined) dropped.push([k, next]);
+      } }, alertsDevice: { SNAPSHOT: 'alerts', keyOf: (f) => 'alerts:' + f }
     } };
 }
 const opened = (a) => a.calls.filter((c) => c[0] === 'open').map((c) => c[1]);
 
+// @relation(INT-0015, scope=line)
 test('alerts: opened over the tasks of the folder of their own, under the key of the data folder, with the person there; the bell is shown', async () => {
   const a = alarms(), s = await world({ tabs: a.tabs });
   assert.equal(s.ids.bell.hidden, false);
@@ -685,21 +689,24 @@ test('alerts: opened over the tasks of the folder of their own, under the key of
   assert.equal(s.ids.bell.getAttribute('aria-label'), 'Alerts: 2 reminders wait');
 });
 
+// @relation(INT-0015, scope=line)
 test('alerts: tasks off, no bell and nothing opened', async () => {
   const a = alarms(), s = await world({ tabs: a.tabs, apart: null });
   assert.equal(s.ids.bell.hidden, true);
   assert.deepEqual(opened(a), []);
 });
 
+// @relation(INT-0015, scope=line)
 test('alerts: disconnecting closes them and takes away what was left for the worker', async () => {
   const a = alarms(), s = await world({ tabs: a.tabs, hash: '#/settings' });
   a.calls.length = 0;
   await s.press('disconnect-tasks');
   assert.ok(a.calls.some((c) => c[0] === 'close'));
-  assert.deepEqual(a.dropped, [['alerts', null]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(a.dropped)), [['alerts:folder:k', { whose: 'all' }], ['alerts', null]]);
   assert.equal(s.ids.bell.hidden, true);
 });
 
+// @relation(INT-0015, scope=line)
 test('alerts: tasks/ arriving in the data folder moves them to it', async () => {
   const a = alarms(), s = await world({ tabs: a.tabs });
   s.data.put('tasks/tasks.toml', 'schema = 1\n');
@@ -708,6 +715,7 @@ test('alerts: tasks/ arriving in the data folder moves them to it', async () => 
   assert.ok(a.dropped.length >= 1);
 });
 
+// @relation(INT-0015, scope=line)
 test('alerts: looked at when the window gets the focus, also with nothing changed, and while something is typed', async () => {
   const a = alarms(), s = await world({ tabs: a.tabs, hash: '#/tasks/a/edit' });
   const looks = () => a.calls.filter((c) => c[0] === 'look').length;

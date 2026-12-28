@@ -7,7 +7,7 @@
  * BUILD is the fingerprint of those files (npm run stamp, tools/stamp.js; tests/pwa.test.js fails while it is stale):
  * a change to any file changes this file, so the browser installs the new worker, which replaces the old cache.
  * At the end it also answers the buttons of a notification, and shows what came due while no page was open. */
-var BUILD = 'eed78107ff24b120';
+var BUILD = '08123e465127183e';
 var CACHE = 'contractmgr-' + BUILD;
 var FILES = [
   './',
@@ -227,14 +227,14 @@ self.addEventListener('periodicsync', function (e) {
   if (e.tag === TABS.alertsDevice.SYNC) e.waitUntil(showDue());
 });
 
-// What a page shows: 'here' (the folder of the notification), 'none' (the start view), 'other', or null when it does not
+// What a page shows: 'here' (the folder of the notification), 'closed' (that folder, without its reminders), 'none' (the start view), 'other', or null when it does not
 // answer (a tab the browser put to sleep).
 function which(client, folder) {
   return new Promise(function (resolve) {
     var channel = new MessageChannel();
     channel.port1.onmessage = function (e) { resolve(e.data); };
     setTimeout(function () { resolve(null); }, 500);
-    client.postMessage({ tabs: 'which', folder: folder }, [channel.port2]);
+    client.postMessage({ cm: 'which', folder: folder }, [channel.port2]);
   });
 }
 // The open pages of the application (the demonstration, or a folder), and what each answers.
@@ -251,17 +251,17 @@ async function pagesFor(data) {
 async function openFrom(data) {
   // only an address of the application, whatever the notification carries (SEC-0006)
   var hash = typeof data.hash === 'string' && data.hash.indexOf('#/') === 0 ? data.hash : '#/';
-  var pages = await pagesFor(data), page = pages.first('here') || pages.first('none');
+  var pages = await pagesFor(data), page = pages.first('here') || pages.first('closed') || pages.first('none');
   if (!page) { await self.clients.openWindow(self.registration.scope + (data.demo ? '?demo' : '') + hash); return; }
   await page.focus();
-  page.postMessage({ tabs: 'open', hash: hash });
+  page.postMessage({ cm: 'open', hash: hash });
 }
 // Snooze: by the page that shows the folder, which sets its clock; with none open, noted for the next look.
 // @relation(ALR-0007, scope=function)
 async function snoozeFrom(data) {
   var V = TABS.alertsDevice, now = new Date(), until = new Date(now.getTime() + V.SNOOZE * 60000);
   var page = (await pagesFor(data)).first('here');
-  if (page) page.postMessage({ tabs: 'snooze', key: data.key, alert: data.alert });
+  if (page) page.postMessage({ cm: 'snooze', key: data.key, alert: data.alert });
   else if (!data.demo) {
     await V.change(TABS.idb, data.folder, now, function (r) { return V.putOff(r, data.key, until, now); });
     await TABS.idb.update(V.SNAPSHOT, function (kept) { return V.withAlert(kept, data.folder, data.alert); });

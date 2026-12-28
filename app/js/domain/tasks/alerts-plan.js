@@ -186,7 +186,7 @@
     ['shown', 'snoozed', 'dismissed', 'folders'].forEach(function (map) {
       Object.keys(out[map]).forEach(function (k) {
         if (there.has(k)) return;
-        var since = state.missing[k] || at;
+        var since = Object.prototype.hasOwnProperty.call(state.missing, k) ? state.missing[k] : at;
         if (since < limit) delete out[map][k]; else out.missing[k] = since;
       });
     });

@@ -243,9 +243,9 @@
     function told(ev) {
       var d = ev.data;
       if (!d || typeof d !== 'object') return;
-      if (d.tabs === 'which' && ev.ports && ev.ports[0]) ev.ports[0].postMessage(!cur ? 'none' : cur.key === d.folder ? 'here' : 'other');
-      else if (d.tabs === 'open' && typeof d.hash === 'string' && d.hash.indexOf('#/') === 0) env.open(d.hash);
-      else if (d.tabs === 'snooze' && typeof d.key === 'string') putOff(d.key, d.alert, new Date(Date.parse(env.now()) + V.SNOOZE * MINUTE));
+      if (d.cm === 'which' && ev.ports && ev.ports[0]) ev.ports[0].postMessage(cur ? (cur.key === d.folder ? 'here' : 'other') : !env.folder || !env.folder() ? 'none' : env.folder() === d.folder ? 'closed' : 'other');
+      else if (d.cm === 'open' && typeof d.hash === 'string' && d.hash.indexOf('#/') === 0) env.open(d.hash);
+      else if (d.cm === 'snooze' && typeof d.key === 'string') putOff(d.key, d.alert, new Date(Date.parse(env.now()) + V.SNOOZE * MINUTE));
     }
     // From a notification: one of a folder that is away is given back to the worker, for this page can't plan it.
     async function putOff(key, alert, until) {

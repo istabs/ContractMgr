@@ -366,6 +366,8 @@ Changed from the plan:
 
 Done on 2026-12-28, version 1.15.0 ([Alerts](documentation/Alerts.md), [Architecture](documentation/Architecture.md#alerts-t6)). The alert code is TABS's, copied; with tasks off, every page of the example matches `main`'s except for the hidden bell in the menubar. The alerts were walked in headless Chrome, with a real folder, two tabs and the worker. The system notification of a reminder while no page is open (Periodic Background Sync) was not tried in an installed application, and the acceptance tests were not run by hand.
 
+The final review of the six branches, by a separate agent, gave nine findings, fixed or documented before the merge: among them a task with the id `constructor` stopping the browser from keeping anything, a new tasks folder inheriting what was dismissed in the one before, and notifications left on screen after disconnecting. The first is in TABS too.
+
 Changed from the plan:
 
 - The browser database of the alerts is ContractMgr2's own (`contractmgr2-alerts`): TABS keeps its one snapshot under a fixed key, and two applications published at one address would overwrite each other's.

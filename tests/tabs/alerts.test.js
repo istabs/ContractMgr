@@ -211,15 +211,15 @@ test('an error in one look is said, and the next minute looks again', async () =
 
 test('what the worker asks: which folder is open, to open a page of the application, to put off; anything else is nothing', async () => {
   const w = await world({ tasks: [task('a', 5)], open: false }), got = [], port = [{ postMessage: (x) => got.push(x) }];
-  await w.tell({ tabs: 'which', folder: 'f' }, port);
+  await w.tell({ cm: 'which', folder: 'f' }, port);
   await w.a.open(w.folder);
-  await w.tell({ tabs: 'which', folder: 'f' }, port); await w.tell({ tabs: 'which', folder: 'g' }, port); await w.tell({ tabs: 'which', folder: 'f' }, []);
+  await w.tell({ cm: 'which', folder: 'f' }, port); await w.tell({ cm: 'which', folder: 'g' }, port); await w.tell({ cm: 'which', folder: 'f' }, []);
   assert.deepEqual(got, ['none', 'here', 'other']);
-  await w.tell({ tabs: 'open', hash: '#/tasks/a' });
-  for (const odd of [{ tabs: 'open', hash: 'https://example.org/' }, { tabs: 'open', hash: 5 }, { tabs: 'open' }, 'open', null, { tabs: 'snooze' }]) await w.tell(odd);
+  await w.tell({ cm: 'open', hash: '#/tasks/a' });
+  for (const odd of [{ cm: 'open', hash: 'https://example.org/' }, { cm: 'open', hash: 5 }, { cm: 'open' }, 'open', null, { cm: 'snooze' }]) await w.tell(odd);
   assert.deepEqual(w.opened, ['#/tasks/a']);
   await w.at(5); await w.fire(); assert.equal(w.changed.at(-1), 1);
-  await w.tell({ tabs: 'snooze', key: 'a@' + later(5) });
+  await w.tell({ cm: 'snooze', key: 'a@' + later(5) });
   assert.deepEqual([w.changed.at(-1), w.a.view().coming.map((x) => x.at)], [0, [later(605)]]);
 });
 
@@ -435,14 +435,14 @@ test('audit 9: a reminder of a folder that is away, put off from its notificatio
   w.focused = false; await w.at(5); await w.fire(); w.focused = true;
   const n = w.notices.find((x) => x.data.key.startsWith('r1'));
   await w.away(true); assert.deepEqual(w.kept(), ['b']);
-  await w.tell({ tabs: 'snooze', key: n.data.key, alert: n.data.alert });
+  await w.tell({ cm: 'snooze', key: n.data.key, alert: n.data.alert });
   assert.deepEqual(w.kept().sort(), ['b', 'r1']);
   await w.at(20); await w.look(); assert.deepEqual(w.kept().sort(), ['b', 'r1']);
   // one of no folder, or not of this shape, adds nothing
   for (const alert of [undefined, null, 5, { key: 'z@1', task: 'z', folder: 'Q' }]) {
     const kept = JSON.stringify(w.db.data.get('alerts')), writes = []; const set = w.db.data.set;
     w.db.data.set = function (k, v) { if (k === 'alerts') writes.push(v.alerts.map((a) => a.task)); return set.call(this, k, v); };
-    await w.tell({ tabs: 'snooze', key: 'z@1', alert }); delete w.db.data.set;
+    await w.tell({ cm: 'snooze', key: 'z@1', alert }); delete w.db.data.set;
     assert.equal(JSON.stringify(w.db.data.get('alerts')), kept); assert.deepEqual(writes, []);
   }
 });

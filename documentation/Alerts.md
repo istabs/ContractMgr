@@ -30,7 +30,8 @@ This needs ContractMgr opened from an address (`npm start`, or a site with https
 - Each reminder of an open task that is yours or nobody's. Under **On this device** you can choose only yours, or everybody's. While *Who am I?* has no answer you get those of every task.
 - A task with a due date and no reminder of its own reminds as the folder says in `tasks/tasks.toml` (`remind_before`), or as you choose for this device.
 - Each is shown once on each device, and again if you put it off. If several of one task passed while ContractMgr was closed you see the last one. More than three at once come as one notification.
-- What came before you first opened the folder on this device is not shown.
+- What came before you first opened the folder on this device is not shown; neither is what came before another [tasks folder](Tasks.md#a-folder-of-their-own) was connected.
+- A todo [moved to a task](Tasks.md) keeps the day it was written, so one that is due soon can remind you as soon as it is moved.
 - The number on the icon counts tasks overdue and due today. It stays as it was while ContractMgr is closed.
 
 ## How punctual it is
@@ -57,6 +58,6 @@ In a tab that has been in the background for some minutes, browsers slow the clo
 
 ## Which folder
 
-The reminders are those of the folder that holds the tasks: the data folder, or the [tasks folder](Tasks.md#a-folder-of-their-own) when it is another one, with you as the person there with your reference (when nobody there has it, the reminders of every task come). The calendar file is saved in that folder. Disconnecting a tasks folder also removes what the browser kept for reminding with the application closed.
+The reminders are those of the folder that holds the tasks: the data folder, or the [tasks folder](Tasks.md#a-folder-of-their-own) when it is another one, with you as the person there with your reference (when nobody there has it, the reminders of every task come). The calendar file is saved in that folder. Disconnecting a tasks folder, or connecting another, also removes what the browser kept for reminding with the application closed and closes the notifications of the folder before; what you had dismissed or put off there is forgotten, your choices under **On this device** stay.
 
 What the browser keeps for alerts is ContractMgr's own: a TABS published at the same address has its own, and neither shows the other's reminders.

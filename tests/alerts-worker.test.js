@@ -25,7 +25,7 @@ function worker(clients = []) {
     registration: { scope: 'https://example.org/c/', showNotification: async (title, o) => { shown.push([title, o]); } },
     clients: {
       openWindow: async (u) => { opened.push(u); },
-      matchAll: async () => clients.map((c) => ({ url: c.url, focus: async () => {}, postMessage: (m, ports) => { if (m.tabs === 'which') ports[0].postMessage(c.answer); else sent.push(m); } }))
+      matchAll: async () => clients.map((c) => ({ url: c.url, focus: async () => {}, postMessage: (m, ports) => { if (m.cm === 'which') ports[0].postMessage(c.answer); else sent.push(m); } }))
     }
   };
   g.self = g;
@@ -65,10 +65,20 @@ test('a notification opens only an address of the application, in the page that 
   assert.deepEqual(w.opened, ['https://example.org/c/#/', 'https://example.org/c/?demo#/tasks/t1']);
   const open = worker([{ url: 'https://example.org/c/', answer: 'here' }]);
   await click(open, { folder: 'k', hash: '#/tasks/t1' });
-  assert.deepEqual(JSON.parse(JSON.stringify([open.opened.length, open.sent])), [0, [{ tabs: 'open', hash: '#/tasks/t1' }]]);
+  assert.deepEqual(JSON.parse(JSON.stringify([open.opened.length, open.sent])), [0, [{ cm: 'open', hash: '#/tasks/t1' }]]);
   const other = worker([{ url: 'https://elsewhere.example/c/', answer: 'here' }]);
   await click(other, { folder: 'k', hash: '#/tasks/t1' });
   assert.equal(other.opened.length, 1, 'a page of another application is not taken');
+});
+
+test('a page that shows the folder without its reminders is where a notification leads, and leaves Snooze to the worker', async () => {
+  const w = worker([{ url: 'https://example.org/c/', answer: 'closed' }]);
+  await click(w, { folder: 'k', hash: '#/tasks/t1' });
+  assert.deepEqual(JSON.parse(JSON.stringify([w.opened.length, w.sent])), [0, [{ cm: 'open', hash: '#/tasks/t1' }]]);
+  await w.g.TABS.idb.put('alerts', { folder: 'k', alerts: [] });
+  await click(w, { folder: 'k', key: past.key, alert: past }, 'snooze');
+  assert.ok((await w.g.TABS.idb.get('alerts:k')).state.snoozed[past.key]);
+  assert.equal(w.sent.length, 1, 'the page is not asked to snooze');
 });
 
 test('Snooze with no page open is noted for the next look', async () => {

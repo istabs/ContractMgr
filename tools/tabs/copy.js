@@ -70,7 +70,15 @@ const SAID = {
   // this repository's words for a file that is not its calendar
   'tests/tabs/services-alerts.test.js': [['is not a calendar that TABS wrote', 'is not a calendar of the tasks that this application wrote']],
   'app/js/idb.js': [["var DB = 'tabs'", "var DB = 'contractmgr2-alerts'"]],
-  'app/js/alerts.js': [["showNotification('TABS',", "showNotification('ContractMgr',"]],
+  // the messages of the worker are this application's. A page whose alerts are closed (no tasks, or their folder not
+  // readable yet) still says whether it shows the data folder of a notification: 'closed', so that a Snooze is left to
+  // the worker (INT-0015)
+  'app/js/alerts.js': [["showNotification('TABS',", "showNotification('ContractMgr',"],
+    ["postMessage(!cur ? 'none' : cur.key === d.folder ? 'here' : 'other')", "postMessage(cur ? (cur.key === d.folder ? 'here' : 'other') : !env.folder || !env.folder() ? 'none' : env.folder() === d.folder ? 'closed' : 'other')"],
+    ['d.tabs ===', 'd.cm ===']],
+  'tests/tabs/alerts.test.js': [["{ tabs: '", "{ cm: '"]],
+  // a task's id may be a word every object has (`constructor`): only what was noted counts
+  'app/js/domain/tasks/alerts-plan.js': [['var since = state.missing[k] || at;', 'var since = Object.prototype.hasOwnProperty.call(state.missing, k) ? state.missing[k] : at;']],
   'app/js/ui/pages/alerts.js': [["Save in the data folder</button>`}", "Save in the ${ctx.apart ? 'tasks' : 'data'} folder</button>`}"],
     [": 'the data folder') + '.'", ": ctx.apart ? 'the tasks folder' : 'the data folder') + '.'"], [": 'the data folder'} (${IO.CALENDAR})", ": ctx.apart ? 'the tasks folder' : 'the data folder'} (${IO.CALENDAR})"]]
 };
