@@ -2,21 +2,24 @@
 	"folders": [
 		{
 			"path": "."
+		},
+		{
+			"path": "../TABS"
 		}
 	],
 	"settings": {
 		"files.readonlyInclude": {
 			"**/*.csv": true,
 			"/Users/abs/Projects/ContractMgr/**": true,
-			"/Users/abs/Projects/WABS/**": true,
-			"/Users/abs/Projects/TABS/**": true
+			"/Users/abs/Projects/WABS/**": true
 		},
 		"readonlyPaths.patterns": [
 			"**/*.csv",
 			"/Users/abs/Projects/ContractMgr/**",
-			"/Users/abs/Projects/WABS/**",
-			"/Users/abs/Projects/TABS/**"
+			"/Users/abs/Projects/WABS/**"
 		],
-		"files.readonlyExclude": {}
+		"files.readonlyExclude": {
+			"/Users/abs/Projects/TABS/**": true
+		}
 	}
 }
