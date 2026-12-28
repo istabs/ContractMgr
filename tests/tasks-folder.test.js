@@ -48,7 +48,10 @@ test.beforeEach(() => {
     return pick;
   };
 });
-test.after(() => { ST.canPick = false; delete globalThis.showDirectoryPicker; });
+// The time limit of a tasks folder does not keep Node running (tasks-folder.js answering): where a test waits for that
+// alone, Node 22 ends the file there and cancels the rest.
+const awake = setInterval(() => {}, 1000);
+test.after(() => { clearInterval(awake); ST.canPick = false; delete globalThis.showDirectoryPicker; });
 
 // The shell with a data folder (example/) and, `apart`, the folder of its own remembered for it
 async function world(opts = {}) {
