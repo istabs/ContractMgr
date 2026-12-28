@@ -162,7 +162,7 @@
       ${map('priority', 'priority', 'Procurement Priority', 'Tenders to treat first, by their impact on next year\'s execution', d.at_risk.length + ' contract' + pluralize(d.at_risk.length) + ' at risk')}
       ${map('budget', 'budget', 'Budget', 'The charges of the contracts in a year, by scope and period', budget + ' in ' + d.budget_year)}
       ${ctx.tasks
-        ? map('tasks:list', 'todos', 'Tasks', 'What is to be done, by whom and by when', ctx.tasks.summary.open + ' open · ' + ctx.tasks.summary.overdue + ' overdue')
+        ? map('tasks:list', 'todos', 'Tasks', 'What is to be done, by whom and by when', ctx.tasks.summary ? ctx.tasks.summary.open + ' open · ' + ctx.tasks.summary.overdue + ' overdue' : 'the tasks folder is not connected')
         : map('todos:list', 'todos', 'Todos', 'What is still to be done, from the journals and the list', d.todo_open + ' open · ' + d.todo_overdue + ' overdue')}
     </div>
     <div class="db-links">

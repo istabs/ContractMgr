@@ -208,7 +208,7 @@
   // @relation(STO-0037, scope=function)
   Repo.prototype._notEmptied = function (scan) {
     if (scan.empty && this.files.size) {
-      throw RepoError('gone', 'The data folder "' + this.storage.name + '" has no file any more: it was moved, renamed or deleted, or ' +
+      throw RepoError('gone', 'The ' + (this.storage.what || 'data folder') + ' "' + this.storage.name + '" has no file any more: it was moved, renamed or deleted, or ' +
         'another folder is now where it was. Put it back, or choose it again where it is now.', { paths: [] });
     }
   };

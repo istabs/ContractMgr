@@ -9,6 +9,8 @@
 // @relation(UI-0020, scope=file)
 // @relation(UI-0023, scope=file)
 // @relation(STO-0041, scope=file)
+// @relation(INT-0007, scope=file)
+// @relation(INT-0008, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../html.js') : root.CM.html, node ? require('../router.js') : root.CM.router, node ? require('../who.js') : root.CM.who);
@@ -19,6 +21,7 @@
     pages.notfound = api.notfound;
     pages.problems = api.problems;
     pages.forbidden = api.forbidden;
+    pages['tasks-away'] = api.tasksAway;
   }
 })(typeof self !== 'undefined' ? self : globalThis, function (H, R, W) {
   'use strict';
@@ -73,6 +76,10 @@
     title: function () { return '403 Forbidden'; },
     render: function (ctx) {
       var why = ctx && ctx.model ? W.why(ctx.model, ctx.actor, ctx.readOnly) : 'role';
+      // a page of tasks kept in a folder of its own: the roles are that folder's
+      // @relation(INT-0008, scope=line)
+      if (ctx && ctx.apart && why === 'role') return html`<h1>403 Forbidden</h1>
+<p class="muted">Your role can't open this page. The tasks are kept in the folder “${ctx.apart}”, with its own people and roles: there you are the person with your reference${ctx.actor.person ? '' : ', and nobody has it'}. An administrator of that folder gives roles, in TABS or in its settings.toml.</p>`;
       return html`<h1>403 Forbidden</h1>
 ${why === 'read-only' ? html`<p class="muted">This browser can't write a folder, so the data folder is open for reading only and no page that changes a record opens. To edit, open the folder in Chrome or Edge.</p>`
     : why === 'settings' ? html`<p class="muted">The roles of this folder can't be known while settings.toml has a problem: ${W.settingsProblem(ctx.model)}. Until it is fixed, a person whose role it does not give reads only. Fix that file in a text editor (<a href="#/problems">the problems of the folder</a> list it); the page reads it again when its window gets the focus.</p>`
@@ -95,26 +102,55 @@ ${why === 'read-only' ? html`<p class="muted">This browser can't write a folder,
 
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
 
-  // @relation(STO-0014, scope=function)
-  var problems = {
-    title: function () { return titleOf('problems'); },
-    render: function (ctx) {
-      var list = sorted(ctx.model.problems), n = counts(list);
-      return html`<p><a data-back href="#/settings">‹ Back</a></p>
-<div class="page-head"><h1>Problems of the data folder</h1></div>
-${list.length ? html`<p class="muted">${plural(n.errors, 'error', 'errors')}, ${plural(n.warnings, 'warning', 'warnings')}.
-An <strong>error</strong> is something left out: the application does not write that file until it is fixed.
-A <strong>warning</strong> is a rule the file breaks: the value is kept as written. Fix the files in a text editor; the page reads them again when its window gets the focus.</p>
-<table class="data problems">
+  function problemTable(list) {
+    return html`<table class="data problems">
   <thead><tr><th scope="col">Level</th><th scope="col">File</th><th scope="col">Where</th><th scope="col">Problem</th></tr></thead>
   <tbody>
   ${list.map(function (p) {
     return html`<tr class="problem-${p.level === 'error' ? 'error' : 'warning'}"><td>${p.level === 'error' ? 'Error' : 'Warning'}</td><td class="nowrap"><code>${p.file}</code></td><td><code>${p.where || ''}</code></td><td>${p.message}</td></tr>`;
   })}
   </tbody>
-</table>` : html`<p class="muted">The data folder has no problems.</p>`}`;
+</table>`;
+  }
+  function countText(list) { var n = counts(list); return plural(n.errors, 'error', 'errors') + ', ' + plural(n.warnings, 'warning', 'warnings'); }
+
+  // @relation(STO-0014, scope=function)
+  // @relation(INT-0009, scope=function)
+  var problems = {
+    title: function () { return titleOf('problems'); },
+    render: function (ctx) {
+      var list = sorted(ctx.model.problems), apart = ctx.tasks && !ctx.tasks.same ? ctx.tasks : null, theirs = apart && apart.connected ? sorted(apart.model.problems) : [];
+      return html`<p><a data-back href="#/settings">‹ Back</a></p>
+<div class="page-head"><h1>Problems of the data folder</h1></div>
+${list.length ? html`<p class="muted">${countText(list)}.
+An <strong>error</strong> is something left out: the application does not write that file until it is fixed.
+A <strong>warning</strong> is a rule the file breaks: the value is kept as written. Fix the files in a text editor; the page reads them again when its window gets the focus.</p>
+${problemTable(list)}` : html`<p class="muted">The data folder has no problems.</p>`}${apart ? html`
+<h2>The tasks folder “${apart.name}”</h2>
+${!apart.connected ? html`<p class="muted">It is not connected, so its problems are not known.</p>`
+    : theirs.length ? html`<p class="muted">${countText(theirs)}. These files are in that folder.</p>
+${problemTable(theirs)}` : html`<p class="muted">It has no problems.</p>`}` : ''}`;
     }
   };
 
-  return { TITLES: TITLES, titleOf: titleOf, placeholder: placeholder, notfound: notfound, forbidden: forbidden, problems: problems, counts: counts, sorted: sorted };
+  // In place of a page of tasks while the folder of its own of the tasks is not open: the browser forgot the permission,
+  // or the folder could not be read (INT-0007).
+  // @relation(INT-0007, scope=function)
+  var tasksAway = {
+    title: function (ctx) { return titleOf(ctx.route.name); },
+    render: function (ctx) {
+      var t = ctx.tasks;
+      return html`<div class="page-head"><h1>${titleOf(ctx.route.name)}</h1></div>
+<p>The tasks are kept in the folder “${t.name}”, which is not connected now. ${awayText(t)}</p>
+<p><button type="button" class="default" data-action="reconnect-tasks">Reconnect the tasks folder</button>
+<button type="button" data-action="connect-tasks">Choose another folder…</button></p>`;
+    },
+    actions: {}, forms: {}, awayText: awayText
+  };
+  // Why it is not connected, here and in Settings.
+  function awayText(t) {
+    return t.why === 'permission' || t.why === 'unused' || !t.why ? 'The browser asks again to allow it.' : t.why;
+  }
+
+  return { TITLES: TITLES, titleOf: titleOf, placeholder: placeholder, notfound: notfound, forbidden: forbidden, problems: problems, tasksAway: tasksAway, counts: counts, sorted: sorted };
 });

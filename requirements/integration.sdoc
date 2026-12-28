@@ -25,9 +25,10 @@ UID: INT-0003
 TITLE: Tasks are on where the folder keeps them
 STATEMENT: >>>
 The system shall treat tasks as on for a data folder that has tasks/tasks.toml or a file in
-tasks/items/, and as off otherwise: then no page, menu entry or card of tasks shall show.
-An administrator shall be able to turn them on from Settings, which writes a list file with
-no list and never writes over one that is there.
+tasks/items/, or for which a tasks folder is remembered (INT-0007), and as off otherwise:
+then no page, menu entry or card of tasks shall show. An administrator shall be able to
+turn them on from Settings, which writes a list file with no list and never writes over one
+that is there.
 <<<
 
 [REQUIREMENT]
@@ -44,14 +45,53 @@ UID: INT-0005
 TITLE: The demonstration with tasks
 STATEMENT: >>>
 The demonstration shall have tasks, with their dates moved to be about today (STO-0046), and
-shall be without them at the address ?demo&tasks=off.
+shall be without them at the address ?demo&tasks=off, and shall have them in a folder of
+their own at ?demo&tasks=apart.
 <<<
 
 [REQUIREMENT]
 UID: INT-0006
 TITLE: A person a task names is not deleted
 STATEMENT: >>>
-A person who is the assignee of a task or is linked by one, also a task done or archived,
-shall not be deleted, and the refusal shall link to those tasks. Nor while a task file is
-not fully known.
+A person who is the assignee of a task or is linked by one, also a task done or archived, of
+the same data folder shall not be deleted, and the refusal shall link to those tasks. Nor
+while a task file is not fully known.
+<<<
+
+[REQUIREMENT]
+UID: INT-0007
+TITLE: A folder of its own for the tasks
+STATEMENT: >>>
+The system shall be able to keep the tasks of a data folder without tasks/ in another folder,
+chosen in Settings with the browser's folder chooser for reading and writing, and used for its
+tasks only (INT-0002). The browser shall remember it for that data folder, by any person, until
+it is disconnected or the data folder is forgotten; when the browser has forgotten the
+permission, or the folder could not be read, the pages of tasks shall offer to reconnect it, and
+the menu and the Dashboard shall still show tasks in place of todos. tasks/ in the data folder
+shall win over the folder remembered. The data folder itself, when it is chosen, shall keep its
+tasks in it as INT-0003 says; a folder inside those the records are kept in shall be refused; a
+folder that holds no tasks shall be used only after a confirmation. A link of a task to a
+contract, a tender, a supplier or a scope shall open the record of the data folder, and one to a
+person shall be shown as text.
+<<<
+
+[REQUIREMENT]
+UID: INT-0008
+TITLE: Who the person is in the tasks folder
+STATEMENT: >>>
+With a tasks folder of its own, the people, the roles and the time zone of tasks shall be those
+of that folder. The person chosen in "Who am I?" shall be the person there with the same
+reference, ignoring case and spaces, the first by id when several have it, and nobody when none
+has; the role shall be the one that folder gives (STO-0031). The pages of tasks shall say which
+folder it is, who the person is in it and with what role.
+<<<
+
+[REQUIREMENT]
+UID: INT-0009
+TITLE: The two folders fail apart
+STATEMENT: >>>
+The data folder and the tasks folder shall be read, refreshed and saved each on its own: a
+folder that is gone, is refused by the browser or can't be read or written shall leave the other
+usable and unchanged, and the message shall say which of the two it is. The problems of the
+tasks folder shall be listed apart, under its name.
 <<<

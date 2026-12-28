@@ -66,18 +66,21 @@
   async function save(list) {
     if (!root.indexedDB) return;
     try { await kv('readwrite', function (s) { return s.put(list, KEY); }); } catch (e) { /* not remembered: the chooser still works */ }
-    // the WABS folders of data folders no longer remembered are forgotten with them (SYN-0011)
+    // the WABS and tasks folders of data folders no longer remembered are forgotten with them (SYN-0011, INT-0007)
     try {
-      var stale = staleWabsKeys(await kv('readonly', function (s) { return s.getAllKeys(); }), list);
+      var stale = staleKeys(await kv('readonly', function (s) { return s.getAllKeys(); }), list);
       for (var i = 0; i < stale.length; i++) await kv('readwrite', function (s) { return s.delete(stale[i]); });
     } catch (e) { /* kept until the next save */ }
   }
 
-  // The keys of WABS folders (ui/wabs-folder.js, "wabs:<key of the data folder>") whose data folder is not in `list`.
+  // The keys of WABS folders (ui/wabs-folder.js, "wabs:<key of the data folder>") and of tasks folders
+  // (ui/tasks-folder.js, "tasks:<key...>") whose data folder is not in `list`.
   // @relation(SYN-0011, scope=function)
-  function staleWabsKeys(keys, list) {
-    var keep = new Set(list.map(function (e) { return 'wabs:folder:' + e.key; }));
-    return keys.filter(function (k) { return typeof k === 'string' && k.indexOf('wabs:') === 0 && !keep.has(k); });
+  // @relation(INT-0007, scope=function)
+  function staleKeys(keys, list) {
+    var keep = new Set();
+    list.forEach(function (e) { keep.add('wabs:folder:' + e.key); keep.add('tasks:folder:' + e.key); });
+    return keys.filter(function (k) { return typeof k === 'string' && /^(wabs|tasks):/.test(k) && !keep.has(k); });
   }
 
   // Choose a folder with the chooser (needs a click) and remember it: {handle, key}.
@@ -103,8 +106,8 @@
     return entry;
   }
 
-  // A value of the same IndexedDB store under another key (the WABS folder of a data folder, ui/wabs-folder.js):
-  // undefined when there is none or the store can't be used; put() remembers nothing where it can't.
+  // A value of the same IndexedDB store under another key (the WABS folder of a data folder, ui/wabs-folder.js;
+  // its tasks folder, ui/tasks-folder.js): undefined when there is none or the store can't be used; put() remembers nothing where it can't.
   async function get(key) {
     if (!root.indexedDB) return undefined;
     try { return await kv('readonly', function (s) { return s.get(key); }); } catch (e) { return undefined; }
@@ -114,5 +117,10 @@
     try { await kv('readwrite', function (s) { return s.put(value, key); }); } catch (e) { /* not remembered */ }
   }
 
-  return { MAX: MAX, remember: remember, newKey: newKey, load: load, save: save, pick: pick, permission: permission, reopen: reopen, get: get, put: put, staleWabsKeys: staleWabsKeys };
+  async function drop(key) {
+    if (!root.indexedDB) return;
+    try { await kv('readwrite', function (s) { return s.delete(key); }); } catch (e) { /* it is connected again when the folder is next opened */ }
+  }
+
+  return { MAX: MAX, remember: remember, newKey: newKey, load: load, save: save, pick: pick, permission: permission, reopen: reopen, get: get, put: put, drop: drop, staleKeys: staleKeys };
 });

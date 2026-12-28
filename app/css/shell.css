@@ -71,3 +71,4 @@ body.working::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 
 .task-nav[hidden] { display: none; }
 .task-nav a { text-decoration: none; }
 .task-nav a[aria-current] { font-weight: 600; }
+.task-nav .task-folder { margin-left: auto; }

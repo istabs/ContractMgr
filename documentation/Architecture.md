@@ -189,6 +189,20 @@ The areas TSK, LST, REC, BRD, CAL, ALR and LNK keep TABS's numbers. The renames 
 
 Changed from the copies of TABS (only in what `tools/tabs/copy.js` writes): the ids, the lines relating to its restricted folders are dropped (`dropped` in `uids.json`), `./common.js` is `./task-common.js`, and in the tests the paths, `#/today`, the people's address and the wording of this application's *403* and *Not Found*. `ui/table.js` says how many rows of a capped list it shows (`paged.rows.length`), as TABS does.
 
+## A folder of its own for the tasks (T4)
+
+`shell.apart` is that folder: `{name, handle, repo, why}`, or null. Its repository is `new Repo(storage, {only: ['settings', 'people', 'lists', 'task']})` (INT-0002): it reads and writes nothing else of the folder, with its own queue, problems and conflicts. The two repositories share only the lock of the tabs.
+
+**One question, `tasksSide()`.** It answers where the tasks are: in the data folder (`same`, whenever it has `tasks/`), in `shell.apart`, or nowhere (null). Its `connected` is false while the folder is not open; `pages['tasks-away']` then stands in for every page of tasks, with *Reconnect*.
+
+**The pages do not know.** `context()` gives a page of tasks (`CM.taskPages`) the side of the tasks in `ctx.repo`, `model`, `actor`, `can`, `readOnly`, `canEdit`, `seen`, `shown`, `run`, `now` and `today`, so the copies of TABS stay unchanged. `ctx.tasks` gives the same side to every other page. What an action was started on is kept in `at.repo` and `at.tasks`, which `run`, the questions of a conflict and *Reload* follow; a message's *Undo* keeps `tasks`, so it works on the tasks also when it is pressed on a page of contracts. Connecting or disconnecting drops those offers.
+
+**Who the person is** (`tasks-folder.js` `me`, INT-0008) is found again each time from the reference, never kept: ids of the two folders are unrelated numbers.
+
+**Refreshing** reads both at once, each with its own failure (`readAgain`, INT-0009). `shell.stale` says which one changed, `shell.drawn` holds both models.
+
+**Links.** `CM.shell.records()` gives `tabs-pages.js` the contracts' model when the tasks are apart. A link to a person is then text, as the person has no page here.
+
 ## Reading the data folder
 
 ```
@@ -272,8 +286,9 @@ The original's POST-only addresses (delete, archive, done, replan, budget, cells
 | `forms.js` | Django's widgets and a refused form drawn again: `<p class="field has-error">` and one `<span class="field-error">` per message; `changes(form)` and `putBack(form, changes)`, what was typed and its return to a form drawn again (T2, UI-0032); `actions()` is `_form_actions.html` (Save; Delete for administrators on an existing record, tied to its own form with `data-confirm`); `values(form)` | `ui-forms.test.js` |
 | `errors.js` | `describe(error, model)`: the one decision of how a refusal is shown (below) | `ui-errors.test.js` |
 | `who.js` | "Who am I?", roles, permissions, the key per folder | `ui-who.test.js` |
-| `folders.js` | the folders remembered (IndexedDB) and their keys; `get`/`put` of any value in the same store (the WABS folder, S2) | `ui-folders.test.js` |
+| `folders.js` | the folders remembered (IndexedDB) and their keys; `get`/`put`/`drop` of any value in the same store (the WABS folder, S2; the tasks folder, T4), forgotten with their data folder (`staleKeys`) | `ui-folders.test.js` |
 | `wabs-folder.js` | the WABS folder of a data folder: chosen read-only, remembered under `wabs:<key>`, asked again on a click; the demonstration's in memory; `readOnly()` (S2) | `ui-sync.test.js` |
+| `tasks-folder.js` | the folder of its own of the tasks: chosen for reading and writing, remembered under `tasks:<key>`, its repository, and who the person is in it (T4, above) | `tasks-folder.test.js` |
 | `detail-panel.js` | the detail as a page or in the side panel (UI-0005): the switch of `detail_mode.html`, the split layout of `contracts/list.html`, the panel's bar; the original's rule: the panel only when chosen, the window is at least 900 px wide and the click is a plain left click; the same view drawn again opens the panel it had (`wire(view, show, previous)`, UI-0026) | `detail-panel.test.js`, `ui-detail-panel-wire.test.js` |
 | `dialog.js` | `confirm`, `conflict`, `ask`, and `close()`, which ends the question without an answer when its page is left (T2): a native `<dialog>` opened with `showModal()` (the keyboard stays in it, Escape cancels, the focus goes back), styled with the original's `.gw-modal`; the answer is given when the button or Escape is pressed (UI-0022) | `ui-dialog.test.js` |
 | `pages/shell-pages.js`, `pages/settings.js` | the placeholder, Not Found, 403 Forbidden (UI-0023), the problems of the folder; the Settings page | `ui-pages.test.js` |
@@ -350,7 +365,9 @@ Add the file to `index.html` with `defer`, as every script of the body (`tests/s
 | `seen(kind, id)` | the text of a record's file as the view was drawn from it. A form asks for it while it is drawn, and its handler, asking with the same words, gets that older text for `save(…, {seen})` (STO-0050). Asked only in the handler it throws: it would be the text as it is now |
 | `shown(kind, id)` | in an action: the text the person was looking at, for a service that refuses an action on a record changed since (STO-0047) |
 | `now()` | the moment, for a page that needs the hour and not only the day |
-| `tasks` | the tasks side: `null` until T3 |
+| `tasks` | the tasks side, `null` when tasks are off: `{repo, model, actor, can, same, connected, name, why, summary}`; `repo`, `model` and `summary` are null when `connected` is false (T4) |
+| `apart` | on a page of tasks of a folder of its own, the name of that folder; else null |
+| `tasksFolder`, `canConnect` | for Settings: the name of the tasks folder remembered, used or not; can one be chosen in this browser? |
 
 The view data a page computes from the model are pure functions of the file, exported for the tests (`rows(model)`, `detailData(model, id, today)`); `render` only turns them into markup. The original's template filters are functions of the domain: `|euro` is `money.format_euro` (with `|default:"—"`: `format_euro(v) || '—'`), `|truncatechars:n`, `|add` and the chart's `|svg` are in `formats.js`; a day is `formats.date`. A record the address names that does not exist is the original's 404: `render` returns `P.notfound.render(ctx)` and `title` `P.notfound.title(ctx)`. A page the original opens only for editors or administrators (a New or Edit form: `tenant_view(edit=True)`) returns `P.forbidden` when `!ctx.can.edit` (UI-0023).
 
