@@ -79,7 +79,7 @@ test('menubar: files the application could not use give the ⚠ problems link, c
 test('the demonstration says so in a banner, with the way out; a folder has no banner', async () => {
   const s = await shell(texts());
   assert.match(s.ids.banner.innerHTML, /<p class="banner demo" role="note"><strong>Demonstration\.<\/strong> The example data, in memory/);
-  assert.match(s.ids.banner.innerHTML, /nothing is saved anywhere[\s\S]*<a href="\/index\.html">Leave the demonstration<\/a>/);
+  assert.match(s.ids.banner.innerHTML, /nothing is saved anywhere[\s\S]*<a href="\?">Leave the demonstration<\/a>/);
   const start = await shell(texts(), { demo: false });
   assert.equal(start.ids.banner.innerHTML, '');
 });

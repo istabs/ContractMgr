@@ -43,6 +43,8 @@
   function build(files) {
     var m = {
       settings: emptySettings(), scopes: [], moves: [], suppliers: [], titles: [], people: [], types: [], highlights: [],
+      // What the task code copied from TABS asks of a model of several folders; here there is always one (INT-0001)
+      folders: [], labels: new Map(), folderOf: { task: new Map(), list: new Map() }, listsOf: new Map(), twins: new Map(),
       contracts: [], tenders: [], images: [], defaults: { remind_at: REMIND_AT, remind_before: null }, lists: [], tasks: [],
       remind_at_given: null, // as the file gives it: a save of the lists must not write the 09:00 it does not
       problems: [], blocked: new Set(),
@@ -69,7 +71,7 @@
         case 'tender': m.tenders.push(d); where['tender ' + d.id] = file.path; break;
         case 'sync': syncData = d; break;
         // @relation(ALR-0002, scope=line)
-        case 'lists': m.lists = d.lists; m.defaults = { remind_at: d.remind_at || REMIND_AT, remind_before: d.remind_before }; m.remind_at_given = d.remind_at; break;
+        case 'lists': m.listsOf.set('', { remind_at: d.remind_at, remind_before: d.remind_before, lists: d.lists }); m.lists = d.lists; m.defaults = { remind_at: d.remind_at || REMIND_AT, remind_before: d.remind_before }; m.remind_at_given = d.remind_at; break;
         case 'task': m.tasks.push(d); break;
       }
     });
@@ -505,7 +507,16 @@
     });
   }
 
+  // The one folder of this application under the names the task code asks by (TABS has several, restricted ones too):
+  // the path of a record's file, the folder it is of ('' the data folder), and back from a path in the problems.
+  // @relation(INT-0001, scope=function)
+  function place(m, folder, path) { return path; }
+  function folderOf() { return ''; }
+  function pathOf(m, kind, id) { return IO.pathOf(kind, kind === 'lists' ? undefined : id); }
+  function fileOf(m, name) { return { folder: '', path: name }; }
+
   return {
+    place: place, folderOf: folderOf, pathOf: pathOf, fileOf: fileOf,
     build: build, scopeTree: scopeTree, contractState: contractState, isGenerated: isGenerated, generated: generated, yearKey: yearKey, emptySettings: emptySettings,
     GENERATED_NUMBER: GENERATED_NUMBER, PERIOD: PERIOD, MAX_DEPTH: MAX_DEPTH, LINK_KINDS: LINK_KINDS, REMIND_AT: REMIND_AT
   };

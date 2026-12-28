@@ -200,11 +200,12 @@
   // @relation(STO-0021, scope=function)
   // @relation(STO-0022, scope=function)
   // @relation(STO-0030, scope=function)
+  // @relation(INT-0006, scope=function)
   async function delete_person(repo, actor, id) {
     C.need(actor, 'admin');
     await C.reread(repo);
     var m = repo.model, p = existing(m.person, id, 'person'), label = personLabel(p);
-    C.needReadable(repo, m, ['contract', 'tender', 'settings'], "'" + label + "'");
+    C.needReadable(repo, m, ['contract', 'tender', 'settings', 'task'], "'" + label + "'");
     // every contract the person manages, whatever its state, blocks the delete (CTR-0022)
     // @relation(CTR-0022, scope=line)
     var contracts = m.refs.contractsOfManager.list(p.id).map(function (c) { return m.contract.get(c); });
@@ -212,6 +213,9 @@
     var tenders = m.refs.tendersOfPerson.list(p.id).map(function (t) { return m.tender.get(t); })
       .sort(function (a, b) { return D.compare(J.tender_title(a), J.tender_title(b)); });
     if (tenders.length) throw contractsError("'" + label + "' is still in use elsewhere, so it can't be deleted.", tenders);
+    var tasks = Array.from(new Set(m.refs.tasksOfPerson.list(p.id).concat(m.refs.tasksOfLink.list('person:' + p.id))))
+      .map(function (t) { return m.task.get(t); });
+    if (tasks.length) throw contractsError("'" + label + "' is assigned or linked in " + plural(tasks.length, 'task') + ", so it can't be deleted.", tasks);
     if (has(m.settings.roles, p.id)) {
       throw contractsError("'" + label + "' has the role " + m.settings.roles[p.id] + " in this folder, so it can't be deleted. Change the role in Settings first.");
     }

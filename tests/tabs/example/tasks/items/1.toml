@@ -1,0 +1,47 @@
+schema = 1
+title = "Preparar a reunião com o fornecedor"
+list = "2"
+status = "doing"
+priority = "high"
+start = 2027-01-04
+due = 2027-01-08
+due_time = "14:30"
+assignee = "2"
+tags = ["fornecedores", "reunião"]
+links = ["contract:1", "person:3", "task:2"]
+position = 1024
+created_at = 2026-12-14T10:00:00Z
+created_by = "1"
+notes = """
+Pontos a tratar:
+- preço "fechado" até 2027
+- calendário de entregas
+
+Ver [[contract:12/DGA/2025|o contrato da Adobe]] e [[person:RMS]].
+# Isto é texto, não um comentário.\
+"""
+
+[[checklist]]
+id = "c1"
+text = "Pedir a agenda"
+done = true
+
+[[checklist]]
+id = "c3"
+text = "Rever a última ata"
+
+[[checklist]]
+id = "c2"
+text = "Reservar a sala"
+
+[[reminders]]
+id = "r1"
+before = 60
+
+[[reminders]]
+id = "r2"
+before = 1440
+
+[[reminders]]
+id = "r3"
+at = 2027-01-05T09:00:00Z

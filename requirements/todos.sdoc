@@ -126,7 +126,7 @@ TITLE: Todos in the main menu
 STATEMENT: >>>
 The main menu of a data folder shall have a Todos entry, for every role, showing the
 number of open todos when there are any. (Restated in ContractMgr2, M9: the tenant
-is the data folder, UI-0020.)
+is the data folder, UI-0020. In a folder that keeps tasks the menu has Tasks instead, INT-0004.)
 <<<
 
 [REQUIREMENT]

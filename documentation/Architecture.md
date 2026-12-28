@@ -175,12 +175,19 @@ TABS (`../TABS`, only read from here) is a tasks application built on this archi
 | STO-0043 | STO-0049 | a file no longer understood is never written over |
 | STO-0045 | STO-0050 | a form is compared with what it was drawn from |
 | STO-0048 to STO-0051 | the numbers 0053 to 0056 of STO, reserved | restricted folders, TABS's milestone M9 (being written on 2026-12-27; not part of this plan) |
+| STO, numbers 0052 to 0056 | STO, numbers 0057 to 0061, reserved | TABS's restricted folders, not part of this plan |
 | SYN-0001 | STO-0051 | the folder is read again each minute |
 | SYN-0002 | STO-0052 | the marks of a git merge |
 
 The areas TSK, LST, REC, BRD, CAL, ALR and LNK keep TABS's numbers. The renames are made all at once, so an id that one gives up may be the new one of another. `requirements/tasks.sdoc` is written by `npm run tabs-copy` and holds only what is implemented so far; what is ContractMgr2's own is in the area INT (`requirements/integration.sdoc`). `tests/tabs-copies.test.js` fails when a copy differs from TABS or when both projects give one id two meanings.
 
 **`services/common.js` is not shared.** `existing`, `link`, `time` and `date` have the same names in both projects with other arguments, results and messages. TABS's file will come as `services/task-common.js` with the services that use it (T3); this one does not change.
+
+## The task pages (T3)
+
+`app/js/tabs-bridge.js` gives the copied task code `TABS.html`, `forms`, `router`, `table`, `detailPanel`, `util`, `days`, `names`, `tomlIo`, `model` and the *Not Found* and *403* pages; then `domain/tasks/`, `services/task-common.js`, `tasks.js` and `lists.js`, `ui/drag.js` and the pages; then `app/js/tabs-pages.js`, which registers them in `CM.pages` (`CM.taskPages` names them) and wraps `TABS.taskLinks.target` so that a contract, a tender, a supplier or a scope opens in this application. The model carries what they ask of a model of several folders (`folders`, `folderOf`, `listsOf`, `pathOf`…) with the one folder; `ui/who.js` has `canEdit`. The routes are TABS's names, with `/today` for its `/`; `people:list` and `people:edit` are the pages of the contracts' people. The shell (`main.js`) shows **Tasks** in place of **Todos** and the second row (`#task-nav`) where `services/settings.tasks_on` says so, and gives `ctx.tasks` (with a `summary` for the Dashboard), `ctx.canEdit` and `ctx.folders`. The demonstration's tasks are under `exampleData.tasks`, moved to today by `demo-dates.js`.
+
+Changed from the copies of TABS (only in what `tools/tabs/copy.js` writes): the ids, the lines relating to its restricted folders are dropped (`dropped` in `uids.json`), `./common.js` is `./task-common.js`, and in the tests the paths, `#/today`, the people's address and the wording of this application's *403* and *Not Found*. `ui/table.js` says how many rows of a capped list it shows (`paged.rows.length`), as TABS does.
 
 ## Reading the data folder
 

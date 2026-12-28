@@ -85,6 +85,15 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 4. Open **Todos**. Result to expect: your todo under *Open* and *Overdue*, about the contract (a link). Press **Done**: it leaves the list and the number in the menubar goes down; *Done* shows it with **Reopen**.
 5. Archive and restore the contract, then press **Edit** on the *Archived* line of its journal, change the time and save. Press **Delete** on a line and accept. Result to expect: *Change of state saved.*, *Journal entry deleted.* Choose an editor: no Delete and no Edit on the changes of state; choose a viewer: no +, the boxes greyed and the Notes address shows *403 Forbidden*.
 
+## Module 6b: tasks (editor, administrator)
+
+Practise in the demonstration (`index.html?demo`), choosing an editor in **Who am I?**.
+
+1. Press **Tasks**, type `Call the supplier !high due:today` in the box and press Enter. Result to expect: the task shows under Today.
+2. Tick a task that repeats (↻). Result to expect: the message names its next date. Press **Undo**.
+3. Open **Board** and drag a task to *Doing*; open **Calendar** and drag one to another day.
+4. Open *Preparar a reunião com o fornecedor* and press the link to the contract. Result to expect: the contract opens.
+
 ## Module 7: tenders (editor, administrator)
 
 Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.

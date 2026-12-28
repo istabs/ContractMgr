@@ -6,7 +6,7 @@
  * (tests/shell.test.js checks the list against index.html); never anything of the data folder.
  * BUILD is the fingerprint of those files (npm run stamp, tools/stamp.js; tests/pwa.test.js fails while it is stale):
  * a change to any file changes this file, so the browser installs the new worker, which replaces the old cache. */
-var BUILD = '7d4555dab29e7ca1';
+var BUILD = 'b093b353c631e447';
 var CACHE = 'contractmgr-' + BUILD;
 var FILES = [
   './',
@@ -21,6 +21,7 @@ var FILES = [
   'app/css/scope-dnd.css',
   'app/css/shell.css',
   'app/css/dashboard.css',
+  'app/css/tasks.css',
   'app/css/gantt-scopes.css',
   'app/css/budget.css',
   'app/css/priority-map.css',
@@ -120,6 +121,28 @@ var FILES = [
   'app/js/priority-map.js',
   'app/js/activity.js',
   'app/js/ui/pages/todos.js',
+  'app/js/tabs-bridge.js',
+  'app/js/domain/tasks/status.js',
+  'app/js/domain/tasks/recurrence.js',
+  'app/js/domain/tasks/board.js',
+  'app/js/domain/tasks/calendar.js',
+  'app/js/domain/tasks/filters.js',
+  'app/js/domain/tasks/links.js',
+  'app/js/domain/tasks/quick-add.js',
+  'app/js/domain/tasks/alerts-plan.js',
+  'app/js/domain/tasks/ics.js',
+  'app/js/domain/tasks/demo-dates.js',
+  'app/js/services/task-common.js',
+  'app/js/services/tasks.js',
+  'app/js/services/lists.js',
+  'app/js/ui/drag.js',
+  'app/js/ui/pages/task-views.js',
+  'app/js/ui/pages/task-lists.js',
+  'app/js/ui/pages/task-form.js',
+  'app/js/ui/pages/board.js',
+  'app/js/ui/pages/calendar.js',
+  'app/js/ui/pages/lists.js',
+  'app/js/tabs-pages.js',
   'app/js/ui/pages/tender-sync.js',
   'app/js/ui/pages/tender-dates.js',
   'app/js/ui/pages/procedure-types.js',

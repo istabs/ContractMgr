@@ -38,7 +38,9 @@
     'contracts:journal-notes': 'Notes', 'tenders:list': 'Tenders', 'tenders:create': 'New tender', 'tenders:sync': 'Sync with WABS', 'tenders:dates': 'Real dates of the tenders', 'tenders:types': 'Procedure types',
     'tenders:type-new': 'New procedure type', 'tenders:type-edit': 'Edit procedure type', 'tenders:detail': 'Tender', 'tenders:edit': 'Edit tender',
     'tenders:journal-add': 'New journal entry', 'tenders:journal-edit': 'Edit journal entry', 'tenders:event-edit': 'Edit change of state',
-    'tenders:journal-notes': 'Notes', 'todos:list': 'Todos', 'tenant-settings': 'Settings', problems: 'Problems of the data folder'
+    'tenders:journal-notes': 'Notes', 'todos:list': 'Todos', today: 'Today', upcoming: 'Upcoming', overdue: 'Overdue', done: 'Done', 'tasks:list': 'Tasks',
+    'tasks:create': 'New task', 'tasks:detail': 'Task', 'tasks:edit': 'Edit task', board: 'Board', calendar: 'Calendar',
+    'lists:list': 'Lists', 'lists:create': 'New list', 'lists:edit': 'Edit list', 'tenant-settings': 'Settings', problems: 'Problems of the data folder'
   };
 
   function titleOf(name) { return Object.prototype.hasOwnProperty.call(TITLES, name) ? TITLES[name] : 'ContractMgr'; }

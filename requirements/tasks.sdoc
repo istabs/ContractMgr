@@ -2,6 +2,17 @@
 TITLE: Tasks (from TABS; written by npm run tabs-copy)
 
 [REQUIREMENT]
+UID: STO-0046
+TITLE: The demonstration is always about today
+STATEMENT: >>>
+The dates and moments of the example data shall be moved when the demonstration opens, all by
+the same number of days, so that it always has tasks that are overdue, due today and to come.
+The clock times stay as written, the days of a repetition follow its dates, and no file of the
+example gets a problem from it. When the example gives roles, the demonstration shall start as
+one of its administrators, until the person chooses someone else in "Who am I?".
+<<<
+
+[REQUIREMENT]
 UID: TSK-0001
 TITLE: What a task holds
 STATEMENT: >>>
@@ -50,11 +61,63 @@ copy of the folder, can be merged line by line.
 <<<
 
 [REQUIREMENT]
+UID: TSK-0006
+TITLE: Overdue, due today and upcoming
+STATEMENT: >>>
+An open task (not done and not archived) with a due date shall be overdue once its due
+time has passed or, when it has no due time, from the next day on; due today on its due
+date until then; and upcoming before that date. The day and the due time are those of the
+organisation (STO-0016), whatever the time zone of the computer. A due time the clock
+jumps over shall be read as if the clock had not changed, and one that happens twice as
+the first.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0010
+TITLE: Creating and changing a task
+STATEMENT: >>>
+An administrator or an editor shall create a task and change any of its fields, those not
+sent, or sent without a value (undefined), staying as they are. The system shall refuse, writing nothing and naming each field, a
+blank or too long title, a value that does not exist, a link to a record that does not
+exist, a start after the due date, and a due time, a repetition or a reminder that counts
+from a due date the task does not have. A rule already broken in the file shall not prevent
+changing other fields. A new task shall go last in its column.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0011
+TITLE: Completing, reopening and taking back
+STATEMENT: >>>
+Completing a task shall record when and by whom, or move a repeating task to its next date
+(REC-0004), the same wherever it is done: a button, the form or the board. A task already
+done shall not be completed again. A task that is done can be opened again. While the page
+is open a completion can be taken back whole, checklist and dates included, unless the task
+changed since.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0012
+TITLE: Deleting a task
+STATEMENT: >>>
+An administrator or an editor shall delete a task, unless another task links to it; the
+refusal shall name those tasks.
+<<<
+
+[REQUIREMENT]
 UID: LST-0001
 TITLE: Lists of tasks
 STATEMENT: >>>
 The data folder shall hold lists, each with a name no other list has, a colour among those
 offered, a position and whether it is archived. A name used twice shall be reported.
+<<<
+
+[REQUIREMENT]
+UID: LST-0003
+TITLE: Managing lists
+STATEMENT: >>>
+An administrator or an editor shall add, rename, colour, order and archive lists. A blank
+or too long name, or one another list has, shall be refused. Only an administrator shall
+delete a list, and only when no task is in it; the refusal shall name the tasks.
 <<<
 
 [REQUIREMENT]
@@ -89,6 +152,29 @@ and the due date it had.
 <<<
 
 [REQUIREMENT]
+UID: REC-0003
+TITLE: The next date of a repeating task
+STATEMENT: >>>
+A repetition counted from the due date shall go to the first date of its pattern that is
+after both the due date and the day the task was completed, so that a task completed late
+does not come back already late, and the system shall know how many dates were passed over.
+In a month without the chosen day, the date shall be the last day of that month. A
+repetition counted from the completion shall go to the day of the completion plus its
+interval. When the next date would be after the last day of the repetition, there is none.
+<<<
+
+[REQUIREMENT]
+UID: REC-0004
+TITLE: What completing a task does
+STATEMENT: >>>
+Completing a repeating task shall, in the same file, give it its next date, set it to be
+done again, clear its checklist, and move its start date and its reminders at a fixed
+moment by as many days as its due date, at the same time of the day (a time that the clock
+jumps over on that day becomes the next one that exists, and stays so). Completing a task that
+does not repeat, or that has no next date, shall mark it done, with when and by whom.
+<<<
+
+[REQUIREMENT]
 UID: ALR-0001
 TITLE: The reminders of a task
 STATEMENT: >>>
@@ -108,6 +194,47 @@ without reminders of its own reminds.
 <<<
 
 [REQUIREMENT]
+UID: ALR-0003
+TITLE: Which alerts a person gets
+STATEMENT: >>>
+The system shall alert of each reminder of an open task that is the person's or nobody's
+(also one given to a person who does not exist); the person may choose, on each device, only
+their own tasks or those of everybody, and another default than the folder's for tasks
+without reminders. While nobody is chosen, every open task counts. Two reminders of a task
+at the same moment shall be one alert, and a reminder at a moment before the task was
+created none. The number of overdue tasks and of those due today shall count the same
+tasks.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0004
+TITLE: An alert is shown once
+STATEMENT: >>>
+The system shall show an alert once on each device, at its moment or as soon after it as it
+runs, and once more at the moment it was put off to. Of several alerts of one task that
+passed while it was not running it shall show only the last, and none from before the device
+began to alert. A task whose date changes has new alerts. What was shown and put off shall
+stay on the device, never in the data folder, and be forgotten only once its alert has been
+missing for 30 days, so that a file missing for a moment brings nothing back. Two pages of
+the same folder, or a page and the service worker, shall not both show an alert. While the
+storage of the browser does not work, the page shall remember by itself, try the storage again
+each minute and then add to it what it noted; what was noted while the clock was ahead shall
+count as noted now.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0005
+TITLE: The tasks as a calendar file
+STATEMENT: >>>
+The system shall give the open tasks with a due date as a calendar file (iCalendar, RFC
+5545) of events or of to-dos, with their title, notes, tags, priority and reminders, in the
+time zone of the organisation. As an event, a task that repeats from its due date shall have
+in the calendar the same dates as in the system, and a reminder at a fixed moment as long before
+each of them. No text of a task shall be able to add a
+line of its own to the file.
+<<<
+
+[REQUIREMENT]
 UID: LNK-0001
 TITLE: Links from a task to records
 STATEMENT: >>>
@@ -116,4 +243,240 @@ scopes of ContractMgr2, each by its kind and id. A link to a task or a person th
 not exist, to the task itself or of an unknown kind shall be reported and kept as written;
 a link to a record of ContractMgr2, which TABS does not read, shall not be reported as
 missing.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0007
+TITLE: Finding and ordering tasks
+STATEMENT: >>>
+The system shall search tasks for every word given, in title, notes, tags and checklist,
+ignoring case and accents; filter them by list, assignee, tag, priority, status and link,
+also those with no list or no assignee; sort them by due date, priority, title, creation,
+position or completion, with those that have no value last in either direction; and group
+them by due date, list, assignee, priority or status.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0008
+TITLE: The views of the tasks
+STATEMENT: >>>
+The system shall show as today's the open tasks that are overdue or due today, as upcoming
+those due after today, as overdue those past their moment, and as done the completed ones.
+Archived tasks shall be left out unless asked for.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0009
+TITLE: A task from one line
+STATEMENT: >>>
+The system shall take a task from one line of text, reading a priority, tags, a person, a
+list, a start date, a due date and its time, each written with its mark, and taking the
+rest as the title. A word that carries a mark and cannot be understood shall stay in the
+title and be said, so that nothing typed is lost.
+<<<
+
+[REQUIREMENT]
+UID: BRD-0001
+TITLE: The columns of the board
+STATEMENT: >>>
+The system shall show the tasks in one column for each status, in the order of their
+position, those without one last, and archived ones not at all.
+<<<
+
+[REQUIREMENT]
+UID: BRD-0002
+TITLE: Putting a task in another place
+STATEMENT: >>>
+Putting a record in another place of an order shall change only its own position when a
+free number lies between its new neighbours, and otherwise the positions of as few
+neighbours as needed. Moving a task to the done column shall complete it.
+<<<
+
+[REQUIREMENT]
+UID: BRD-0003
+TITLE: A move never writes over a change to a neighbour
+STATEMENT: >>>
+When moving a task gives new positions to its neighbours, the system shall take those
+neighbours from the data folder as it is at that moment, so that a change made to one of
+them elsewhere is kept and is neither asked about nor overwritten. The task moved shall
+still be compared with what the page showed (STO-0006).
+<<<
+
+[REQUIREMENT]
+UID: BRD-0004
+TITLE: Moving a task on the board
+STATEMENT: >>>
+A person who may change tasks shall move a task to another column, or to another place of its
+column, by dragging it, and also without a pointer: with buttons on its card for the column
+before and after and for one place up and down. After a move the keyboard shall stay on the
+task. A task dropped where it was shall write nothing. Moving a task to done shall offer Undo.
+Only what was picked up on the same page shall be accepted.
+<<<
+
+[REQUIREMENT]
+UID: BRD-0005
+TITLE: A long column
+STATEMENT: >>>
+A column of the board shall show at most 100 tasks, say how many more there are and lead to
+them in the list of tasks. A task put last in such a column shall stay in sight.
+<<<
+
+[REQUIREMENT]
+UID: CAL-0001
+TITLE: The month and the week
+STATEMENT: >>>
+The system shall show a month and a week of days starting on Monday, each with the tasks
+due on it (those of the whole day first, then by time and priority), and mark today as the
+organisation's day.
+<<<
+
+[REQUIREMENT]
+UID: CAL-0002
+TITLE: Moving a task to another day
+STATEMENT: >>>
+Moving a task to another day in the calendar shall change its due date, and its start date
+when that would be after it.
+<<<
+
+[REQUIREMENT]
+UID: CAL-0003
+TITLE: Moving a task in the calendar
+STATEMENT: >>>
+A person who may change tasks shall move a task to another day by dragging it, and also
+without a pointer: with buttons for the day before and the day after. After a move the
+keyboard shall stay on the task, or go to the heading when the task is no longer shown. When the start date moved too, or the task is no longer in
+the days shown, the page shall say so.
+<<<
+
+[REQUIREMENT]
+UID: CAL-0004
+TITLE: Going about the calendar
+STATEMENT: >>>
+The calendar shall offer the month and the week, the ones before and after and today's, and
+keep what is shown in the address; an address that names no month or week shows the month of
+today. A day of the month shall show at most 4 tasks and lead to its week for the others.
+<<<
+
+[REQUIREMENT]
+UID: CAL-0005
+TITLE: Week numbers
+STATEMENT: >>>
+The calendar shall show the number of the week, counted as ISO 8601 does (weeks from Monday,
+week 1 the one with the first Thursday of the year): beside each week of the month, and in
+the heading of the week view.
+<<<
+
+[REQUIREMENT]
+UID: LNK-0003
+TITLE: Links inside the notes
+STATEMENT: >>>
+The notes of a task shall name records as [[kind:key]] or [[kind:key|label]], as
+ContractMgr2 writes them: a person by their reference, the others by id (a contract by its
+number). A token naming a task or a person that does not exist, and any text that is not a
+token, shall remain readable text; no markup shall come from the notes.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0006
+TITLE: Changing what the folder says about reminders
+STATEMENT: >>>
+Only an administrator shall change the time of the day that counts as due and the default
+reminder of the folder (ALR-0002).
+<<<
+
+[REQUIREMENT]
+UID: ALR-0007
+TITLE: The alerts centre
+STATEMENT: >>>
+The page of alerts shall list the last reminder that came due of each task of the person,
+shown or not, until the task is completed or changed or the person dismisses the reminder or
+puts it off by ten minutes, an hour or until the next day; and those still to come.
+Dismissing or putting off a reminder shall cover the earlier ones of that task. It changes
+nothing in the data folder, so every role may do it.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0008
+TITLE: How an alert is shown while the application is open
+STATEMENT: >>>
+A reminder that comes due shall be shown as a toast to a person who is looking at the page,
+and otherwise, where the person has allowed it, as a notification of the system with the
+title of the task, its due day and time, and the buttons Open and Snooze. More than three at
+once shall be one. When nothing could be shown (a hidden page, notifications not allowed)
+the reminder shall wait until the page is seen. Open shall go to the task in the page that
+shows its folder, asking first when something typed would be lost; Snooze shall put it off
+by ten minutes, also with no page open. A notification whose reminder no longer waits shall be
+closed; a hidden page closes only those of reminders it knew. The
+application shall look for what came due at its moment, at every change, when the window
+gets the focus and each minute, also after an error. Permission shall be asked for only when
+the person presses the button for it.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0012
+TITLE: Removing a reminder in the form of a task
+STATEMENT: >>>
+A reminder whose minutes and moment are both left empty in the form of a task shall be
+removed when the task is saved, and the form shall say so beside the reminders.
+<<<
+
+[REQUIREMENT]
+UID: ALR-0015
+TITLE: Alerts of restricted folders
+STATEMENT: >>>
+The alerts, the numbers and what the service worker is left shall be those of the data folder
+and of every restricted folder attached, together. Of a folder attached, no reminder from
+before it was attached shall be shown. While one is unavailable, nothing the device remembers
+of its alerts shall be forgotten, its notifications shall stay, also one that names it with
+others, a reminder put off from one of them shall come again, and the service worker shall
+go on having its reminders, unless the person chooses anew whose reminders come. Once one is
+detached, its titles shall be taken at once from what is kept for the service worker, or the
+person told that they could not be, and its notifications closed.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0015
+TITLE: A new task asked for by its address
+STATEMENT: >>>
+The address of a new task may give its title and a link (title, link), as it may give its
+list, due date and assignee. The form shall start with them, as text, and nothing shall be
+written until the person saves. The address of an edit shall not change the task's values.
+<<<
+
+[REQUIREMENT]
+UID: LNK-0006
+TITLE: Links to records of another application
+STATEMENT: >>>
+The page of a task shall show each of its links as the link resolver names it: a link to the
+record where it can be opened, its text where it cannot, and text marked as missing where the
+resolver knows that the record does not exist.
+<<<
+
+[REQUIREMENT]
+UID: UI-0031
+TITLE: How much there is to do now, in the menubar
+STATEMENT: >>>
+The menubar shall show beside Today how many open tasks are overdue or due today, among those
+of the person chosen in "Who am I?" and those of nobody (all of them while nobody is chosen),
+and shall mark it when one is overdue. Nothing is shown when there is none. The number shall
+be worked out again after every change and when the window gets the focus, as a due time or
+midnight may have passed.
+<<<
+
+[REQUIREMENT]
+UID: UI-0035
+TITLE: A long list of tasks is shown in pages
+STATEMENT: >>>
+The list of tasks and the Done page shall show 50 tasks to a page, with links to the previous
+and next page and one that shows all of them, up to 2 000. The page shown is in the address.
+A page that does not exist shows the first or the last one.
+<<<
+
+[REQUIREMENT]
+UID: UI-0036
+TITLE: A role sees only the controls it may use
+STATEMENT: >>>
+The pages shall not offer what the role of the person chosen may not do, nor anything that
+writes while the folder is open for reading only. An address of a form the role may not open
+shall say that it is not allowed.
 <<<

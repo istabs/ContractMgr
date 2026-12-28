@@ -113,6 +113,14 @@
       .map(function (p) { return { id: p.id, label: p.name ? p.ref + ' - ' + p.name : p.ref, role: roleOf(m, p.id) }; });
   }
 
-  return { ROLES: ROLES, LABELS: LABELS, PREFIX: PREFIX, hasRoles: hasRoles, roleOf: roleOf, chosen: chosen, actor: actor,
+  // May `a` change the record `r` of the model (a task or a list; null: a new one)? With one folder it is the role's
+  // answer; a record that is no longer in the model is nobody's to change.
+  // @relation(INT-0001, scope=function)
+  function canEdit(m, a, readOnly, folders, r) {
+    if (r && !['task', 'list', 'person', 'title'].some(function (k) { return m[k].get(r.id) === r; })) return false;
+    return permissions(a, readOnly).edit;
+  }
+
+  return { canEdit: canEdit, ROLES: ROLES, LABELS: LABELS, PREFIX: PREFIX, hasRoles: hasRoles, roleOf: roleOf, chosen: chosen, actor: actor,
     permissions: permissions, label: label, key: key, options: options, settingsProblem: settingsProblem, why: why, roleText: roleText };
 });

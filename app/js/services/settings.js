@@ -78,5 +78,21 @@
     return repo.model.settings.roles;
   }
 
-  return { save_settings: save_settings, set_roles: set_roles };
+  // Tasks are on in a data folder that holds their file of lists or a task.
+  // @relation(INT-0003, scope=function)
+  function tasks_on(repo) {
+    return Array.from(repo.files.keys()).some(function (p) { return p === 'tasks/tasks.toml' || p.indexOf('tasks/items/') === 0; });
+  }
+
+  // Turns them on: writes tasks/tasks.toml with no list. An administrator, once: a file that is there, also one that
+  // can't be read, is never written over.
+  // @relation(INT-0003, scope=function)
+  async function keep_tasks(repo, actor) {
+    C.need(actor, 'admin');
+    await repo.refresh(); // or a colleague's lists, made since the folder was read, would be taken for none
+    if (tasks_on(repo)) throw C.ServiceError('This folder already keeps tasks.', { name: 'SettingsError' });
+    await repo.save([{ kind: 'lists', data: { remind_at: null, remind_before: null, lists: [] } }]);
+  }
+
+  return { save_settings: save_settings, set_roles: set_roles, tasks_on: tasks_on, keep_tasks: keep_tasks };
 });

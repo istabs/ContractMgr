@@ -70,7 +70,7 @@ function formEl(name, fields, more) {
 // The shell started over `files` ({path: text}), as a demonstration when `demo`, else on the start view.
 async function shell(files, opts = {}) {
   const ids = {};
-  for (const id of ['view', 'messages', 'banner', 'update', 'version', 'main-nav', 'tenant', 'who', 'problems-link', 'nav-todos']) ids[id] = new El('div', id);
+  for (const id of ['view', 'messages', 'banner', 'update', 'version', 'main-nav', 'tenant', 'who', 'problems-link', 'nav-todos', 'task-nav']) ids[id] = new El('div', id);
   const header = new El('header');
   const body = new El('body'), root = new El('html');
   const docListeners = {}, winListeners = {};
@@ -103,7 +103,7 @@ async function shell(files, opts = {}) {
     version: '9.9.9',
     html: H, router: require('../app/js/ui/router.js'), who: require('../app/js/ui/who.js'), errors: require('../app/js/ui/errors.js'),
     forms: require('../app/js/ui/forms.js'), repo: require('../app/js/repo.js'), names: require('../app/js/domain/names.js'),
-    services: { common: require('../app/js/services/common.js'), todos: require('../app/js/services/todos.js') },
+    services: { common: require('../app/js/services/common.js'), todos: require('../app/js/services/todos.js'), settings: require('../app/js/services/settings.js') },
     dialog: {
       close: () => { closed.push(1); if (hold.end && hold.closes) hold.end(null); },
       confirm: (text, o) => {
@@ -130,6 +130,7 @@ async function shell(files, opts = {}) {
     CM, ReturnToCore: require('../app/js/return-to-core.js'), document, location, history: { scrollRestoration: 'auto' },
     sessionStorage: store(session), localStorage: store(local), scrollY: 0, innerWidth: 1400,
     scrollTo: (x, y) => { scrolls.push(y); log.push('scroll ' + y); }, addEventListener: on(winListeners),
+    TABS: { taskStatus: require('../app/js/domain/tasks/status.js') },
     CustomEvent, URLSearchParams, console, setTimeout, clearTimeout, Promise, dialogOpen: false, auto: false,
     setInterval: (fn, ms) => { intervals.push([fn, ms]); }
   };
