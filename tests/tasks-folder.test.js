@@ -611,3 +611,44 @@ test('what fails in the tasks folder is not said to be the data folder', async (
   const C = require('../app/js/services/common.js');
   await assert.rejects(C.reread(repo), /The tasks folder could not be read again/);
 });
+
+/* ---------- the tasks on the pages of the contracts (T5) ---------- */
+
+test('a page of a contract acts on its tasks in their folder: what it showed of them, Undo, and a change made meanwhile', async () => {
+  const s = await world({ hash: '#/contracts/1' }), tick = (fn) => s.act((ctx) => fn(ctx.tasks.context(), ctx));
+  await tick(async (there, ctx) => {
+    assert.deepEqual([ctx.repo === s.shell.repo, there.repo === ctx.tasks.repo, there.actor.person, ctx.actor.person, there.can.admin], [true, true, '7', '1', false]);
+    const r = await there.run((repo) => T.complete_task(repo, there.actor, 'a', there.shown('task', 'a')));
+    there.done('Completed.', null, 'success', { label: 'Undo', run: async (c) => { await c.run((repo) => T.undo_complete(repo, c.actor, r.undo)); } });
+  });
+  assert.match(s.apart.text('tasks/items/a.toml'), /status = "done"/);
+  await s.click({ 'data-action': 'offer', 'data-offer': /data-offer="(\d+)"/.exec(s.messages().join())[1] });
+  assert.equal(s.apart.text('tasks/items/a.toml'), TASKS['tasks/items/a.toml']);
+  assert.deepEqual(s.data.all(), texts());
+  // changed and read again without the view being drawn: the tick was decided on what it showed
+  typing(s);
+  s.apart.put('tasks/items/a.toml', task('Theirs'));
+  await s.last().ctx.tasks.repo.refresh();
+  await tick((there) => there.run((repo) => T.complete_task(repo, there.actor, 'a', there.shown('task', 'a'))));
+  assert.equal(s.apart.text('tasks/items/a.toml'), task('Theirs'));
+  // and tasks/ in the data folder: the page can tell
+  let same = [];
+  await s.act((ctx) => { same.push(ctx.sameTasks()); });
+  s.data.put('tasks/tasks.toml', 'schema = 1\n');
+  await s.focus();
+  await s.act((ctx) => { same.push(ctx.sameTasks()); });
+  assert.deepEqual(same, [true, false]);
+});
+
+test('tasks/ arrives in the data folder and only the save sees it: no todo is moved to the folder that is no longer read, and the page is drawn again', async () => {
+  const s = await world({ hash: '#/todos/move' }), MOVE = require('../app/js/ui/pages/todos.js').move.forms['todos-move'];
+  s.data.put('tasks/tasks.toml', 'schema = 1\n');
+  const before = [s.data.all(), s.apart.all()], drawn = s.last();
+  const picks = Object.fromEntries(require('../app/js/services/todos.js').todo_rows(s.shell.repo.model, null, 'all').map((r) => ['pick:' + (r.contract ? 'contract:' + r.contract.id : 'tender:' + r.tender.id) + ':' + r.entry.id, 'new']));
+  assert.ok(Object.keys(picks).length);
+  await s.act((ctx) => MOVE(ctx, picks));
+  assert.deepEqual([s.data.all(), s.apart.all()], before);
+  assert.match(s.messages().join(), /now kept in another folder/);
+  assert.notEqual(s.last(), drawn);
+  assert.equal(s.last().ctx.tasks.same, true);
+});

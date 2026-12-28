@@ -52,9 +52,13 @@ Vectors and report outputs produced by the original code, page pictures side by 
 
 ---
 
-## Status: version 1.12.0
+## Status: version 1.14.0
 
 Since 1.2.0 ContractMgr2 has one thing ContractMgr does not: tenders can take the real dates of their phases from the WABS instance that runs their procedure ([WABS Sync](WABS%20Sync.md)). It is manual and reviewed: a person marks a tender and names its instance, presses *Sync* on the tender or *Check now* on the page of all marked tenders, reads what would change, chooses for each date changed in both places, and applies. A second folder, WABS's, is only read; nothing in WABS changes, and none of its code runs here. A folder without `wabs-sync.toml` and tenders not marked are exactly as before. A heavier design (a plugin mechanism, a live panel, WABS's engine inside ContractMgr2, two-way sync) was rejected.
+
+### Release 1.14.0
+
+- **Tasks in place of todos**, in a folder that keeps tasks: the page of a contract or a tender shows its tasks, to tick or add there, and a journal entry can add one. The todos written before are moved to tasks in one page, one by one if wanted, and their entries stay in the journal as notes. A folder without tasks keeps its todos as they were.
 
 ### Release 1.13.0
 

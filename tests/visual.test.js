@@ -38,7 +38,7 @@ test('the M5 pages: the supplier list, three details, both forms with and withou
 test('the addresses of both apps', () => {
   const p = V.PAGES.find((x) => x.name === 'supplier-edit');
   assert.equal(V.originalUrl(8771, p), 'http://localhost:8771/t/exemplo/contracts/suppliers/1/edit/');
-  assert.equal(V.appUrl(8772, p), 'http://localhost:8772/?demo#/contracts/suppliers/1/edit');
+  assert.equal(V.appUrl(8772, p), 'http://localhost:8772/?demo&tasks=off#/contracts/suppliers/1/edit');
   assert.equal(V.originalUrl(8771, V.PAGES.find((x) => x.name === 'dashboard')), 'http://localhost:8771/t/exemplo/');
   assert.equal(V.shotName(p, 'cm2', 'dark'), 'supplier-edit.cm2.dark.png');
 });

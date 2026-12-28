@@ -24,10 +24,10 @@
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports, CM = root.CM;
   var api = factory(root, node ? require('../storage.js') : CM.storage, node ? require('./folders.js') : CM.folders,
-    node ? require('../repo.js') : CM.repo, node ? require('../util.js') : CM.util, node ? require('../domain/names.js') : CM.names);
+    node ? require('../repo.js') : CM.repo, node ? require('../util.js') : CM.util, node ? require('../services/common.js') : CM.services.common);
   if (node) module.exports = api;
   else CM.tasksFolder = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (root, ST, FOLDERS, REPO, U, N) {
+})(typeof self !== 'undefined' ? self : globalThis, function (root, ST, FOLDERS, REPO, U, C) {
   'use strict';
 
   var KINDS = ['settings', 'people', 'lists', 'task'];
@@ -64,15 +64,9 @@
     return new REPO.Repo(storage, { only: KINDS });
   }
 
-  // By the reference, as a link to a person is (LNK-0003): blanks and capitals aside, the first by id when two people
-  // have it. A person without one is nobody there.
+  // By the reference, as a link to a person is (LNK-0003). A person without one is nobody there.
   // @relation(INT-0008, scope=function)
-  function me(m, person, there) {
-    var p = person ? m.person.get(person) : null, want = p ? N.name_key(p.ref) : '';
-    if (!want) return null;
-    var found = there.people.filter(function (x) { return N.name_key(x.ref) === want; }).sort(function (a, b) { return U.compareIds(a.id, b.id); })[0];
-    return found ? found.id : null;
-  }
+  function me(m, person, there) { return C.personThere(m, person, there, false); }
 
   // @relation(INT-0007, scope=function)
   async function relation(data, handle) {

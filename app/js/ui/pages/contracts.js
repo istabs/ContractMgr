@@ -61,7 +61,7 @@
     node ? require('../../model.js') : CM.model, node ? require('../../domain/journal-links.js') : CM.journalLinks,
     node ? require('../../domain/richtext.js') : CM.richtext, node ? require('../../domain/budgeting.js') : CM.budgeting,
     node ? require('./shell-pages.js') : CM.pages, node ? require('../../services/contracts.js') : CM.services.contracts,
-    node ? require('../../services/scopes.js') : CM.services.scopes, node ? require('./journal.js') : CM.parts.journalPage, root);
+    node ? require('../../services/scopes.js') : CM.services.scopes, node ? require('./journal.js') : CM.parts.journalPage, node ? require('./record-tasks.js') : CM.parts.recordTasks, root);
   if (node) module.exports = api;
   else {
     var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
@@ -73,7 +73,7 @@
     parts.budgetSection = api.budgetSection;
     api.wire(root.document);
   }
-})(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, D, MONEY, FMT, M, J, RT, B, P, CS, SC, JP, root) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, D, MONEY, FMT, M, J, RT, B, P, CS, SC, JP, TK, root) {
   'use strict';
 
   var html = H.html, attr = H.attr, raw = H.raw;
@@ -406,7 +406,7 @@ ${DP.layout(main)}`;
   ${ctx.can.edit ? html`<span class="actions-row">
     <a class="button" href="${R.href('contracts:edit', { id: c.id })}">Edit</a>
     <form method="post" class="inline" data-form="archive"><input type="hidden" name="archived" value="${c.archived ? '0' : '1'}"><button type="submit">${c.archived ? 'Restore' : 'Archive'}</button></form>
-    ${ctx.can.admin ? html`<form method="post" class="inline" data-form="delete" data-confirm="Delete this contract?"><button type="submit" class="danger">Delete</button></form>` : ''}
+    ${ctx.can.admin ? html`<form method="post" class="inline" data-form="delete" data-confirm="${TK.question(ctx, 'contract', c.id, 'Delete this contract?')}"><button type="submit" class="danger">Delete</button></form>` : ''}
   </span>` : ''}
 </div>
 
@@ -433,7 +433,7 @@ ${DP.layout(main)}`;
 
 ${JP.section(ctx, 'contract', c, d.journal, lookup)}
 
-${budgetSection(ctx, c, d.budget, refusalFor(ctx))}
+${TK.section(ctx, 'contract', c)}${budgetSection(ctx, c, d.budget, refusalFor(ctx))}
 </div>`;
   }
 
@@ -506,7 +506,7 @@ ${detailBody(ctx, d)}`;
     return html`<p><a data-back href="${c ? detailHref(c.id) : listHref()}">‹ Back</a></p>
 <h1>${c ? 'Edit ' + titleOf(c) : 'New contract'}</h1>
 ${F.form({ name: 'contract', cls: 'stack', fields: fields, values: refused ? refused.values : formValues(ctx, c), errors: refused ? refused.errors : {} })}
-${F.actions({ canDelete: !!c && ctx.can.admin, deleteMessage: 'Delete this contract?' })}`;
+${F.actions({ canDelete: !!c && ctx.can.admin, deleteMessage: TK.question(ctx, 'contract', c && c.id, 'Delete this contract?') })}`;
   }
 
   /* ---------------- the actions ---------------- */
@@ -578,7 +578,7 @@ ${F.actions({ canDelete: !!c && ctx.can.admin, deleteMessage: 'Delete this contr
     title: function (ctx) { var c = contractOf(ctx.model, ctx.route.params.id); return c ? titleOf(c) : P.notfound.title(ctx); },
     render: renderDetail,
     forms: Object.assign({ archive: archive, delete: remove, budget: saveBudget, 'budget-periods': savePeriods, 'budget-distribute': distribute }, JP.detailForms),
-    actions: Object.assign({}, JP.detailActions)
+    actions: Object.assign({}, TK.actions, JP.detailActions)
   };
 
   // Browser: ticking the box of a todo sends its form (the original's todo-check.js).

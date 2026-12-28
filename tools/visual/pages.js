@@ -78,8 +78,8 @@ const THEMES = ['light', 'dark'];
 const FORBIDDEN_PORT = 8000; // another server of the person's may run there: never used, never connected to
 
 const originalUrl = (port, page) => 'http://localhost:' + port + '/t/' + TENANT + '/' + page.original;
-// ?demo: the example data (the fixture converted, STO-0018) in memory
-const appUrl = (port, page) => 'http://localhost:' + port + '/?demo' + page.route;
+// ?demo: the example data (the fixture converted, STO-0018) in memory; without tasks, as the original has none (INT-0005)
+const appUrl = (port, page) => 'http://localhost:' + port + '/?demo&tasks=off' + page.route;
 
 function portOf(flag, value) {
   const n = Number(value);

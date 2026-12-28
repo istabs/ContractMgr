@@ -308,13 +308,15 @@ Chrome or Edge.</p>`);
   // The files as each view was drawn from them, by its address: what an action of a row was decided on. The repository may
   // read them again without the view being drawn (a box being typed in has the keyboard).
   var drawnOver = {};
+  // The same of the files of the tasks, which may be another folder's, for the page of a record that shows its tasks
+  var tasksOver = {};
 
   // What was typed in the form of the view at `url` and is not saved, or null.
   function typedAt(url) { return shell.formState && shell.formState.url === url ? shell.formState : null; }
 
   // What a page is given (Architecture.md, "How a page is built").
   // `redraw`: the view is drawn again where it stands (a refresh, an action, "Who am I?"), not reached by navigation.
-  // `by`: what the person did, when they did it (owner): {visit, over, form, key, box}, or {visit, offer, tasks}; none
+  // `by`: what the person did, when they did it (owner): {visit, over, tasksOver, side, form, key, box}, or {visit, offer, tasks}; none
   // while the view is drawn, whose context a script of the page may keep.
   // A page of tasks, and what one of its messages offers, are given the side of the tasks: with a folder of its own the
   // repository, the model, the person, the role and today are that folder's (INT-0007), so the page itself does not know.
@@ -325,7 +327,10 @@ Chrome or Edge.</p>`);
     if (side) {
       var there = side.connected ? tasksActor(side) : { person: null, role: null }, closed = side.connected ? side.repo.readOnly : true;
       tasks = { repo: side.repo, model: side.connected ? side.repo.model : null, actor: there, can: W.permissions(there, closed), same: side.same,
-        connected: side.connected, name: side.name, why: side.why, summary: side.connected ? taskSummary(side.repo) : null };
+        connected: side.connected, name: side.name, why: side.why, summary: side.connected ? taskSummary(side.repo) : null,
+        // this view, or what the person did in it, with the tasks' side: for the tasks shown on the page of a contract
+        // @relation(INT-0012, scope=line)
+        context: function () { return context(route, inPanel, redraw, Object.assign({}, by, { tasks: true })); } };
     }
     var ofTasks = taskPage(route) || !!(by && by.tasks), apart = ofTasks && !!tasks && !tasks.same && tasks.connected;
     var repo = apart ? tasks.repo : shell.repo, m = repo.model, actor = apart ? tasks.actor : W.actor(m, shell.who), readOnly = apart ? repo.readOnly : shell.readOnly;
@@ -340,6 +345,9 @@ Chrome or Edge.</p>`);
       // the name of the folder of its own this page is of, or null; the one remembered (used or not); can one be connected?
       apart: apart ? tasks.name : null, tasksFolder: shell.apart ? shell.apart.name : null, canConnect: TF.available({ demo: shell.demo }),
       canEdit: function (record) { return W.canEdit(m, actor, readOnly, [], record); }, folders: [], canAttach: false,
+      // are the tasks still those of the folder this page showed when the person acted? (sameSide, for the page of a contract)
+      // @relation(INT-0007, scope=line)
+      sameTasks: function () { return !by || !own(by, 'side') || tasksRepo() === by.side; },
       form: form,
       // the values a form shows, the record's (`stored`) or what was typed, and the errors under its fields
       fill: function (name, stored) { return form && form.name === name ? form.values : stored; },
@@ -347,7 +355,7 @@ Chrome or Edge.</p>`);
       seen: seenIn(route.url, repo, function () { return ctx.drawing; }),
       // the text of a record's file that the view was drawn from, for an action of a row (STO-0047)
       // @relation(STO-0047, scope=line)
-      shown: function (kind, id) { return by && by.over ? repo.seen.call({ files: by.over }, kind, id) : undefined; },
+      shown: function (kind, id) { var over = by && (ofTasks ? by.tasksOver : by.over); return over ? repo.seen.call({ files: over }, kind, id) : undefined; },
       now: repo.instant(), today: function () { return today(repo); }, href: R.href, withQuery: function (changes, keepPage) { return R.withQuery(route, changes, keepPage); },
       back: function (fallback) { var t = RT.backTarget(loadStack(), route.url); return t ? '#' + t : fallback; },
       // the view of page `hash` left last, with its sort, search and page (UI-0014), else `hash` itself
@@ -381,6 +389,7 @@ Chrome or Edge.</p>`);
     drawnFrom[route.url] = form && form.seen ? form.seen : {};
     drawnOver[route.url] = new Map(ctx.repo.files);
     drawnSide[route.url] = tasksRepo();
+    tasksOver[route.url] = ctx.tasks && ctx.tasks.connected ? new Map(ctx.tasks.repo.files) : null;
     ctx.drawing = true;
     try {
       body = page.render(ctx);
@@ -435,7 +444,7 @@ Chrome or Edge.</p>`);
     if (!shell.repo) return;
     var route = R.parse(location.hash), same = !isNew && !!shell.route && shell.route.url === route.url;
     var before = same && shell.panel ? shell.panel.state() : null, putBack = same ? standing() : null;
-    if (isNew) { shell.visit++; drawnFrom = {}; drawnOver = {}; drawnSide = {}; }
+    if (isNew) { shell.visit++; drawnFrom = {}; drawnOver = {}; drawnSide = {}; tasksOver = {}; }
     shell.route = route;
     shell.day = days();
     document.body.classList.remove('has-panel'); // the view is drawn with its panel closed; wire() opens it again
@@ -1011,7 +1020,7 @@ ${CM.storage.canPick
   function owner(el, form, box) {
     var panel = el.closest && el.closest('#detail-panel');
     var route = panel ? R.parse('#' + panel.getAttribute('data-panel-url')) : shell.route, repo = shell.repo, apart = shell.apart, side = drawnSide[route.url];
-    var by = { visit: shell.visit, over: drawnOver[route.url], box: !!box };
+    var by = { visit: shell.visit, over: drawnOver[route.url], tasksOver: tasksOver[route.url], side: side, box: !!box };
     if (form) { by.form = form.getAttribute('data-form'); by.key = keyOf(form); }
     return {
       page: pageOf(route), context: function () { return context(route, !!panel, false, by); },

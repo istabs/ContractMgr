@@ -34,7 +34,7 @@
     node ? require('../../scope-tree.js') : root.ScopeTree, node ? require('../../domain/by-year.js') : CM.byYear,
     node ? require('../../domain/price-chart.js') : CM.priceChart, node ? require('./shell-pages.js') : CM.pages,
     node ? require('../../services/scopes.js') : CM.services.scopes, node ? require('../../services/common.js') : CM.services.common,
-    node ? require('./suppliers.js') : CM.parts);
+    node ? require('./suppliers.js') : CM.parts, node ? require('./record-tasks.js') : CM.parts.recordTasks);
   if (node) module.exports = api;
   else {
     var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
@@ -42,7 +42,7 @@
     pages['scopes:detail'] = api.detail;
     api.wire(root.document);
   }
-})(typeof self !== 'undefined' ? self : globalThis, function (H, R, ST, BY, PC, P, SC, C, S) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R, ST, BY, PC, P, SC, C, S, TK) {
   'use strict';
 
   var html = H.html, attr = H.attr;
@@ -162,7 +162,7 @@ ${SC.tree_rows(m, { skip_subtree_of: scope.id }).map(function (r) {
   // is opened (lazyFold): a browser lays the page out again for every form with a field in a closed <details> (SCP-0017).
   // @relation(SCP-0002, scope=function)
   // @relation(SCP-0017, scope=function)
-  function rowActions(scope, row) {
+  function rowActions(ctx, scope, row) {
     return html`<span class="actions">
       <details>
         <summary title="Add a sub-scope">Add</summary>
@@ -209,7 +209,7 @@ ${SC.tree_rows(m, { skip_subtree_of: scope.id }).map(function (r) {
         </template>
       </details>
 
-      <form method="post" data-form="delete" data-confirm="Delete '${scope.name}'?" class="inline">
+      <form method="post" data-form="delete" data-confirm="Delete '${scope.name}'?${TK.question(ctx, 'scope', scope.id, '')}" class="inline">
         <input type="hidden" name="id" value="${scope.id}">
         <button type="submit" class="danger"${attr('disabled', row.child_count > 0)}${attr('title', row.child_count ? 'Only empty scopes can be deleted' : '')}>Delete</button>
       </form>
@@ -239,7 +239,7 @@ ${data.rows.length ? html`<ul class="tree">
     ${row.child_count ? html`<span class="count" title="Direct sub-scopes">${row.child_count}</span>` : ''}
     ${dates(scope)}
 
-    ${manage ? rowActions(scope, row) : ''}
+    ${manage ? rowActions(ctx, scope, row) : ''}
   </li>`;
   })}
 </ul>` : html`<p class="muted">No scopes yet.</p>`}`;

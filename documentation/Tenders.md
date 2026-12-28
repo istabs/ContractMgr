@@ -42,6 +42,8 @@ As for contracts ([Contracts](Contracts.md#journal-ctr-0017-ctr-0018-ctr-0021-jt
 
 The journal pages of a tender are those of contracts (`app/js/ui/pages/journal.js`, M6c), chosen by the route's prefix: *Common to all the lots* is offered on a new entry of a tender with lots, and the entry form of a shared entry says it is in several journals. The tender's page includes the journal block with `CM.parts.journal.section(ctx, 'tender', tender, rows)` and merges `CM.parts.journal.forms` and `.actions` into its own.
 
+**Where tasks are on** (T5) all is as for [contracts](Contracts.md#journal-ctr-0017-ctr-0018-ctr-0021-jtd-0001-to-jtd-0004). The task of an entry common to the lots links to every one of them, so each tender's page shows it.
+
 ## The pages (M6c)
 
 `app/js/ui/pages/tenders.js` draws the original's `list.html`, `detail.html`/`_detail.html` and `form.html`, on the pattern of [Architecture](Architecture.md#how-a-page-is-built).
