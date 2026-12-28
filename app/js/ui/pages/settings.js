@@ -9,15 +9,17 @@
 // @relation(STO-0007, scope=file)
 // @relation(STO-0016, scope=file)
 // @relation(STO-0041, scope=file)
+// @relation(INT-0003, scope=file)
+// @relation(INT-0007, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../html.js') : root.CM.html, node ? require('../forms.js') : root.CM.forms,
     node ? require('../who.js') : root.CM.who, node ? require('../../toml-io.js') : root.CM.tomlIo,
     node ? require('../../domain/names.js') : root.CM.names,
-    node ? require('../../services/settings.js') : root.CM.services.settings);
+    node ? require('../../services/settings.js') : root.CM.services.settings, node ? require('./shell-pages.js').tasksAway : root.CM.pages['tasks-away']);
   if (node) module.exports = api;
   else ((root.CM = root.CM || {}).pages = root.CM.pages || {})['tenant-settings'] = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (H, F, W, IO, N, S) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, F, W, IO, N, S, AWAY) {
   'use strict';
 
   var html = H.html;
@@ -92,14 +94,30 @@ ${tasksSection(ctx)}
 <p><button type="button" data-action="close-folder">${ctx.demo ? 'Leave the demonstration' : 'Close the folder'}</button></p>`;
   }
 
-  // Where tasks are: on, a line that says so; off, the button that turns them on, for an administrator.
+  // Where tasks are: in this folder, in one of their own, or nowhere, with what can be done about it. An administrator
+  // turns them on in this folder; connecting a folder of their own is a choice of this browser, so anyone's (INT-0007).
   // @relation(INT-0003, scope=function)
+  // @relation(INT-0007, scope=function)
   function tasksSection(ctx) {
-    if (ctx.tasks) return html`<h2>Tasks</h2><p>Tasks are kept in the folder <code>tasks</code> of this data folder.</p>`;
-    if (!ctx.can.admin) return '';
+    var t = ctx.tasks, disconnect = html`<button type="button" data-action="disconnect-tasks" data-confirm="Disconnect the tasks folder? Its files stay as they are.">Disconnect</button>`;
+    if (t && t.same) {
+      return html`<h2>Tasks</h2><p>Tasks are kept in the folder <code>tasks</code> of this data folder.</p>${ctx.tasksFolder === null ? '' : html`
+<p>The tasks folder “${ctx.tasksFolder}” was connected before; it is not used while this folder keeps tasks. ${disconnect}</p>`}`;
+    }
+    if (t) {
+      var me = t.connected && t.actor.person ? t.model.person.get(t.actor.person) : null;
+      return html`<h2>Tasks</h2>
+<p>Tasks are kept in a folder of their own, “${t.name}”, with its own people and roles.${ctx.demo ? '' : ' This browser remembers it for this data folder.'}</p>
+${t.connected ? html`<p class="muted">${me ? html`There you are ${me.name ? me.ref + ' - ' + me.name : me.ref}, the person with the same reference: ${W.roleText(t.model, t.actor)}.`
+    : html`${ctx.actor.person ? 'Nobody there has your reference' : 'Choose yourself in “Who am I?” to be known there'}: ${W.roleText(t.model, t.actor)}.`}</p>
+<p><button type="button" data-action="connect-tasks">Choose another folder…</button> ${disconnect}</p>`
+    : html`<p class="msg warning">It is not connected now. ${AWAY.awayText(t)}</p>
+<p><button type="button" data-action="reconnect-tasks">Reconnect the tasks folder</button> <button type="button" data-action="connect-tasks">Choose another folder…</button> ${disconnect}</p>`}`;
+    }
+    if (!ctx.can.admin && !ctx.canConnect) return '';
     return html`<h2>Tasks</h2>
-<p class="muted">This folder keeps no tasks. Once it does, the menu has Tasks in place of the count of todos.</p>
-<p><button type="button" data-action="keep-tasks">Keep tasks in this folder</button></p>`;
+<p class="muted">This folder keeps no tasks. Once it does, the menu has Tasks in place of the count of todos.${ctx.canConnect ? ' They can also be in a folder of their own, such as one that TABS uses: connect it here.' : ''}</p>
+<p>${ctx.can.admin ? html`<button type="button" data-action="keep-tasks">Keep tasks in this folder</button>` : ''}${ctx.can.admin && ctx.canConnect ? ' ' : ''}${ctx.canConnect ? html`<button type="button" data-action="connect-tasks">Connect a tasks folder…</button>` : ''}</p>`;
   }
 
   // The values of the roles form, as the service takes them: only the people whose role changed.

@@ -93,6 +93,7 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 2. Tick a task that repeats (↻). Result to expect: the message names its next date. Press **Undo**.
 3. Open **Board** and drag a task to *Doing*; open **Calendar** and drag one to another day.
 4. Open *Preparar a reunião com o fornecedor* and press the link to the contract. Result to expect: the contract opens.
+5. Open `index.html?demo&tasks=off`, then **Settings → Connect a tasks folder…**. Result to expect: *Tasks* takes the place of *Todos*, and the second row says *tasks demonstration* and who you are there. Press **Disconnect** in Settings: *Todos* is back.
 
 ## Module 7: tenders (editor, administrator)
 

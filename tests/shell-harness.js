@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { MemoryStorage } = require('../app/js/storage.js');
+const { MemoryStorage, FolderStorage } = require('../app/js/storage.js');
 
 const MAIN = fs.readFileSync(path.join(__dirname, '../app/js/main.js'), 'utf8');
 const H = require('../app/js/ui/html.js');
@@ -118,20 +118,22 @@ async function shell(files, opts = {}) {
       }
     },
     detailPanel: { wire: () => (opts.panel ? panel : null), bar: () => H.html`` },
-    folders: { load: () => Promise.resolve(opts.remembered ? [opts.remembered] : []), pick: () => { picks.push(1); return Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })); }, permission: () => Promise.resolve('prompt') },
-    storage: { canPick: opts.canPick !== false, demoStorage: () => storage, MemoryStorage },
-    exampleData: {},
-    pages: { placeholder: generic, notfound: generic }
+    tasksFolder: require('../app/js/ui/tasks-folder.js'),
+    folders: { load: () => Promise.resolve(opts.remembered ? [opts.remembered] : []), pick: () => { picks.push(1); return Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })); }, permission: () => Promise.resolve(opts.permission || 'prompt') },
+    storage: { canPick: opts.canPick !== false, demoStorage: opts.demoStorage || (() => storage), MemoryStorage, FolderStorage },
+    exampleData: opts.exampleData || {},
+    pages: Object.assign({ placeholder: generic, notfound: generic }, opts.pages)
   };
+  if (opts.taskPages) CM.taskPages = opts.taskPages;
   let hashNow = opts.hash || '';
   // `w.auto`: a new address is told to the page, as a browser does
-  const location = { get hash() { return hashNow; }, set hash(x) { hashNow = x; if (w.auto) fire(winListeners)('hashchange'); }, search: opts.demo === false ? '' : '?demo', pathname: '/index.html', href: '', reload: () => reloads.push(1) };
+  const location = { get hash() { return hashNow; }, set hash(x) { hashNow = x; if (w.auto) fire(winListeners)('hashchange'); }, search: opts.demo === false ? '' : opts.search || '?demo', pathname: '/index.html', href: '', reload: () => reloads.push(1) };
   const w = {
     CM, ReturnToCore: require('../app/js/return-to-core.js'), document, location, history: { scrollRestoration: 'auto' },
     sessionStorage: store(session), localStorage: store(local), scrollY: 0, innerWidth: 1400,
     scrollTo: (x, y) => { scrolls.push(y); log.push('scroll ' + y); }, addEventListener: on(winListeners),
-    TABS: { taskStatus: require('../app/js/domain/tasks/status.js') },
-    CustomEvent, URLSearchParams, console, setTimeout, clearTimeout, Promise, dialogOpen: false, auto: false,
+    TABS: { taskStatus: require('../app/js/domain/tasks/status.js'), demoDates: require('../app/js/domain/tasks/demo-dates.js') },
+    CustomEvent, URLSearchParams, console, setTimeout, clearTimeout, dialogOpen: false, auto: false,
     setInterval: (fn, ms) => { intervals.push([fn, ms]); }
   };
   w.window = w;

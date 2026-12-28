@@ -341,6 +341,15 @@ Changed from the plan:
 - TABS began its own M9 (restricted folders) meanwhile, and gave four numbers of STO that are used here to it. They are renamed in `tools/tabs/uids.json`, with numbers reserved here. T3 copies a TABS that is committed, and looks first at what M9 changed in `model.js` and in the task services.
 - For T3: TABS builds the address of its demonstration as `?` alone, not from `location.pathname`, which is wrong for an address that begins with two slashes. Take that with the demonstration of the tasks.
 
+### T4 done
+
+Done on 2026-12-28, version 1.13.0 ([Tasks](documentation/Tasks.md#a-folder-of-their-own), [Architecture](documentation/Architecture.md#a-folder-of-its-own-for-the-tasks-t4)). Every page of the example has the same markup as before, with tasks on and off. The pages of tasks, two folders of the browser's private file system, *Reconnect* and a folder gone were walked in headless Chrome. A real folder on disk was not tried.
+
+Changed from the plan:
+
+- *Connect a tasks folder…* and *Disconnect* are for any person, not administrators only: each browser remembers the folder for itself, and nothing is written in either. *Keep tasks in this folder* stays the administrator's.
+- The security review (a separate agent, Fable 5.2, high) found nothing high, two medium findings and five low ones, all fixed with a test that failed first: a form of the tasks folder was written in the data folder when `tasks/` appeared there meanwhile; a tasks folder that does not answer held the data folder back; a folder whose last task was deleted elsewhere was taken for gone; a tick or an Undo that waited while another folder was connected ran on it; the chooser closed after *Lose them* left the form unprotected; a folder chosen while another data folder opened was remembered for that one; two messages named the wrong folder.
+
 ## Which model and effort for each milestone
 
 Three rules behind the table:

@@ -169,7 +169,8 @@
     };
     await walk('', top);
     // "empty": nothing the application reads, as in a new folder where Finder or Explorer left .DS_Store or desktop.ini
-    return { paths: paths, problems: problems, empty: !paths.length && !problems.length };
+    // of a folder read for its tasks only, which may have files of others, nothing at all
+    return { paths: paths, problems: problems, empty: only ? !top.length : !paths.length && !problems.length };
   };
 
   // One file read and understood: {text, size, lastModified, parsed, ...} (see this.files), or null when it is gone.
@@ -208,7 +209,7 @@
   // @relation(STO-0037, scope=function)
   Repo.prototype._notEmptied = function (scan) {
     if (scan.empty && this.files.size) {
-      throw RepoError('gone', 'The data folder "' + this.storage.name + '" has no file any more: it was moved, renamed or deleted, or ' +
+      throw RepoError('gone', 'The ' + (this.storage.what || 'data folder') + ' "' + this.storage.name + '" has no file any more: it was moved, renamed or deleted, or ' +
         'another folder is now where it was. Put it back, or choose it again where it is now.', { paths: [] });
     }
   };
@@ -310,7 +311,7 @@
   };
   Repo.prototype._save = async function (changes, opts, base) {
     var self = this, force = !!(opts && opts.force);
-    if (base !== this.model) throw RepoError('stale', 'The data folder was read again or another change was saved while this one was being made, so nothing was written. Try again.');
+    if (base !== this.model) throw RepoError('stale', 'The ' + (this.storage.what || 'data folder') + ' was read again or another change was saved while this one was being made, so nothing was written. Try again.');
     if (this.readOnly) throw RepoError('read-only', 'The folder is open for reading only.');
     if (!changes || !changes.length) return this.model;
     // a file to write that the storage could not read just now (another program held it) is not known, so it is not

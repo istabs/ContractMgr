@@ -224,7 +224,9 @@ After saving a line you come back to where you were: the record's page or panel,
 
 ## Tasks
 
-A folder can keep **tasks** besides the journals: an administrator presses **Settings → Keep tasks in this folder**. The menu then has **Tasks** instead of **Todos**, with a second row: **Today**, **Upcoming**, **Tasks**, **Board**, **Calendar** and **Lists**. A task has a due date, an assignee, a list, a priority, a checklist, can repeat, and can link to a contract or tender (`contract:1`). The todos already written stay in their journals. More in [Tasks](Tasks.md).
+A folder can keep **tasks** besides the journals: an administrator presses **Settings → Keep tasks in this folder**. The menu then has **Tasks** instead of **Todos**, with a second row: **Today**, **Upcoming**, **Tasks**, **Board**, **Calendar** and **Lists**. A task has a due date, an assignee, a list, a priority, a checklist, can repeat, and can link to a contract or tender (`contract:1`). The todos already written stay in their journals.
+
+The tasks can also be in **a folder of their own**, for example one your team uses with TABS: **Settings → Connect a tasks folder…** (Chrome and Edge; anyone, each on their own computer). The people and roles of tasks are then that folder's, and you are the person there with your reference. When the browser asks again for permission, press **Reconnect the tasks folder**. More in [Tasks](Tasks.md#a-folder-of-their-own).
 
 ## The Dashboard and the reports
 

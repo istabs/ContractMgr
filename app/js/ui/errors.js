@@ -91,14 +91,15 @@
   }
 
   // The message of a reading of the whole folder that failed: {text, gone}. `when`: 'load' (opening it, `name` is the
-  // folder's) or 'refresh' (the window got the focus: the page keeps what it showed, STO-0024, STO-0035).
+  // folder's) or 'refresh' (the window got the focus: the page keeps what it showed, STO-0024, STO-0035). `which`:
+  // 'tasks' for the folder of its own of the tasks (INT-0009).
   // @relation(STO-0035, scope=function)
   // @relation(STO-0037, scope=function)
-  function readFailed(e, name, when) {
+  function readFailed(e, name, when, which) {
     var gone = !!(e && e.code === 'gone');
     if (when === 'load') return { text: gone ? textOf(e) : 'The folder "' + name + '" could not be read: ' + textOf(e), gone: gone };
-    if (gone) return { text: textOf(e) + ' The page shows what it read before, and nothing can be saved until the folder is back.', gone: true };
-    return { text: 'The data folder could not be read again (' + textOf(e).replace(/\.$/, '') + '). The page shows what it read before.', gone: false };
+    if (gone) return { text: textOf(e) + ' The page shows what it read before, and nothing can be saved ' + (which === 'tasks' ? 'in it ' : '') + 'until the folder is back.', gone: true };
+    return { text: (which === 'tasks' ? 'The tasks folder "' + name + '"' : 'The data folder') + ' could not be read again (' + textOf(e).replace(/\.$/, '') + '). The page shows what it read before.', gone: false };
   }
 
   // The errors of a FormError that no field of the form shows (a field that is not in the form, Django's

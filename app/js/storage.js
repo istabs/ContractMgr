@@ -1,6 +1,6 @@
 /*
  * Storage adapters. Common interface (all asynchronous):
- *   name, readOnly
+ *   name, readOnly, what (what the messages call the folder: "data folder" when absent)
  *   list(dir)         -> [{name, kind: 'file'|'dir'}]  ([] when a folder inside the data folder does not exist; the
  *                        data folder itself gone, moved, renamed or deleted, rejects with code 'gone': it is never
  *                        an empty folder, STO-0037)
@@ -51,8 +51,9 @@
   // The data folder itself is not there any more (moved, renamed, deleted, or its drive or share not connected):
   // never shown as an empty folder (STO-0037).
   // @relation(STO-0037, scope=function)
-  function goneError(name, cause) {
-    var e = new Error('The data folder "' + name + '" is no longer there: it was moved, renamed or deleted, or the drive or share ' +
+  // `what`: the storage's own words for the folder (that of the tasks, ui/tasks-folder.js).
+  function goneError(name, cause, what) {
+    var e = new Error('The ' + (what || 'data folder') + ' "' + name + '" is no longer there: it was moved, renamed or deleted, or the drive or share ' +
       'that holds it is not connected. Put it back, or choose it again where it is now.');
     e.code = 'gone';
     e.cause = cause;
@@ -80,7 +81,7 @@
       return out.sort(byName);
     } catch (e) {
       if (!isNotFound(e)) throw e;
-      if (!parts.length) throw goneError(this.name, e); // the data folder itself
+      if (!parts.length) throw goneError(this.name, e, this.what); // the data folder itself
       return []; // a folder inside it that is not there (no contracts/ yet)
     }
   };
@@ -152,7 +153,7 @@
   }
   // `gone`: the folder is no longer there (tests of STO-0037)
   MemoryStorage.prototype.list = async function (dir) {
-    if (this.gone && !splitPath(dir).length) throw goneError(this.name);
+    if (this.gone && !splitPath(dir).length) throw goneError(this.name, null, this.what);
     var prefix = splitPath(dir).join('/');
     prefix = prefix ? prefix + '/' : '';
     var seen = Object.create(null), out = [];

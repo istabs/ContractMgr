@@ -1,6 +1,6 @@
 # Installation
 
-For version 1.11.1. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
+For version 1.13.0. Nothing is installed to *use* ContractMgr2: it is a page and a folder. Everything else here is for whoever serves, publishes or tests it.
 
 ## What you need
 
@@ -68,6 +68,15 @@ Only to sync tenders with WABS ([WABS Sync](WABS%20Sync.md)). Nothing is install
 3. The WABS folder may be on the same synchronised drive as the data folder. The application never writes there (SYN-0009); to be sure, give the person only read access to it.
 4. Safari, Firefox and a folder opened for reading only have no second folder: Sync and Choose… are not offered there.
 5. Several people sharing one data folder each choose the WABS folder on their own computer; the choice is not stored in the data folder.
+
+## A folder for the tasks
+
+Only to keep the tasks apart from the contracts ([Tasks](Tasks.md#a-folder-of-their-own)). Nothing is installed.
+
+1. In Chrome or Edge, press **Settings → Connect a tasks folder…** and choose it. The browser asks for permission to *edit* it: the application adds and changes tasks there.
+2. Each person does this on their own computer; the choice is not stored in either folder. Closing the browser may take the permission away: **Reconnect** asks again.
+3. Give each person who works on tasks the same reference in the `people.toml` of both folders, and a role in the `settings.toml` of the tasks folder.
+4. TABS opens the same folder, also at the same time.
 
 ## The example and the migration
 
