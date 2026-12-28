@@ -350,6 +350,17 @@ Changed from the plan:
 - *Connect a tasks folder…* and *Disconnect* are for any person, not administrators only: each browser remembers the folder for itself, and nothing is written in either. *Keep tasks in this folder* stays the administrator's.
 - The security review (a separate agent, Fable 5.2, high) found nothing high, two medium findings and five low ones, all fixed with a test that failed first: a form of the tasks folder was written in the data folder when `tasks/` appeared there meanwhile; a tasks folder that does not answer held the data folder back; a folder whose last task was deleted elsewhere was taken for gone; a tick or an Undo that waited while another folder was connected ran on it; the chooser closed after *Lose them* left the form unprotected; a folder chosen while another data folder opened was remembered for that one; two messages named the wrong folder.
 
+### T5 done
+
+Done on 2026-12-28, version 1.14.0 ([Todos](documentation/Todos.md#where-tasks-are-on-t5), [Tasks](documentation/Tasks.md#in-place-of-todos), [Architecture](documentation/Architecture.md#tasks-in-place-of-todos-t5)). With tasks off, the 460 page views of the example match `main`'s before T5; with tasks on, only the pages of contracts and tenders, suppliers, scopes, todos and Settings differ. The pages were walked in headless Chrome with the tasks in the data folder and in one of their own. The todos of a real folder were not moved.
+
+Changed from the plan:
+
+- **Settings** says how many todos are left in the journals and leads to them, as the menu no longer does.
+- The links written in a todo's description become words in the task's title, which shows no links; the description as it was goes to the task's notes.
+- A todo moved half-way and changed meanwhile is not ticked, and the page says what differs.
+- `npm run visual` opens the demonstration without tasks: since T3 it had compared the one with tasks with the original.
+
 ## Which model and effort for each milestone
 
 Three rules behind the table:

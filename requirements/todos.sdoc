@@ -107,7 +107,8 @@ description, owner, due date (YYYY-MM-DD), the contract or tender they are about
 overdue, done or all. An unknown value is taken as the default. There is no
 form to create a todo on this page. (Restated in ContractMgr2, M9: the tenant is the
 data folder; the link opens the contract's or tender's page, since a hash address
-can't also hold the original's #journal.)
+can't also hold the original's #journal. Where tasks are on, the page also leads to the
+tasks, INT-0010.)
 <<<
 
 [REQUIREMENT]
@@ -147,7 +148,8 @@ UID: TOD-0013
 TITLE: Todos on the dashboard
 STATEMENT: >>>
 The dashboard shall show how many todos are open and how many of them are
-overdue, and link to the list.
+overdue, and link to the list. (Restated in ContractMgr2, T5: in a folder without tasks;
+where tasks are on it shows the tasks instead, INT-0004.)
 <<<
 
 [REQUIREMENT]

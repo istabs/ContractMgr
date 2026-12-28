@@ -4,7 +4,7 @@ The tasks of TABS (`../TABS`) inside ContractMgr2, since 1.12.0. A task has a ti
 
 ## On and off
 
-A data folder keeps tasks when it has `tasks/tasks.toml` or a file in `tasks/items/`. An administrator turns them on with **Settings → Keep tasks in this folder**. They can also be in [a folder of their own](#a-folder-of-their-own). Without either nothing changes: the menu has **Todos**, and the addresses of the tasks say *Not Found* (INT-0003). Todos stay in the journals either way; turning them into tasks comes in 1.14.0.
+A data folder keeps tasks when it has `tasks/tasks.toml` or a file in `tasks/items/`. An administrator turns them on with **Settings → Keep tasks in this folder**. They can also be in [a folder of their own](#a-folder-of-their-own). Without either nothing changes: the menu has **Todos**, and the addresses of the tasks say *Not Found* (INT-0003). Todos already written stay in the journals until [they are moved](#in-place-of-todos).
 
 ## The pages
 
@@ -17,6 +17,17 @@ A data folder keeps tasks when it has `tasks/tasks.toml` or a file in `tasks/ite
 - A task that **repeats** moves to its next date when ticked; **Undo** takes it back.
 - A task's **links** name records as `contract:1`, `tender:2`, `supplier:1`, `scope:3`, `person:2` or `task:4`; in the notes, `[[contract:12/DGA/2025|the Adobe contract]]`. They open the record.
 - `#/tasks/new?title=…&link=contract:1` opens a new task already filled in; `#/tasks?link=contract:1` lists those about that record.
+
+## In place of todos
+
+Since 1.14.0, where tasks are on, what is to be done about a contract or a tender is a task.
+
+- **On the page of a contract or a tender**, under the Journal, **Tasks** lists the tasks that link to it: the open ones by due date, then the last five completed. Tick one there. **+ Task** starts one already linked; **All** lists every one of them.
+- **With a journal entry**: tick **Also add a task** in the *Log* window or the entry form, and give an assignee and a due date if you want. The description is also the task's title. An assignee or a date without the tick is refused.
+- **Todos written before** stay in their journals. The menu no longer has *Todos*: **Settings**, under *Tasks*, says how many are left and opens them. There an administrator has **Move todos to tasks…**: a list to tick, each todo with the task it becomes. The entry stays in the journal as a note. More in [Todos](Todos.md#where-tasks-are-on-t5).
+- **Deleting** a contract, tender, supplier or scope says how many tasks link to it. They stay, and their link opens nothing.
+
+The Activity report lists journal entries, not tasks. An entry written with a task, or moved, is there as a note.
 
 ## A folder of their own
 
@@ -54,8 +65,8 @@ A person who is assigned to a task, or linked by one, cannot be deleted (INT-000
 
 ## Not yet
 
-Alerts and the bell (1.15.0), and the tasks shown on a contract's or tender's page (1.14.0).
+Alerts and the bell (1.15.0).
 
 ## How it is built
 
-The files are copies of TABS's (`npm run tabs-copy`), see [Architecture](Architecture.md#the-tasks-of-tabs-t1). The demonstration's tasks are in `example-tasks/`; `index.html?demo&tasks=off` is the demonstration without them (INT-0005). The folder of their own is INT-0007 to INT-0009, in [Architecture](Architecture.md#a-folder-of-its-own-for-the-tasks-t4).
+The files are copies of TABS's (`npm run tabs-copy`), see [Architecture](Architecture.md#the-tasks-of-tabs-t1). The demonstration's tasks are in `example-tasks/`; `index.html?demo&tasks=off` is the demonstration without them (INT-0005). The folder of their own is INT-0007 to INT-0009, in [Architecture](Architecture.md#a-folder-of-its-own-for-the-tasks-t4); the place of todos INT-0010 to INT-0013, in [Architecture](Architecture.md#tasks-in-place-of-todos-t5).

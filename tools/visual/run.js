@@ -4,7 +4,7 @@
 //   npm run visual -- [page…] [--all] [--theme light|dark] [--original-port N] [--app-port N] [--out DIR]
 //
 // Starts the original with the fixture in a database of its own (original.py), ContractMgr2's serve.js with the same
-// data (?demo: the fixture converted, STO-0018) and Google Chrome headless, driven through its DevTools protocol over
+// data (?demo&tasks=off: the fixture converted, STO-0018) and Google Chrome headless, driven through its DevTools protocol over
 // a WebSocket (Node's own); photographs each page in both apps, light and dark, at the same window size and the same
 // "today", and writes the pictures, a difference figure per pair and index.html to tools/visual/out/ (not in git).
 // Whatever happens, it stops what it started, by process id, and the original's database is dropped.
@@ -340,7 +340,7 @@ async function main() {
   const results = run.results;
   run.out = out;
   run.meta = 'Run ' + new Date().toISOString() + ' · today fixed at ' + NOW + ' · window ' + opts.width + '×' + opts.height +
-    ' · the original with tools/oracle/fixture.json signed in as csa (administrator); ContractMgr2 with ?demo (example/) as CSA';
+    ' · the original with tools/oracle/fixture.json signed in as csa (administrator); ContractMgr2 with ?demo&tasks=off (example/) as CSA';
   try {
     const info = await startOriginal(opts.originalPort, path.join(out, 'original.log'));
     log('the original is ready; database', info.database);

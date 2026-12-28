@@ -29,7 +29,7 @@ Whoever can open the data folder can change anything in it, with this applicatio
 
 ## The menubar
 
-At the top of every page, and always visible while the page scrolls: **ContractMgr** (back to the Dashboard), the version of the application (such as v1.8.0), the name of your organisation, then **Dashboard**, **Contracts**, **Tenders**, **Todos** (with the number of open todos) and **Settings**.
+At the top of every page, and always visible while the page scrolls: **ContractMgr** (back to the Dashboard), the version of the application (such as v1.8.0), the name of your organisation, then **Dashboard**, **Contracts**, **Tenders**, **Todos** (with the number of open todos) and **Settings**. In a folder that keeps [tasks](#tasks), **Tasks** takes the place of Todos, with the number overdue or due today for you.
 
 At the right: the number of **problems** found in the folder, if there are any (see below), the **theme**, and **Who am I?** with your role.
 
@@ -57,6 +57,7 @@ With nobody chosen, or a person without a role, you read like a viewer. While `s
 
 - **Organisation**: its name, shown in the menubar, and its **time zone** (for example `Europe/Lisbon`, the default when it is empty), which decides what "today" is and how times are shown. An administrator changes them and presses **Save**; a time zone that does not exist is refused under its field.
 - **Roles**: each person with their role. An administrator chooses *Administrator*, *Editor*, *Viewer* or *No role* for each and presses **Save roles**. At least one person must stay an administrator while anyone has a role; taking every role away makes everyone an administrator again. A person who has a role can't be deleted from People until the role is taken away here.
+- **Tasks**: where they are kept, if they are, and how many todos are still in the journals (see [Tasks](#tasks)).
 - **Data folder**: its name, whether it is open for reading and writing, for reading only or as the demonstration, its problems and the version of the application; and **Close the folder**.
 
 ## Suppliers
@@ -208,6 +209,8 @@ Every contract and every tender has a **Journal**, closed at first under the fac
 
 **A todo** is a line with **This is a todo** ticked: give it an **Owner** and a **Due** date if you want (both are optional; an owner or a date without the tick is refused). Its line has a box: tick it when it is done, untick it to open it again. Under the description: *open*, *overdue* (due before today, in your organisation's time zone) or *done*, the owner, the due date and the day it was done.
 
+In a folder that keeps [tasks](#tasks), a new line offers **Also add a task** instead: tick it, choose an **Assignee** and a **Due** date if you want, and the description becomes a task linked to this record as well. Todos written before keep their box.
+
 **Edit** on a line opens the whole form: the date, author, description and the todo's fields; saving keeps its notes. **Delete** (administrators) asks first. On a tender with lots, a new line can be **Common to all the lots** (ticked by default until the contract phase): it is one line shown in the journal of each, *(also …)* names the others, and a change made from any of them shows in all. Administrators also see **Edit** on a change of state, to correct its day, time, author or description; the states themselves can't be changed.
 
 After saving a line you come back to where you were: the record's page or panel, the Todos list, or a list in side-panel mode.
@@ -220,11 +223,17 @@ After saving a line you come back to where you were: the record's page or panel,
 
 ## Todos
 
+This is for a folder without tasks. In one that keeps them, see [Tasks](#tasks).
+
 **Todos** in the menubar lists the todos of all contracts and tenders, with the number of open ones (overdue ones included) beside it; the number changes as soon as a todo is logged, done or reopened, and when the folder changes elsewhere. The page shows **Open** (the default), **Overdue**, **Done** or **All**; each todo with its date, description, owner, due date, the contract or tender it is about (a link to it) and its status. Click the headers to sort, as in the other lists; without a sort the earliest due date comes first and those without one last. Editors and administrators have **Done** (or **Reopen**) and **Edit** on each row. A todo common to the lots of a tender is listed once. New todos are written in a journal, with **+**.
 
 ## Tasks
 
-A folder can keep **tasks** besides the journals: an administrator presses **Settings → Keep tasks in this folder**. The menu then has **Tasks** instead of **Todos**, with a second row: **Today**, **Upcoming**, **Tasks**, **Board**, **Calendar** and **Lists**. A task has a due date, an assignee, a list, a priority, a checklist, can repeat, and can link to a contract or tender (`contract:1`). The todos already written stay in their journals.
+A folder can keep **tasks** besides the journals: an administrator presses **Settings → Keep tasks in this folder**. The menu then has **Tasks** instead of **Todos**, with a second row: **Today**, **Upcoming**, **Tasks**, **Board**, **Calendar** and **Lists**. A task has a due date, an assignee, a list, a priority, a checklist, can repeat, and can link to a contract or tender (`contract:1`).
+
+**On a contract or a tender**, under the Journal, **Tasks** shows the tasks about it. Tick one when it is done; **+ Task** adds one already linked to the record; **All** opens the whole list. You can also add a task while logging a line: see [The journal](#the-journal).
+
+**Todos you already have** stay in their journals and still work. To turn them into tasks, an administrator opens **Settings**, follows the link under *Tasks* that says how many are left, and presses **Move todos to tasks…**. The page lists each todo with the task it becomes; untick those to leave and press **Move the ticked todos**. Each line stays in its journal as a note. This has no Undo.
 
 The tasks can also be in **a folder of their own**, for example one your team uses with TABS: **Settings → Connect a tasks folder…** (Chrome and Edge; anyone, each on their own computer). The people and roles of tasks are then that folder's, and you are the person there with your reference. When the browser asks again for permission, press **Reconnect the tasks folder**. More in [Tasks](Tasks.md#a-folder-of-their-own).
 

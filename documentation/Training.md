@@ -77,7 +77,7 @@ Practise in the demonstration (`index.html?demo`), choosing an administrator in 
 
 ## Module 6: the journal, notes and todos (editor, administrator)
 
-Practise in the demonstration (`index.html?demo`), choosing an administrator in **Who am I?**.
+Practise in the demonstration without tasks (`index.html?demo&tasks=off`), choosing an administrator in **Who am I?**. With tasks, a new entry offers a task and not a todo: that is Module 6b.
 
 1. Open a contract and press **+** on *Journal* without opening it. Result to expect: a window dated today, the cursor in Description and you as the author. Type a description, tick **This is a todo**, choose an owner and a due date in the past, then press **Enter**. Result to expect: the window closes, *Journal entry added.*, the journal open with the new line first, marked *overdue*, and the number beside **Todos** in the menubar one higher.
 2. Press **+** again, leave the description empty and press **Save**: the window stays with the reason. Press **Esc**: nothing is saved.
@@ -94,6 +94,8 @@ Practise in the demonstration (`index.html?demo`), choosing an editor in **Who a
 3. Open **Board** and drag a task to *Doing*; open **Calendar** and drag one to another day.
 4. Open *Preparar a reunião com o fornecedor* and press the link to the contract. Result to expect: the contract opens.
 5. Open `index.html?demo&tasks=off`, then **Settings → Connect a tasks folder…**. Result to expect: *Tasks* takes the place of *Todos*, and the second row says *tasks demonstration* and who you are there. Press **Disconnect** in Settings: *Todos* is back.
+6. Back in `index.html?demo`, as an administrator, open a contract and press **+** on *Journal*. Write a description, tick **Also add a task**, choose an assignee and press **Save**. Result to expect: *Journal entry and task added.*, and the task in the block **Tasks** under the journal. Tick it there, then press **Undo**.
+7. Open **Settings** and, under *Tasks*, press the link beside *3 todos are still in the journals*. Press **Move todos to tasks…**. Untick one and press **Move the ticked todos**. Result to expect: *Moved 2 todos to tasks.*, and only the one you left is still listed. Open the contract of one that was moved: its line is in the journal without a box, and the task is under **Tasks**.
 
 ## Module 7: tenders (editor, administrator)
 

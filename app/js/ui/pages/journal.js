@@ -15,7 +15,7 @@
  *   richNotes(body, lookup)                {{ r.body|rich }}: cleaned again, tokens as links, pictures of the folder
  *   editorNotes(body)                      what the notes editor opens with: cleaned, tokens as written
  *   linkSearch(m, kind, q, limit)          journal_links.search: [[token, label]] for the link picker
- *   entryFields(m, kind, record, entry, actor)  the fields of JournalForm (and "Common to all the lots")
+ *   entryFields(ctx, kind, record, entry)  the fields of JournalForm (and "Common to all the lots")
  *   entryValues(ctx, kind, record, entry)  what the form opens with
  *   eventFields(), eventValues(m, event)   EventForm
  *   section(ctx, kind, record, rows, lookup)   the journal block of the detail (<details id="journal">)
@@ -60,7 +60,8 @@
     node ? require('../../domain/richtext.js') : CM.richtext, node ? require('../../domain/journal-events.js') : CM.journalEvents,
     node ? require('../../services/journal.js') : CM.services.journal, node ? require('../../services/contracts.js') : CM.services.contracts,
     node ? require('../../services/tenders.js') : CM.services.tenders, node ? require('./shell-pages.js') : CM.pages,
-    node ? require('../../domain/formats.js') : CM.formats, root);
+    node ? require('../../domain/formats.js') : CM.formats, node ? require('./record-tasks.js') : CM.parts.recordTasks,
+    node ? require('../../services/todo-tasks.js') : CM.services.todoTasks, root);
   if (node) module.exports = api;
   else {
     var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
@@ -79,7 +80,7 @@
     parts.linkedText = api.linkedText;
     parts.richNotes = api.richNotes;
   }
-})(typeof self !== 'undefined' ? self : globalThis, function (H, R, F, U, D, N, LO, J, RT, JE, JS, CS, TS, P, FMT, root) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R, F, U, D, N, LO, J, RT, JE, JS, CS, TS, P, FMT, TK, TT, root) {
   'use strict';
 
   var html = H.html, attr = H.attr, raw = H.raw;
@@ -91,6 +92,9 @@
   };
   var byId = function (a, b) { return U.compareIds(a.id, b.id); };
   var text = function (v) { return v === null || v === undefined ? '' : String(v); };
+
+  // A new entry has no todo where tasks are on: what is to be done is a task (JTD-0002, INT-0011).
+  function todosOff(ctx, entry) { return !!ctx.tasks && !(entry && entry.kind === 'todo'); }
 
   /* ---------------- the records (pure) ---------------- */
 
@@ -288,16 +292,21 @@ ${rows.length ? html`<table class="data journal">
   // @relation(CTR-0018, scope=function)
   // @relation(JTD-0002, scope=function)
   // @relation(TND-0014, scope=function)
-  function entryFields(m, kind, rec, entry) {
+  // Where tasks are on (`ctx.tasks`), only an entry that is a todo has the todo's fields, and a new one has "Also add a
+  // task" with its assignee and its day.
+  // @relation(INT-0011, scope=function)
+  function entryFields(ctx, kind, rec, entry) {
+    var m = ctx.model;
     var options = people(m).map(function (p) { return { value: p.id, label: J.person_label(p) }; });
     var fields = [
       { name: 'date', label: 'Date', type: 'dateinput', required: true },
       { name: 'author', label: 'Author', type: 'select', options: options },
-      { name: 'description', label: 'Description', max: JS.DESCRIPTION_MAX, required: true },
+      { name: 'description', label: 'Description', max: JS.DESCRIPTION_MAX, required: true }
+    ].concat(todosOff(ctx, entry) ? (entry ? [] : TK.fields(ctx)) : [
       { name: 'todo', label: 'This is a todo', type: 'checkbox' },
       { name: 'owner', label: 'Owner', type: 'select', options: options, help: 'Who shall solve the todo' },
       { name: 'due', label: 'Due', type: 'dateinput' }
-    ];
+    ]);
     if (kind === 'tender' && !entry && rec && m.refs.lots.list(rec.id).length) fields.push({ name: 'common', label: 'Common to all the lots', type: 'checkbox' });
     return fields.map(function (f) { return Object.assign({ helpClass: 'muted' }, f); });
   }
@@ -324,7 +333,7 @@ ${rows.length ? html`<table class="data journal">
   // @relation(TND-0014, scope=function)
   function renderEntryForm(ctx, kind, rec, entry) {
     var refused = ctx.form && ctx.form.name === 'journal-entry' ? ctx.form : null;
-    var fields = entryFields(ctx.model, kind, rec, entry);
+    var fields = entryFields(ctx, kind, rec, entry);
     var values = refused ? refused.values : entryValues(ctx, kind, rec, entry);
     var shared = kind === 'tender' && entry && tendersOf(ctx.model, entry.id).length > 1;
     return html`<p><a data-back href="${detailHref(kind, rec.id)}">‹ Back</a></p>
@@ -333,7 +342,7 @@ ${linkPicker()}
 <form method="post" class="stack" id="record-form" data-form="journal-entry">
   ${fields.map(function (f) { return F.field(f, Object.prototype.hasOwnProperty.call(values, f.name) ? values[f.name] : '', refused ? refused.errors : {}); })}
   ${shared ? html`<p class="muted">This entry is in the journal of several tenders; a change shows in all of them.</p>` : ''}
-</form>
+</form>${!entry && ctx.tasks ? TK.away(ctx) : ''}
 ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this journal entry?' })}`;
   }
 
@@ -344,7 +353,7 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
   // @relation(CTR-0021, scope=function)
   function modalHtml(ctx, kind, rec, values, errors) {
     errors = errors || {};
-    var fields = entryFields(ctx.model, kind, rec, null).filter(function (f) { return f.name !== 'date'; });
+    var fields = entryFields(ctx, kind, rec, null).filter(function (f) { return f.name !== 'date'; });
     var shown = fields.map(function (f) { return f.name; }).concat(['date']);
     var left = Object.keys(errors).filter(function (k) { return shown.indexOf(k) < 0; }).map(function (k) { return errors[k].join(' '); }).join(' ');
     var today = ctx.today ? ctx.today() || '' : '';
@@ -354,7 +363,7 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
     <p class="muted">Today, ${today}</p>
     ${left || errors.date ? html`<p class="msg error">${[left].concat(errors.date || []).filter(Boolean).join(' ')}</p>` : ''}
     <input type="hidden" name="date" value="${today}" id="id_date">
-    ${fields.map(function (f) { return F.field(f, Object.prototype.hasOwnProperty.call(values, f.name) ? values[f.name] : '', errors); })}
+    ${fields.map(function (f) { return F.field(f, Object.prototype.hasOwnProperty.call(values, f.name) ? values[f.name] : '', errors); })}${ctx.tasks ? TK.away(ctx) : ''}
     ${linkPicker()}
     <div class="jmodal-actions">
       <button type="submit">Save</button>
@@ -398,14 +407,23 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
     openModal(host, modalHtml(ctx, kind, rec, entryValues(ctx, kind, rec, null), {}));
   }
 
+  // A new entry, and its task when one was asked for: {entry, task}.
+  // @relation(INT-0011, scope=function)
+  async function added(ctx, repo, kind, id, values, opts) {
+    TK.movedForm(ctx, values);
+    if (!ctx.tasks) return { entry: await KINDS[kind].service.add_journal_entry(repo, ctx.actor, id, boxes(values), opts), task: null };
+    return TT.add_entry(kind, repo, ctx.actor, id, boxes(values), opts, TK.side(ctx, repo));
+  }
+  function addedText(saved) { return saved.task ? 'Journal entry and task added.' : 'Journal entry added.'; }
+
   // Save in the modal: "Journal entry added." and the detail drawn again (the side panel too); a refused entry keeps
   // the modal open with the reasons under its fields (CTR-0021). Returns the errors, for the tests.
   // @relation(CTR-0021, scope=function)
   async function modalSubmit(ctx, values, formEl) {
-    var kind = kindOf(ctx.route), id = ctx.route.params.id, svc = KINDS[kind].service, errors = null;
+    var kind = kindOf(ctx.route), id = ctx.route.params.id, errors = null;
     var saved = await ctx.run(async function (repo) {
       try {
-        return await svc.add_journal_entry(repo, ctx.actor, id, boxes(values), { modal: true });
+        return await added(ctx, repo, kind, id, values, { modal: true });
       } catch (e) {
         if (e && e.name === 'FormError' && e.errors && Object.keys(e.errors).length) { errors = e.errors; return null; }
         throw e;
@@ -423,8 +441,8 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
       return { errors: errors };
     }
     closeModal(dialog);
-    if (saved) { markOpen(kind, id); stay(ctx, 'Journal entry added.'); }
-    return { errors: null, saved: saved };
+    if (saved) { markOpen(kind, id); stay(ctx, addedText(saved)); }
+    return { errors: null, saved: saved ? saved.entry : saved };
   }
 
   /* ---------------- the actions of the detail ---------------- */
@@ -433,9 +451,13 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
   // item when it was one: UI-0016, the original replaces the detail where it stands), and the Journal open when it was.
   // @relation(UI-0016, scope=function)
   function stay(ctx, message) {
+    keepOpen(ctx, function () { ctx.done(message, null); });
+  }
+  // `draw()` draws the view again; the Journal of the record is left as it was.
+  function keepOpen(ctx, draw) {
     var doc = root.document, journal = doc && doc.getElementById ? doc.getElementById('journal') : null, open = !!(journal && journal.open);
     if (open) markOpen(kindOf(ctx.route), ctx.route.params.id);
-    ctx.done(message, null);
+    draw();
     var now = open && doc.getElementById('journal');
     if (now) now.open = true;
   }
@@ -483,11 +505,11 @@ ${F.actions({ canDelete: !!entry && ctx.can.admin, deleteMessage: 'Delete this j
   // @relation(TND-0014, scope=function)
   async function saveEntry(ctx, values) {
     var kind = kindOf(ctx.route), id = ctx.route.params.id, entryId = ctx.route.params.entry || null, svc = KINDS[kind].service;
-    var fields = F.names(entryFields(ctx.model, kind, recordOf(ctx.model, kind, id), entryId ? {} : null));
+    var fields = F.names(entryFields(ctx, kind, recordOf(ctx.model, kind, id), entryId ? entryOf(ctx.model, kind, id, entryId) || {} : null));
     var saved = await ctx.run(function (repo) {
-      return entryId ? svc.update_journal_entry(repo, ctx.actor, id, entryId, boxes(values)) : svc.add_journal_entry(repo, ctx.actor, id, boxes(values));
+      return entryId ? svc.update_journal_entry(repo, ctx.actor, id, entryId, boxes(values)) : added(ctx, repo, kind, id, values);
     }, { form: 'journal-entry', values: values, fields: fields });
-    if (saved) ctx.done(entryId ? 'Journal entry saved.' : 'Journal entry added.', back(ctx, kind, id));
+    if (saved) ctx.done(entryId ? 'Journal entry saved.' : addedText(saved), back(ctx, kind, id));
   }
 
   // @relation(CTR-0018, scope=function)
@@ -634,7 +656,7 @@ ${F.actions({})}`;
   return { KINDS: KINDS, ACCEPT: ACCEPT, kindOf: kindOf, recordOf: recordOf, entryOf: entryOf, eventOf: eventOf, journalLookup: journalLookup,
     linkedText: linkedText, folderPictures: folderPictures, richNotes: richNotes, editorNotes: editorNotes, linkSearch: linkSearch,
     linkPicker: linkPicker, linkResults: linkResults, section: section, entryFields: entryFields, entryValues: entryValues,
-    eventFields: eventFields, eventValues: eventValues, modalHtml: modalHtml, modalSubmit: modalSubmit, stay: stay,
+    eventFields: eventFields, eventValues: eventValues, modalHtml: modalHtml, modalSubmit: modalSubmit, stay: stay, keepOpen: keepOpen,
     detailForms: detailForms, detailActions: detailActions, entryNotFound: entryNotFound, addPicture: addPicture,
     add: add, edit: edit, notes: notes, event: event };
 });

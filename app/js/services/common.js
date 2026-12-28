@@ -229,6 +229,19 @@
     return p ? p.ref : '';
   }
 
+  // The person `id` of `m` in the model `there`: the same one when it is the same folder (`same`), else the one with the
+  // same reference, blanks and capitals aside, the first by id when several have it. null for nobody, for a person who
+  // does not exist, for one without a reference and for one who is not there.
+  // @relation(INT-0008, scope=function)
+  function personThere(m, id, there, same) {
+    var p = id ? m.person.get(id) : null;
+    if (same) return p ? p.id : null;
+    var want = p ? N.name_key(p.ref) : '';
+    if (!want) return null;
+    var found = there.people.filter(function (x) { return N.name_key(x.ref) === want; }).sort(function (a, b) { return U.compareIds(a.id, b.id); })[0];
+    return found ? found.id : null;
+  }
+
   // "Today" in the organisation's time zone (STO-0016), by the repository's clock.
   function today(repo) { return D.parts(new Date(repo.clock()), repo.model.timeZone).date; }
 
@@ -383,5 +396,5 @@
     pyInt: pyInt, intField: intField, formError: formError, DJANGO: DJANGO, plural: plural, needReadable: needReadable, waitFor: waitFor,
     blockedFiles: blockedFiles, unknown: unknown, link: link, links: links, current: current, reread: reread,
     has: has, field: field, existing: existing, form: form, text: text, euro: euro, pyDate: pyDate, date: date, time: time,
-    bool: bool, choice: choice, choices: choices, INVALID_CHOICE: INVALID_CHOICE, actorName: actorName, today: today };
+    bool: bool, choice: choice, choices: choices, INVALID_CHOICE: INVALID_CHOICE, actorName: actorName, personThere: personThere, today: today };
 });

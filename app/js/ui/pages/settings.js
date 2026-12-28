@@ -11,15 +11,17 @@
 // @relation(STO-0041, scope=file)
 // @relation(INT-0003, scope=file)
 // @relation(INT-0007, scope=file)
+// @relation(INT-0010, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../html.js') : root.CM.html, node ? require('../forms.js') : root.CM.forms,
     node ? require('../who.js') : root.CM.who, node ? require('../../toml-io.js') : root.CM.tomlIo,
     node ? require('../../domain/names.js') : root.CM.names,
-    node ? require('../../services/settings.js') : root.CM.services.settings, node ? require('./shell-pages.js').tasksAway : root.CM.pages['tasks-away']);
+    node ? require('../../services/settings.js') : root.CM.services.settings, node ? require('./shell-pages.js').tasksAway : root.CM.pages['tasks-away'],
+    node ? require('../../services/todos.js') : root.CM.services.todos);
   if (node) module.exports = api;
   else ((root.CM = root.CM || {}).pages = root.CM.pages || {})['tenant-settings'] = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (H, F, W, IO, N, S, AWAY) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, F, W, IO, N, S, AWAY, TD) {
   'use strict';
 
   var html = H.html;
@@ -102,7 +104,7 @@ ${tasksSection(ctx)}
     var t = ctx.tasks, disconnect = html`<button type="button" data-action="disconnect-tasks" data-confirm="Disconnect the tasks folder? Its files stay as they are.">Disconnect</button>`;
     if (t && t.same) {
       return html`<h2>Tasks</h2><p>Tasks are kept in the folder <code>tasks</code> of this data folder.</p>${ctx.tasksFolder === null ? '' : html`
-<p>The tasks folder “${ctx.tasksFolder}” was connected before; it is not used while this folder keeps tasks. ${disconnect}</p>`}`;
+<p>The tasks folder “${ctx.tasksFolder}” was connected before; it is not used while this folder keeps tasks. ${disconnect}</p>`}${todosLeft(ctx)}`;
     }
     if (t) {
       var me = t.connected && t.actor.person ? t.model.person.get(t.actor.person) : null;
@@ -112,12 +114,20 @@ ${t.connected ? html`<p class="muted">${me ? html`There you are ${me.name ? me.r
     : html`${ctx.actor.person ? 'Nobody there has your reference' : 'Choose yourself in “Who am I?” to be known there'}: ${W.roleText(t.model, t.actor)}.`}</p>
 <p><button type="button" data-action="connect-tasks">Choose another folder…</button> ${disconnect}</p>`
     : html`<p class="msg warning">It is not connected now. ${AWAY.awayText(t)}</p>
-<p><button type="button" data-action="reconnect-tasks">Reconnect the tasks folder</button> <button type="button" data-action="connect-tasks">Choose another folder…</button> ${disconnect}</p>`}`;
+<p><button type="button" data-action="reconnect-tasks">Reconnect the tasks folder</button> <button type="button" data-action="connect-tasks">Choose another folder…</button> ${disconnect}</p>`}${todosLeft(ctx)}`;
     }
     if (!ctx.can.admin && !ctx.canConnect) return '';
     return html`<h2>Tasks</h2>
 <p class="muted">This folder keeps no tasks. Once it does, the menu has Tasks in place of the count of todos.${ctx.canConnect ? ' They can also be in a folder of their own, such as one that TABS uses: connect it here.' : ''}</p>
 <p>${ctx.can.admin ? html`<button type="button" data-action="keep-tasks">Keep tasks in this folder</button>` : ''}${ctx.can.admin && ctx.canConnect ? ' ' : ''}${ctx.canConnect ? html`<button type="button" data-action="connect-tasks">Connect a tasks folder…</button>` : ''}</p>`;
+  }
+
+  // The todos still in the journals: where tasks are on the menu does not lead to them, so this does.
+  // @relation(INT-0010, scope=function)
+  function todosLeft(ctx) {
+    var n = ctx.tasks ? TD.todo_rows(ctx.model, null, 'all').length : 0;
+    return n ? html`
+<p>${n === 1 ? '1 todo is' : n + ' todos are'} still in the journals: <a href="#/todos">see ${n === 1 ? 'it' : 'them'}</a>${ctx.can.admin ? ', or move ' + (n === 1 ? 'it' : 'them') + ' to tasks there' : ''}.</p>` : '';
   }
 
   // The values of the roles form, as the service takes them: only the people whose role changed.

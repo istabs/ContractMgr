@@ -69,6 +69,7 @@
     ['tenders:event-edit', '/tenders/:id/journal/event/:event/edit', 'M6c'],
     ['tenders:journal-notes', '/tenders/:id/journal/:entry/notes', 'M6c'],
     ['todos:list', '/todos', 'M6c'],
+    ['todos:move', '/todos/move', 'T5'],
     // the pages of the tasks, under TABS's names, which its pages ask for; #/ is the Dashboard, so Today is #/today
     ['today', '/today', 'T3'],
     ['upcoming', '/upcoming', 'T3'],

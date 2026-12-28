@@ -74,7 +74,7 @@
     node ? require('../../services/tenders.js') : CM.services.tenders, node ? require('../../services/scopes.js') : CM.services.scopes,
     node ? require('./journal.js') : CM.parts.journalPage, node ? require('../../services/sync.js') : CM.services.sync,
     node ? require('../../domain/sync.js') : CM.sync, node ? require('../wabs-folder.js') : CM.wabsFolder,
-    node ? require('../../domain/formats.js') : CM.formats);
+    node ? require('../../domain/formats.js') : CM.formats, node ? require('./record-tasks.js') : CM.parts.recordTasks);
   if (node) module.exports = api;
   else {
     var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
@@ -86,7 +86,7 @@
     root.CM.parts.tenderList = { filtersOf: api.filtersOf, selectRows: api.selectRows, optionsOf: api.optionsOf, filterForm: api.filterForm, filterSubmit: api.filterSubmit }; // for tender-dates.js
     root.CM.parts.tenderSync = { markedCount: api.markedCount, verdictText: api.verdictText, fieldLabel: api.fieldLabel, tenderOf: api.tenderOf, titleOf: api.titleOf }; // for tender-sync.js
   }
-})(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, MONEY, W, G, J, P, TS, SC, JP, SS, SY, WF, FMT) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, MONEY, W, G, J, P, TS, SC, JP, SS, SY, WF, FMT, TK) {
   'use strict';
 
   var html = H.html, attr = H.attr, raw = H.raw;
@@ -434,7 +434,7 @@ ${DP.layout(main)}`;
   ${ctx.can.edit ? html`<span class="actions-row">
     <a class="button" href="${R.href('tenders:edit', { id: t.id })}">Edit</a>
     <form method="post" class="inline" data-form="archive"><input type="hidden" name="archived" value="${t.archived ? '0' : '1'}"><button type="submit">${t.archived ? 'Restore' : 'Archive'}</button></form>
-    ${ctx.can.admin ? html`<form method="post" class="inline" data-form="delete" data-confirm="Delete this tender?"><button type="submit" class="danger">Delete</button></form>` : ''}
+    ${ctx.can.admin ? html`<form method="post" class="inline" data-form="delete" data-confirm="${TK.question(ctx, 'tender', t.id, 'Delete this tender?')}"><button type="submit" class="danger">Delete</button></form>` : ''}
   </span>` : ''}
 </div>
 <p class="muted">${d.description}</p>
@@ -470,7 +470,7 @@ ${t.sync ? html`<div id="wabs-review" aria-live="polite">${canSync(ctx) && revie
 ` : ''}
 ${JP.section(ctx, 'tender', t, d.journal, JP.journalLookup(ctx.model))}
 
-<h2>Workflow</h2>
+${TK.section(ctx, 'tender', t)}<h2>Workflow</h2>
 ${ganttHtml(d.gantt, d.planBase, ctx.can.edit)}
 <details class="collapsible" id="dates">
 <summary><h3>Due and real dates</h3></summary>
@@ -578,7 +578,7 @@ ${detailBody(ctx, d)}`;
     </tbody>
   </table>
 </form>
-${F.actions({ canDelete: !!t && ctx.can.admin, deleteMessage: 'Delete this tender?' })}`;
+${F.actions({ canDelete: !!t && ctx.can.admin, deleteMessage: TK.question(ctx, 'tender', t && t.id, 'Delete this tender?') })}`;
   }
 
   /* ---------------- the sync with WABS (SYN-0012, SYN-0014) ---------------- */
@@ -863,7 +863,7 @@ ${table}
     title: function (ctx) { var t = tenderOf(ctx.model, ctx.route.params.id); return t ? titleOf(t) : P.notfound.title(ctx); },
     render: renderDetail,
     forms: Object.assign({ state: changeState, replan: replan, 'plan-apply': applyPlan, archive: archive, delete: remove, 'wabs-apply': syncApply }, JP.detailForms),
-    actions: Object.assign({ 'plan-preview': planPreview }, SYNC_ACTIONS, JP.detailActions)
+    actions: Object.assign({ 'plan-preview': planPreview }, SYNC_ACTIONS, TK.actions, JP.detailActions)
   };
 
   return { GROUPS: GROUPS, STATE_CHOICES: STATE_CHOICES, statusGroup: statusGroup, filtersOf: filtersOf, selectRows: selectRows, optionsOf: optionsOf,

@@ -72,3 +72,5 @@ An entry is `[[journal]]` of the contract: day, author, description (required, a
 The pages (M6c) are `app/js/ui/pages/journal.js`: the journal block of the detail (`CM.parts.journal.section`), the Log window, the entry form, the notes page and the correction of a change of state; [Architecture](Architecture.md#the-helpers-of-every-page-appjsui).
 
 Notes are cleaned by the sanitiser every time they are saved (JRN-0002, JRN-0006): at most 100 000 characters of HTML. A picture for the notes (`add_journal_image`) is checked by its first bytes (PNG, JPEG, GIF or WebP, never SVG; at most 2 MB, inclusive) and written as `images/<id>.<ext>` before the entry that shows it.
+
+**Where tasks are on** (T5) the page has a **Tasks** block under the journal, with the tasks that link to the contract (INT-0012). A new entry offers *Also add a task* in place of the todo: `services/todo-tasks.js` `add_entry` writes the task, then the entry through `add_journal_entry`, and takes the task back if the entry fails (INT-0011). The question before a delete counts the tasks that link to the contract; they do not hold it back (INT-0013). See [Todos](Todos.md#where-tasks-are-on-t5).

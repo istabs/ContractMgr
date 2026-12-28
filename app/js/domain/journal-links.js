@@ -86,6 +86,13 @@
     });
   }
 
+  // The text with its tokens as words, for a place that shows no links (the title of a task): the text the token gives,
+  // else what `name(kind, key)` says, else its key. Not markup: it is escaped where it is shown.
+  // @relation(INT-0010, scope=function)
+  function plain_text(text, name) {
+    return String(text || '').replace(TOKEN, function (all, kind, key, label) { return strip(label || '') || name(kind, strip(key)) || strip(key) || all; });
+  }
+
   // The text of a journal entry as safe HTML, with its tokens turned into links and its lines kept.
   // @relation(CTR-0019, scope=function)
   function render(text, lookup) {
@@ -94,5 +101,5 @@
   }
 
   return { KINDS: KINDS, REPORTS: REPORTS, contract_title: contract_title, tender_title: tender_title, person_label: person_label,
-    target: target, link_tokens: link_tokens, render: render };
+    target: target, link_tokens: link_tokens, plain_text: plain_text, render: render };
 });

@@ -21,7 +21,8 @@ todo", an optional Owner (a key person of the data folder) and an optional Due d
 owner and the due date may both be left empty. When it is not ticked the entry is
 a note, and an owner or a due date given without the tick is refused with a
 message and nothing is saved. The description rules of the entry apply to a
-todo. (Restated in ContractMgr2, M9: the tenant is the data folder, JTD-0009.)
+todo. (Restated in ContractMgr2, M9: the tenant is the data folder, JTD-0009; T5: in a
+folder without tasks; where tasks are on a new entry offers a task instead, INT-0011.)
 <<<
 
 [REQUIREMENT]

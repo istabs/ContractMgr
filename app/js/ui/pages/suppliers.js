@@ -35,7 +35,8 @@
     node ? require('../../domain/list-sorting.js') : CM.listSorting, node ? require('../../domain/by-year.js') : CM.byYear,
     node ? require('../../domain/price-chart.js') : CM.priceChart, node ? require('../../domain/money.js') : CM.money,
     node ? require('../../domain/formats.js') : CM.formats, node ? require('../../model.js') : CM.model,
-    node ? require('./shell-pages.js') : CM.pages, node ? require('../../services/lookups.js') : CM.services.lookups);
+    node ? require('./shell-pages.js') : CM.pages, node ? require('../../services/lookups.js') : CM.services.lookups,
+    node ? require('./record-tasks.js') : CM.parts.recordTasks);
   if (node) module.exports = api;
   else {
     var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
@@ -48,7 +49,7 @@
     parts.byYearTable = api.byYearTable;
     parts.priceChart = api.priceChart;
   }
-})(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, LS, BY, PC, MONEY, FMT, M, P, L) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, LS, BY, PC, MONEY, FMT, M, P, L, TK) {
   'use strict';
 
   var html = H.html, attr = H.attr;
@@ -189,7 +190,7 @@ ${T.table({ columns: h[0], rows: ordered, after: html`<th></th>`, empty: 'Nothin
       <td class="num"><a href="${R.href('contracts:list', {}, { state: 'all', supplier: r.id })}">${r.n_contracts}</a></td>
       <td class="row-actions">
         ${ctx.can.edit ? html`<a href="${R.href('contracts:supplier-edit', { id: r.id })}">Edit</a>` : ''}
-        ${ctx.can.admin ? html`<form method="post" class="inline" data-form="delete" data-confirm="Delete ${r.name}?"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="danger"${attr('disabled', r.n_contracts > 0)}${attr('title', r.n_contracts ? 'Used by contracts' : '')}>Delete</button></form>` : ''}
+        ${ctx.can.admin ? html`<form method="post" class="inline" data-form="delete" data-confirm="${TK.question(ctx, 'supplier', r.id, 'Delete ' + r.name + '?')}"><input type="hidden" name="id" value="${r.id}"><button type="submit" class="danger"${attr('disabled', r.n_contracts > 0)}${attr('title', r.n_contracts ? 'Used by contracts' : '')}>Delete</button></form>` : ''}
       </td>
     </tr>`;
   } })}`;
@@ -222,7 +223,7 @@ ${byYearTable(ctx, d.won, { show_scope: true, lead: 3, cols: 5 })}`;
     return html`<p><a data-back href="${listHref()}">‹ Back</a></p>
 <h1>${s ? 'Edit ' + s.name : 'New supplier'}</h1>
 ${F.form({ name: 'supplier', fields: FIELDS, values: values, errors: refused ? refused.errors : {} })}
-${F.actions({ canDelete: !!s && ctx.can.admin, deleteMessage: 'Delete this record?' })}`;
+${F.actions({ canDelete: !!s && ctx.can.admin, deleteMessage: TK.question(ctx, 'supplier', s && s.id, 'Delete this record?') })}`;
   }
 
   var supplierOf = function (ctx) { return ctx.model.supplier.get(ctx.route.params.id) || null; };
