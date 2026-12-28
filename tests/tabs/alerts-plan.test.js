@@ -131,6 +131,17 @@ test('prune: a reminder shown long ago is not shown again after its file was mis
   assert.deepEqual([tasks(A.check(plan, back, later)), A.waiting(plan, back, later)], [[], []]);
 });
 
+// Every plain object already answers to `constructor`, which is also a task id that a file written by hand can have.
+// @relation(ALR-0004, scope=function)
+test('prune: a task, and a restricted folder, called `constructor` are missing since now and forgotten like any other', () => {
+  const days = (n) => new Date(Date.parse(NOW) + n * 864e5);
+  const s = Object.assign(A.dismiss(state(), 'constructor', NOW), { folders: { constructor: NOW } });
+  const gone = A.prune(s, [], NOW);
+  assert.deepEqual(gone.missing, { constructor: NOW });
+  assert.deepEqual(A.prune(gone, [], days(30)), gone);
+  assert.deepEqual(A.prune(gone, [], days(30.1)), state());
+});
+
 const keys = (list) => list.map((x) => x.alert.key + (x.at === x.alert.at ? '' : ' > ' + x.at));
 const list = [alert('a', '2027-01-07T10:00:00Z'), alert('a', '2027-01-08T09:00:00Z'), alert('a', '2027-01-08T11:00:00Z'), alert('b', NOW), alert('old', '2026-12-01T00:00:00Z')];
 
