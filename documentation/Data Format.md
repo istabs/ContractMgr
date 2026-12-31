@@ -565,7 +565,7 @@ due = 2026-12-31
 
 The journal of the task `<id>` (TSK-0016): what people wrote about it, and what was changed in it, noted by the application. It is another thing than the journal of a contract or a tender, which is in the record's own file. The file is made with the first line, so a task nobody touched has none. It says nothing of the creation of the task, which the task's own file tells.
 
-**This version reads and writes none yet**: it knows them by name, leaves them as they are and notes nothing. They are written by TABS 1.5.0 and later in the same folder.
+**No action of this version notes anything yet**: it knows the journals by name and leaves them as they are. They are written by TABS 1.5.0 and later in the same folder.
 
 **It is not read with the folder**, only when its task is shown or changed: thousands of journals do not make a folder slower to open. So what is wrong inside one shows with its task and not among the problems of the folder; what its name alone tells (a name that is not an id, a task that is not here) does. A `tasks/journal` that can't be listed is a problem too, and the rest of the folder is read and written without it.
 
