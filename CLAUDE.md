@@ -29,7 +29,7 @@ ContractMgr (`../ContractMgr`) without an application server or a database: a st
 - `npm run oracle` — recompute `tests/vectors/` from the original's Python (its venv and PostgreSQL; writes nothing there)
 - `npm run visual -- [pages…]` — photograph the original's pages and ours side by side, light and dark, into `tools/visual/out/` (its own database and ports, never 8000)
 - `npm run convert -- <dump.json> <empty folder>` — migrate a database export; `npm run gen-example` after changing `example/`
-- `npm run tabs-copy` — take again from `../TABS` (read only) what is copied from it, with the clashing requirement ids renamed (`tools/tabs/uids.json`)
+- `npm run tabs-copy` — take again from `../TABS` (read only, at the commit `tools/tabs/uids.json` declares) what is copied from it, with the clashing requirement ids renamed (`tools/tabs/uids.json`)
 - `strictdoc export . --output-dir <dir outside the project>` — requirements site and traceability
 
 ## Required with every change
