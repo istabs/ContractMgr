@@ -266,6 +266,11 @@ in the tender every entry imported, so that one edited or deleted afterwards, in
 application, is not offered again; an entry in the tender's journal, or shared
 with the tender, with the same source counts as received. It shall never change or delete an
 entry that exists. An entry not chosen is offered again by the next check.
+While another tender file is not fully known (not understood, read with something
+left out, or in use), it may hold an entry shared with the tender: the tender is
+then not compared when there are entries to import, and the application says which
+file to fix. The id given to an imported entry is one that no tender's journal has. A link
+written [[kind:key]] in the text or the notes works as in any entry of the journal.
 <<<
 
 [REQUIREMENT]

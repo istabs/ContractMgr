@@ -490,3 +490,19 @@ test('the demonstration has entries to import, and WABS would write them as they
   const rev = await SS.check(repo, WF.readOnly(new ST.MemoryStorage(ex.wabs, 'demo')), ['2']);
   assert.deepEqual(rev.tenders[0].rows.filter(TP.isEntry).map((r) => [r.date, r.by_name]), [['2026-01-28', 'Ana Ferreira'], ['2026-02-12', 'Rui Santos']]);
 });
+
+test('a link written [[kind:key]] in WABS is text in the review and, once imported, a link of the journal to a page of the application only', async () => {
+  const text = 'Ver [[tender:u1|Atas <b>]] e [[report:budget]] e [[tender:nope|x]]', body = 'Nota [[tender:u1]]\n[[supplier:zz|"><img>]]';
+  const w = await world({ texts: jdata(), wabs: jwabs([{ el: 'Activity_1ubgbsy', id: 'j1', at: E[0].at, text, body }]) });
+  await syncNow(w);
+  const review = w.page('s1');
+  assert.match(review, /<td>Ver \[\[tender:u1\|Atas &lt;b&gt;\]\] e \[\[report:budget\]\] e \[\[tender:nope\|x\]\]<details>/);
+  assert.doesNotMatch(review, /class="jlink/);
+  await applyNow(w, { 'j:j1': 'on' });
+  assert.equal(w.tender('s1').journal[0].description, text, 'stored as written in WABS');
+  const out = w.page('s1');
+  assert.match(out, /Ver <a class="jlink jlink-tender" href="#\/tenders\/u1">Atas &lt;b&gt;<\/a> e <a class="jlink jlink-report" href="#\/budget">Budget<\/a> e <span class="jlink jlink-missing" title="Not found">x<\/span>/);
+  assert.match(out, /<p>Nota <a class="jlink jlink-tender" href="#\/tenders\/u1">1\/UMC\/2026 - Sem sync<\/a><br><span class="jlink jlink-missing" title="Not found">&quot;&gt;&lt;img&gt;<\/span><\/p>/);
+  assert.deepEqual((out.match(/class="jlink[^>]*href="[^"]*"/g) || []).filter((a) => !/href="#\//.test(a)), [], 'no link leaves the application');
+  assert.doesNotMatch(out, /<img|<b>/);
+});

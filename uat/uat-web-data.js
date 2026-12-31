@@ -954,6 +954,9 @@ window.UAT_DATA = {
         { id: "WEB-SYN-016", title: "The mark WABS in the journal",
           steps: ["After WEB-SYN-014, open the tender's page as administrator, editor and viewer and point at WABS after the imported line, then click it", "With a real folder, remove url from wabs-sync.toml and reload", "With a real folder, remove the binding whose type is journal, reload and press Sync"],
           expected: "Only imported lines have the mark; its tooltip names the instance and the activity, and it opens the instance in WABS in a new tab. Without url it is text and no link. Without the binding the review has no journal entries and the lines already imported stay (SYN-0020, SYN-0023)." },
+        { id: "WEB-SYN-017", title: "Entries wait for a tender file that has a problem",
+          steps: ["With a real folder whose wabs-sync.toml binds the journal and a marked tender with entries to import, open the file of another tender in a text editor and delete a quote, then press Sync on the marked tender", "Put the quote back and press Sync again", "Break the other file again and press Sync on a marked tender with no entry to import"],
+          expected: "The review says the journal entries of WABS can't be imported while that file is not understood, since it may hold one of them, and nothing is written. With the file fixed the entries are offered. A tender with nothing to import is compared, and its dates sync, whatever the other file (SYN-0021)." },
       ],
     },
     {
