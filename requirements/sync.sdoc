@@ -29,7 +29,8 @@ UID: SYN-0003
 TITLE: What a binding can translate
 STATEMENT: >>>
 The application shall translate the bindings that its version supports and
-report every other one as a warning, leaving it out. This version supports one:
+report every other one as a warning, leaving it out. This version supports two:
+the journal of the activities to the tender's journal (SYN-0020), and
 the completion of an activity of the instance to the real date of a phase of the
 tender, as the day of the completion's moment in the organisation's time zone; an
 activity never completed, reopened or skipped gives an empty date, and one forced
@@ -59,8 +60,8 @@ STATEMENT: >>>
 To compare a tender, the application shall find its instance in the WABS folder as
 WABS does (in the folder of its workflow and the folders inside it, at most 32
 levels deep and 10 000 folders per workflow, the first one found counting) and read
-only stored facts of its file: its id, workflow, title and the completion of its
-activities. The instance read shall be the one the tender names when it is
+only stored facts of its file: its id, workflow, title, the completion of its
+activities and, when it is bound, their journal (SYN-0020). The instance read shall be the one the tender names when it is
 compared. It shall not
 compare the tender, and shall say why, when there is no binding file or it is not
 understood, it binds nothing of the tender's workflow, the tender names no
@@ -87,7 +88,7 @@ UID: SYN-0007
 TITLE: Needs sync
 STATEMENT: >>>
 A tender shall need sync when any of its bound fields is to update or in
-conflict. A date already typed in the tender shall never be replaced at its first
+conflict, or an entry of the bound journal has not been imported (SYN-0021). A date already typed in the tender shall never be replaced at its first
 sync without its conflict being shown.
 <<<
 
@@ -221,4 +222,47 @@ and instance, each date taken from WABS (the old and the new value) and each
 conflict whose choice was to keep the tender's value. A tender whose dates do
 not change (only what is remembered of the last sync does) gets no line. The
 line has at most 300 characters.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0019
+TITLE: Where an imported journal entry came from
+STATEMENT: >>>
+An entry of a tender's journal shall be able to hold its source, the WABS
+workflow, instance, activity and entry it was imported from, written
+wabs:<workflow>/<instance>/<activity>/<entry>. It is optional and left out when
+empty, so a tender without imported entries is written exactly as before.
+A source of another form shall be reported as a warning and kept as written, and
+counts as none. Editing the entry keeps its source.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0020
+TITLE: Reading the journal of the activities
+STATEMENT: >>>
+The binding file shall be able to bind, once per workflow, the journal of all the
+activities of its instances to the tender's journal. Only then shall the
+application read those entries: the id, the moment, the name of the author, the
+text and the notes of each. The text is taken as one line of at most 300
+characters and the name as at most 150. A tender shall not be compared, and the application
+shall say where and why, when an entry has no id the application accepts, no text
+or no moment with its zone, a value of another type or notes too long for the
+journal, when two entries of the instance have the same id, when an activity with entries
+has a name that is not an activity's id, or when there are more than 2 000 entries.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0021
+TITLE: Importing journal entries, once
+STATEMENT: >>>
+The review of a tender shall list each entry of the bound journal that the tender
+has not received, oldest first, and Apply shall add to the tender's journal, in
+the same write as its dates, those the person chose (all of them when no choice is
+given): a note with the day of its moment in the organisation's time zone, its
+moment, its text, its notes as paragraphs of escaped text, its author's name (or
+the person acting, when it has none) and its source (SYN-0019). It shall remember
+in the tender every entry imported, so that one edited or deleted afterwards, in either
+application, is not offered again; an entry in the tender's journal, or shared
+with the tender, with the same source counts as received. It shall never change or delete an
+entry that exists. An entry not chosen is offered again by the next check.
 <<<

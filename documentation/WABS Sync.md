@@ -2,9 +2,11 @@
 
 How the real dates of a tender's phases come from the WABS instance that runs its procedure, without tying the two applications together. WABS keeps how the procedure runs, step by step; ContractMgr2 keeps the tender in the portfolio. The sync is manual: a person asks for it, sees what would change, and applies it.
 
-The rules are SYN-0001 to SYN-0016 (`requirements/sync.sdoc`). The format is in [Data Format](Data%20Format.md#wabs-synctoml). The code is `app/js/domain/sync.js` (pure), `app/js/services/sync.js` (the only part that writes) and the sync fields of `save_tender` in `app/js/services/tenders.js`; the screens are in `app/js/ui/pages/tenders.js` and `app/js/ui/wabs-folder.js`.
+The rules are SYN-0001 to SYN-0021 (`requirements/sync.sdoc`). The format is in [Data Format](Data%20Format.md#wabs-synctoml). The code is `app/js/domain/sync.js` (pure), `app/js/services/sync.js` (the only part that writes) and the sync fields of `save_tender` in `app/js/services/tenders.js`; the screens are in `app/js/ui/pages/tenders.js` and `app/js/ui/wabs-folder.js`.
 
 Status: the format, the adapter and the services (milestone S1 of [PLAN.md](../PLAN.md#sync-with-wabs)) and the screens of one tender (S2, version 1.3.0) are built: the WABS folder, the form's group, the tender page's line, Sync, the review and Apply. The page for many tenders at once (S3, version 1.4.0) is built too. The binding file is still written by hand.
+
+The import of the activities' journal has its format, adapter and services (B1 of [PLAN.md](../PLAN.md#the-journal-of-wabs-activities)); its screens come with B2. Until then a workflow whose journal is bound shows the entries as plain rows of the review, and Apply imports all of them.
 
 ## Two folders, one direction
 
@@ -33,11 +35,12 @@ to = "phases.start.real_on"
 type = "date"
 ```
 
-The adapter is driven by a table of what it can translate. This version has one row:
+The adapter is driven by a table of what it can translate. This version has two rows:
 
 | `type` | `from` | `to` | Translation |
 |---|---|---|---|
 | `date` | `activities.<element>.done` | `phases.<phase>.real_on` | the moment the activity was completed, as a day in the organisation's time zone (`settings.toml`, Europe/Lisbon by default; `days.parts`). An activity never completed, reopened or skipped is empty |
+| `journal` | `activities.*.journal` | `journal` | each entry of the journals of all the activities, as a note of the tender's journal ([below](#the-journal-of-the-activities-syn-0019-to-syn-0021)) |
 
 WABS writes a completion moment for a skipped activity too, with `skipped = true`. The step did not happen, so it gives an empty date. A forced activity (`forced = true`) counts as completed. A cancelled instance is compared as any other: the steps completed before it was cancelled did happen. These three were decided with the user after the review of S1.
 
@@ -57,7 +60,7 @@ A WABS id, from a tender or from the binding file, is used to build a path only 
 
 The instance is searched as WABS's `scanInstances` does. It may be at the top of `instances/<workflow>/` or in any folder inside it. In each folder, the files come before the folders, both in the order of their names, and folders whose name starts with a dot are skipped. When an id is found again in another folder, the first one counts. A hostile WABS folder can't hang the page: the search stops at 32 levels and at 10 000 folders per workflow, so a huge workflow stops only its own tenders. The folders of a workflow are walked once per check, however many tenders use it. The WABS folder itself is listed first, once per check. A folder inside it that is missing lists as empty, so without this a WABS folder that was moved or is not connected would read as "instance not found".
 
-The file is read with the same 5 MB limit as the data folder's files, so a larger one is never loaded into memory. Of its contents, only `schema` (a missing one is 1, as WABS reads it), `id`, `workflow`, `title`, `updated` and `activities.<element>.done` are used. `done` must be a date and time with its zone, as WABS writes it (or the same as text, or empty text). A day alone, a local time, a number, a list or a table is refused. A key named `__proto__`, `constructor` or `toString` is an activity like any other.
+The file is read with the same 5 MB limit as the data folder's files, so a larger one is never loaded into memory. Of its contents, only `schema` (a missing one is 1, as WABS reads it), `id`, `workflow`, `title`, `updated`, `activities.<element>.done` and, when it is bound, `activities.<element>.journal` are used. `done` must be a date and time with its zone, as WABS writes it (or the same as text, or empty text). A day alone, a local time, a number, a list or a table is refused. A key named `__proto__`, `constructor` or `toString` is an activity like any other.
 
 A tender that can't be compared is listed with its reason, and nothing is written for it:
 
@@ -88,6 +91,51 @@ For each bound field: **S** is the WABS value translated, **B** the value rememb
 
 A tender **needs sync** when any field is *update* or *conflict*. At the first sync B is empty. A date typed by hand that equals WABS's is in sync. One that differs is a conflict. A date typed for an activity WABS has not completed is "edited here". So a typed date is never overwritten without being shown. After "keep", B is WABS's value, and the next check says "edited here" until WABS changes again.
 
+## The journal of the activities (SYN-0019 to SYN-0021)
+
+WABS (3.31.0 or later) keeps a journal in each activity of an instance. Each application writes only in its own folder: WABS keeps the entry in its instance file, and ContractMgr2 imports it in the sync. WABS also reads the tenders, to say of each entry whether it has reached the tender's journal, so what follows is a contract between the two (it is in WABS's README too).
+
+```toml
+# instances/<workflow>/.../<instance>.toml, written by WABS
+[[activities.Activity_1ubgbsy.journal]]
+id = "jmbx2k4w1"
+at = 2026-12-31T10:15:00Z
+by_name = "Ana Ferreira"
+text = "Esclarecimentos pedidos à UMC"
+body = "Por telefone."
+
+# tenders/<id>.toml, written by ContractMgr2 on Apply
+[synced]
+"journal.jmbx2k4w1" = "Activity_1ubgbsy"
+
+[[journal]]
+id = "n0mbx2k4w1a7f3q"
+date = 2026-12-31
+author_name = "Ana Ferreira"
+created_at = 2026-12-31T10:15:00Z
+description = "Esclarecimentos pedidos à UMC"
+source = "wabs:<workflow>/<instance>/Activity_1ubgbsy/jmbx2k4w1"
+body = "<p>Por telefone.</p>"
+```
+
+It is asked for by one more binding per workflow in `wabs-sync.toml`. Without it the entries are not even read, and everything is as it was:
+
+```toml
+[[bindings]]
+workflow = "cprev-template"
+from = "activities.*.journal"
+to = "journal"
+type = "journal"
+```
+
+**An entry is imported once and is then the tender's.** It has no S, B and T: the only question is whether the tender has received it. It has when `[synced]` remembers its id, or when an entry of the tender's journal (its own, or one another lot shares with it) has it as `source`. Otherwise it is a row of the review with the verdict `new`, after the dates, and the tender needs sync. Changing or deleting an entry afterwards, in WABS or here, changes nothing on the other side, and an entry deleted here does not come back. Pointing the tender at another instance clears `[synced]` (SYN-0010). If it is pointed back, the entries still in its journal are known by their `source`, but those deleted from it are offered again.
+
+**What is written.** `date` is the day of `at` in the organisation's time zone, `created_at` is `at`, `description` is `text`, and `author_name` is `by_name`, or the person who applies when there is none; `by`, an id of WABS's people, is not used, and the entry has no `author`. `body` is plain text in WABS: it is escaped, made into paragraphs and passed through the sanitiser of the notes, so markup in it is shown, not obeyed. The line *Synced with WABS…* (SYN-0018) is still about dates only.
+
+**What is refused.** An instance with an entry that is not as WABS writes it is not compared at all, dates included, and the reason gives its place: no id (or one that is not up to 40 lower-case letters, digits and hyphens), no text, a moment without its zone, a value of another type, notes that would pass the 100 000 characters of the journal, an id used twice, an activity whose name is not a BPMN id, or more than 2 000 entries. Nothing is dropped in silence.
+
+**Several tenders of one instance** (lots) each receive their own copy.
+
 ## The review and Apply (SYN-0008)
 
 **The journal (SYN-0018).** When Apply changes a date of a tender, the same write adds a line to the tender's journal (an event without states, signed by the person acting, as *Archived* is): *Synced with WABS (workflow / instance): Início (real date): 2026-12-10 → 2026-12-14*, with a `; `-separated part for each date, and *kept <date> (WABS <date>)* for a conflict whose choice was to keep. A tender whose dates don't change (only what is remembered does) gets no line. The line is cut at 300 characters, the size of the text of an event.
@@ -95,7 +143,7 @@ A tender **needs sync** when any field is *update* or *conflict*. At the first s
 `services/sync.js`:
 
 - `check(repo, wabs, ids)` reads the data folder again, then each instance. It then compares on the model of that moment, so one review sees one state of the folder. A tender whose workflow or instance changed while its instance was read fails, so it is never compared with another instance's values. `ids` null means every tender marked for sync and not archived. Named ids are checked even when archived. It returns `{at, tenders}`; each entry has its `status` (`needs-sync`, `in-sync` or `failed`), its `reason`, its `rows` (`to`, `from`, `wabs`, `synced`, `tender`, `verdict`), the instance's `title` and `path`, and `writes`, whether Apply would change the file. Apply can change the file even when the tender is in sync: B catching up, or a new title. Nothing is written by a check.
-- `apply(repo, wabs, actor, review, picks)` takes `picks`, `[{id, choices: {field: 'wabs'|'keep'}}]`, and needs an editor or an administrator. It is refused, with nothing written, when a pick is not in the review or could not be compared, or a conflict has no choice. It reads both folders again and compares as `check` does. If any value compared (S, B or T of a row, the instance's title or path, the status) differs from the review, it is refused with nothing written: "… changed since the check, in the data folder or in WABS, so nothing was saved. Check again." (`Stale`, with the paths of the tenders).
+- `apply(repo, wabs, actor, review, picks)` takes `picks`, `[{id, choices: {field: 'wabs'|'keep'}}]`, and needs an editor or an administrator. A pick may also have `journal`, the list of the ids (in WABS) of the entries to import; without it all those of the review are. It is refused, with nothing written, when a pick is not in the review or could not be compared, a conflict has no choice, or an entry to import is not in the review. It reads both folders again and compares as `check` does. If any value compared (S, B or T of a row, anything of a journal entry, the instance's title or path, the status) differs from the review, it is refused with nothing written: "… changed since the check, in the data folder or in WABS, so nothing was saved. Check again." (`Stale`, with the paths of the tenders).
 - Each tender that changes is then one `repo.save`, in the order of the picks. A tender that would not change is not written (`unchanged`). The dates written are days the form would accept (`translate` refuses any other), and `synced_at` is the moment of the review. When a write fails, the tenders written before it stay written. The error is `SyncFailed` when none was written, or `SyncPartial` when some were; it gives `written` and `failed` and says, for example, "tenders/a.toml saved, but tenders/b.toml could not be saved: …". Trying again finds the written ones in sync and writes only the rest. A refresh between two saves that changes a tender still to write is caught too. Just before its save, the tender must still be marked for the same workflow and instance, with the values compared. Otherwise it stops there, as a failure in the middle. The repository's own conflict check also refuses a file changed outside.
 
 ## The screens (S2, SYN-0011 to SYN-0014)
@@ -128,6 +176,11 @@ Version 1.2.0 and earlier do not know the sync fields or the binding file:
 - A marked tender is shown with its problems ("is not a field of this file") and is not written, so nothing is lost.
 - `wabs-sync.toml` is reported as "not a file of the application", with the advice to move it out of the data folder. That advice must not be followed while others use 1.3.0 or later: their sync stops without the file, and their forms lose the *Sync with WABS* group.
 
+Up to version 1.15.1 the journal binding and `source` are not known:
+
+- the binding is a warning, "which this version does not support; it is left out", and the dates sync as before;
+- a tender with an imported entry is shown with a problem (`source` "is not a field of this file") and is not written, so nothing is lost, but it can't be edited there. Everyone who shares the folder should update before the journal is bound.
+
 The installed application updates itself (UI-0028).
 
 ## Tests
@@ -145,4 +198,5 @@ The installed application updates itself (UI-0028).
 - skipped, forced and cancelled steps of WABS;
 - Apply: each choice, a stale review for each thing that can change, and a failed write first and in the middle;
 - the WABS folder: never written;
-- `save_tender`: the sync fields with each role.
+- `save_tender`: the sync fields with each role;
+- the journal of the activities: the format of `source`; the binding, and nothing read without it; zero, one and many entries; imported once, then edited or deleted on either side; known by `source` alone; another instance and back; lots, with their own copies and with a shared entry; a choice of entries; every way an entry is refused; markup, long texts and names of object members; a stale review for each part of an entry; an entry received between two saves; a failed write first and in the middle.

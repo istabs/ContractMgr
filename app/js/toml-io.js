@@ -58,7 +58,12 @@
   var MOST = Number.MAX_SAFE_INTEGER;
   var LINK = /^[a-z]{1,20}:[a-z0-9][a-z0-9-]{0,39}$/; // kind:id (LNK-0001)
   // A key of [synced]: a field of the tender, as a path ("phases.go.real_on"): a name, then names or ids (SYN-0001)
+  // or an entry imported from the journal of a WABS activity ("journal.jmbx2k4w1", SYN-0021)
   var SYNCED_KEY = /^[a-z][a-z0-9_]{0,39}(?:\.[a-z0-9][a-z0-9_-]{0,39}){0,3}$/;
+  // Where an entry imported from WABS came from: wabs:<workflow>/<instance>/<element>/<id of the entry there>. The
+  // element is the id of a BPMN activity, which may have letters of any alphabet.
+  // @relation(SYN-0019, scope=line)
+  var SOURCE = /^wabs:([A-Za-z0-9_][A-Za-z0-9._-]{0,199})\/([A-Za-z0-9_][A-Za-z0-9._-]{0,199})\/([\p{L}_][\p{L}\p{M}\p{N}_.\u00b7-]{0,199})\/([a-z0-9][a-z0-9-]{0,39})$/u;
 
   /* ---------------------------------- schemas ---------------------------------- */
 
@@ -156,7 +161,9 @@
         // what the last sync copied, by field of the tender ("phases.go.real_on"): text, '' not written (SYN-0001)
         { name: 'synced', keys: SYNCED_KEY, value: str('value') }],
       arrays: [
-        { name: 'journal', sort: by('date'), fields: JOURNAL.concat([f('also', 'ids'), str('body')]) },
+        { name: 'journal', sort: by('date'), fields: JOURNAL.concat([f('also', 'ids'),
+          str('source', { pattern: SOURCE, like: 'wabs:<workflow>/<instance>/<activity>/<entry>' }), // @relation(SYN-0019, scope=line)
+          str('body')]) },
         { name: 'events', sort: by('at'), fields: EVENT }
       ]
     },
@@ -424,10 +431,12 @@
   // @relation(TND-0009, scope=function)
   // @relation(ACT-0008, scope=function)
   // @relation(TSK-0002, scope=function)
+  // @relation(SYN-0019, scope=function)
   function checkRules(field, value, where, report) {
     if (field.type === 'str') {
       if (field.max && U.charLength(value) > field.max) report('warning', where, 'is longer than ' + field.max + ' characters');
       if (field.nonblank && !U.collapse(value)) report('warning', where, 'is blank');
+      if (field.pattern && value && !field.pattern.test(value)) report('warning', where, 'is ' + show(value) + ', not ' + field.like);
     }
     if (field.type === 'strs') {
       value.forEach(function (x, i) {
@@ -924,7 +933,7 @@
 
   return {
     SCHEMAS: SCHEMAS, DEFAULT_TIME_ZONE: DEFAULT_TIME_ZONE, STATES: STATES, PHASES: PHASES, ROLES: ROLES, FORECAST_DISTS: FORECAST_DISTS, MAX_FILE: MAX_FILE,
-    STATUSES: STATUSES, PRIORITIES: PRIORITIES, COLOURS: COLOURS, UNITS: UNITS, WEEKDAYS: WEEKDAYS, LINK: LINK, FOLDERS: FOLDERS, CALENDAR: CALENDAR,
+    STATUSES: STATUSES, PRIORITIES: PRIORITIES, COLOURS: COLOURS, UNITS: UNITS, WEEKDAYS: WEEKDAYS, LINK: LINK, SOURCE: SOURCE, FOLDERS: FOLDERS, CALENDAR: CALENDAR,
     IMAGE_EXTS: IMAGE_EXTS, impossibleDate: impossibleDate, parseFile: parseFile, imageFile: imageFile, roleOf: roleOf, serialize: serialize, pathOf: pathOf,
     kindOf: kindOf, emptyOf: emptyOf, pathFile: pathFile, unreadableFile: unreadableFile, notTextFile: notTextFile, problemList: problemList, overLimit: overLimit
   };

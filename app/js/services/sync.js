@@ -7,10 +7,12 @@
  *   check(repo, wabs, ids)                the review of the tenders `ids` (all marked tenders not archived when null):
  *                                         {at, tenders: [entry]}; an entry is {id, workflow, instance, path, title,
  *                                         status: 'needs-sync'|'in-sync'|'failed', reason, rows, writes}
- *   apply(repo, wabs, actor, review, picks)  picks: [{id, choices: {to: 'wabs'|'keep'}}]: one file written per tender
- *                                         that changes, in order; returns {written, unchanged} (ids)
+ *   apply(repo, wabs, actor, review, picks)  picks: [{id, choices: {to: 'wabs'|'keep'}, journal: [ids]}]: one file
+ *                                         written per tender that changes, in order; returns {written, unchanged} (ids)
  *
- * A tender whose dates change gets a line in its journal (SYN-0018): what was taken from WABS and what was kept.
+ * A tender whose dates change gets a line in its journal (SYN-0018): what was taken from WABS and what was kept. The
+ * entries of the activities' journals are imported as entries of the tender's (SYN-0021): `journal` of a pick has the
+ * ids (in WABS) of those to import, and all of the review's when it is left out.
  *
  * Apply does the comparison again on the folders as they are now; when anything differs from the review (a value of
  * the tender, of the instance, the instance's title) it is refused and nothing is written: the person checks again.
@@ -19,6 +21,7 @@
 // @relation(SYN-0008, scope=file)
 // @relation(SYN-0009, scope=file)
 // @relation(SYN-0018, scope=file)
+// @relation(SYN-0021, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../util.js') : root.CM.util, node ? require('../toml-io.js') : root.CM.tomlIo, node ? require('../domain/sync.js') : root.CM.sync,
@@ -162,6 +165,9 @@
     return '';
   }
 
+  // The journal of tender `id`, with the entries it shares that are in another tender's file.
+  function entriesOf(m, id) { return (m.refs.journalOfTender.get(id) || []).map(function (x) { return x.entry; }); }
+
   // The entry of the review for tender `id`, from the model `m` and what `load` gave (synchronous).
   function judge(m, id, loaded, now) {
     var t = m.tender.get(id), why = precondition(m, id, t);
@@ -175,13 +181,13 @@
     if (why) { entry.reason = why; return entry; }
     entry.path = loaded.path;
     entry.title = loaded.inst.title;
-    var r = S.compare(t, m.sync.byWorkflow.get(t.sync_workflow), loaded.inst, m.timeZone);
+    var r = S.compare(t, m.sync.byWorkflow.get(t.sync_workflow), loaded.inst, m.timeZone, entriesOf(m, id));
     if (r.error) { entry.reason = loaded.path + ' ' + r.error + '.'; return entry; }
     entry.rows = r.rows; // a date is a day the tender's form would take: translate refuses any other
     entry.status = S.needsSync(r.rows) ? 'needs-sync' : 'in-sync';
     var keep = {};
     r.rows.forEach(function (x) { if (x.verdict === 'conflict') keep[x.to] = 'keep'; });
-    entry.writes = S.applied(t, r.rows, keep, loaded.inst.title, now).changed;
+    entry.writes = r.rows.some(function (x) { return x.kind === 'journal'; }) || S.applied(t, r.rows, keep, loaded.inst.title, now).changed;
     return entry;
   }
 
@@ -223,7 +229,7 @@
 
   // What the review compared, to tell whether anything changed since.
   function compared(e) {
-    return JSON.stringify([e.status, e.path, e.title, e.rows.map(function (r) { return [r.to, r.wabs, r.synced, r.tender, r.verdict]; })]);
+    return JSON.stringify([e.status, e.path, e.title, e.rows.map(function (r) { return [r.to, r.wabs, r.synced, r.tender, r.verdict].concat(r.kind === 'journal' ? [r.source, r.at, r.date, r.body, r.by_name] : []); })]);
   }
 
   var tenderFile = function (t) {
@@ -234,17 +240,18 @@
 
   // Write what the person accepted (SYN-0008): for each pick, the tender after Apply, one save each, in the order of
   // the picks; a tender that would not change is not written. Refused, with nothing written, when a pick is not in the
-  // review or could not be compared, a conflict has no choice, or anything compared changed since the review (the
+  // review or could not be compared, a conflict has no choice, a journal entry to import is not in the review, or anything compared changed since the review (the
   // folders are read again first). When a write fails, those before it stay written: the error says which (written,
   // failed).
   // @relation(SYN-0008, scope=function)
   // @relation(SYN-0009, scope=function)
+  // @relation(SYN-0021, scope=function)
   async function apply(repo, wabs, actor, rev, picks) {
     C.need(actor, 'editor');
     if (!rev || !Array.isArray(rev.tenders) || !Array.isArray(picks) || !picks.length) throw syncError('Choose the tenders to sync.');
     var byId = new Map();
     rev.tenders.forEach(function (e) { byId.set(e.id, e); });
-    var ids = [], choices = new Map();
+    var ids = [], choices = new Map(), journals = new Map();
     picks.forEach(function (p) {
       var id = p && typeof p.id === 'string' ? p.id : '', e = U.isId(id) ? byId.get(id) : undefined;
       if (!e) throw syncError('Tender ' + id + ' is not in the review. Check again.');
@@ -254,6 +261,7 @@
       var c = Object.create(null); // a choice named __proto__ is only a key
       if (p.choices && typeof p.choices === 'object') Object.keys(p.choices).forEach(function (k) { c[k] = p.choices[k]; });
       choices.set(id, c);
+      journals.set(id, journalOf(p, e));
       e.rows.forEach(function (r) {
         if (r.verdict === 'conflict' && c[r.to] !== 'wabs' && c[r.to] !== 'keep') throw syncError('Choose WABS or keep for every field in conflict.');
       });
@@ -274,10 +282,11 @@
         // a refresh between two saves may have brought a change of this tender: the file's own conflict check refuses
         // a change made outside, and one seen in the model is refused here
         if (!t) throw new Error('it no longer exists');
-        var after = S.applied(t, rowsNow(t, e), choices.get(id), e.title, now.at);
+        var rows = rowsNow(repo.model, t, e), signer = C.actorName(repo.model, actor);
+        var after = S.applied(t, rows, choices.get(id), e.title, now.at, { ids: journals.get(id), newId: function () { return repo.newId(); }, author: signer });
         if (!after.changed) { unchanged.push(id); continue; }
-        var line = journalText(t, rowsNow(t, e), choices.get(id), e.title), next = after.tender;
-        if (line) next = Object.assign({}, next, { events: next.events.concat([{ id: repo.newId(), at: repo.instant(), author: C.actorName(repo.model, actor),
+        var line = journalText(t, rows, choices.get(id), e.title), next = after.tender;
+        if (line) next = Object.assign({}, next, { events: next.events.concat([{ id: repo.newId(), at: repo.instant(), author: signer,
           from_state: '', to_state: '', text: line }]) });
         await repo.save([tenderFile(next)]);
         written.push(id);
@@ -292,6 +301,18 @@
       }
     }
     return { written: written, unchanged: unchanged };
+  }
+
+  // The ids of the journal entries a pick imports, a Set: those it names, each one of the review, or all of the review's.
+  // @relation(SYN-0021, scope=function)
+  function journalOf(p, e) {
+    var all = new Set(e.rows.filter(function (r) { return r.kind === 'journal'; }).map(function (r) { return r.id; }));
+    if (p.journal === undefined || p.journal === null) return all;
+    if (!Array.isArray(p.journal)) throw syncError('Choose the journal entries to import.');
+    p.journal.forEach(function (id) {
+      if (!all.has(id)) throw syncError('Journal entry ' + String(id) + ' is not in the review. Check again.');
+    });
+    return new Set(p.journal);
   }
 
   // The line of the tender's journal for a sync that changed a date (SYN-0018): each date taken from WABS, and each
@@ -311,11 +332,16 @@
     return chars.length > 300 ? chars.slice(0, 299).join('') + '…' : text;
   }
 
-  // The rows of entry `e` for the tender as it is now; refused when it is no longer marked for that instance, or its
-  // values are no longer those compared.
-  function rowsNow(t, e) {
+  // The rows of entry `e` for the tender as it is now; refused when it is no longer marked for that instance, its
+  // values are no longer those compared, or it received one of the journal entries meanwhile.
+  function rowsNow(m, t, e) {
     if (!t.sync || t.sync_workflow !== e.workflow || t.sync_instance !== e.instance) throw new Error("'" + title(t) + "' changed meanwhile; check again");
+    var had = S.imported(t, entriesOf(m, t.id));
     return e.rows.map(function (r) {
+      if (r.kind === 'journal') {
+        if (had.has(r.id)) throw new Error("'" + title(t) + "' changed meanwhile; check again");
+        return r;
+      }
       var b = { to: r.to, phase: r.phase };
       if (S.tenderValue(t, b) !== r.tender || S.syncedValue(t, b) !== r.synced) throw new Error("'" + title(t) + "' changed meanwhile; check again");
       return r;

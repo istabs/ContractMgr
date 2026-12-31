@@ -320,8 +320,8 @@
   }
 
   // Plain text (an old Details, an imported note) as notes: paragraphs at blank lines, line breaks inside.
-  // It served JRN-0007, withdrawn in ContractMgr2 (the conversion was done in the database that is migrated): kept
-  // with the original's vectors, called by nothing in the application.
+  // It served JRN-0007, withdrawn in ContractMgr2 (the conversion was done in the database that is migrated); it now
+  // turns the notes of an entry imported from WABS, which are plain text, into notes of the journal (SYN-0021).
   function from_plain(text) {
     text = strip(String(text || '').split('\r\n').join('\n').split('\r').join('\n'));
     if (!text) return '';

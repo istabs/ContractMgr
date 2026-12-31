@@ -8,17 +8,23 @@
  *
  * For each bound field: S, the WABS value translated; B, the value remembered from the last sync ([synced] of the
  * tender); T, the tender's value now. All three are text, '' when empty, so they compare with ===.
+ *
+ * The journal of the activities is the exception: a list, not a field. Each entry the tender has not received is a row
+ * of its own (`kind: 'journal'`, verdict 'new'); once imported it is the tender's, and WABS never changes it again.
  */
 // @relation(SYN-0003, scope=file)
 // @relation(SYN-0005, scope=file)
 // @relation(SYN-0006, scope=file)
+// @relation(SYN-0020, scope=file)
+// @relation(SYN-0021, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var api = factory(node ? require('../../../vendor/smol-toml/smol-toml.js') : root.TOML, node ? require('../util.js') : root.CM.util,
-    node ? require('./days.js') : root.CM.days, node ? require('../toml-io.js') : root.CM.tomlIo);
+    node ? require('./days.js') : root.CM.days, node ? require('../toml-io.js') : root.CM.tomlIo,
+    node ? require('./richtext.js') : root.CM.richtext);
   if (node) module.exports = api;
   else (root.CM = root.CM || {}).sync = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (T, U, D, IO) {
+})(typeof self !== 'undefined' ? self : globalThis, function (T, U, D, IO, RT) {
   'use strict';
 
   var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
@@ -61,7 +67,8 @@
   var PHASES = IO.PHASES;
   var ELEMENT = /^[A-Za-z_][A-Za-z0-9_.-]{0,199}$/; // a BPMN element id (an XML name without ':')
 
-  // What this version can translate. `from` and `to` give what they bind ({element}, {phase}) or null.
+  // What this version can translate. `from` and `to` give what they bind ({element}, {phase}; nothing for the journal,
+  // which is of every activity) or null.
   var TABLE = [{
     type: 'date',
     from: function (from) {
@@ -72,6 +79,11 @@
       var m = /^phases\.([a-z]+)\.real_on$/.exec(to);
       return m && PHASES.indexOf(m[1]) >= 0 ? { phase: m[1] } : null;
     }
+  }, {
+    // @relation(SYN-0020, scope=line)
+    type: 'journal',
+    from: function (from) { return from === 'activities.*.journal' ? { element: '' } : null; },
+    to: function (to) { return to === 'journal' ? { phase: '' } : null; }
   }];
 
   // The binding as the adapter uses it, or null when this version does not support it.
@@ -178,6 +190,83 @@
     return { value: day };
   }
 
+  // ---- the journal of the activities (SYN-0020)
+
+  var MAX_NOTES = 2000; // entries of one instance
+  var TEXT_MAX = 300, NAME_MAX = 150; // characters, as the journal of a tender (Data Format)
+
+  function cut(s, max) { return Array.from(s).slice(0, max).join(''); }
+  function clip(s) { return s.length > 60 ? s.slice(0, 57) + '...' : s; } // a key can be as long as the file
+
+  // The address an imported entry keeps in `source`, and back: {workflow, instance, element, id} or null.
+  // @relation(SYN-0019, scope=function)
+  function sourceOf(workflow, instance, element, id) { return 'wabs:' + workflow + '/' + instance + '/' + element + '/' + id; }
+  // @relation(SYN-0019, scope=function)
+  function parseSource(v) {
+    var m = typeof v === 'string' ? IO.SOURCE.exec(v) : null;
+    return m && isName(m[1]) && isName(m[2]) ? { workflow: m[1], instance: m[2], element: m[3], id: m[4] } : null;
+  }
+
+  // The notes of an entry, plain text in WABS, as notes of the journal: paragraphs, everything else escaped, through
+  // the sanitiser like any other. Throws a RichtextError when they are too long.
+  // @relation(SYN-0021, scope=function)
+  function notesOf(body) { return RT.checked(RT.from_plain(body)); }
+
+  // Every entry of the journals of an instance's activities, oldest first: {notes: [{id, element, at, date, text, body,
+  // by_name}]}, or {error} when one can't be read as WABS writes it. `body` is plain text; `by_name` may be ''.
+  // @relation(SYN-0020, scope=function)
+  function journalNotes(inst, timeZone) {
+    var acts = inst.activities, notes = [], seen = new Set(), names = Object.keys(acts);
+    for (var i = 0; i < names.length; i++) {
+      var el = names[i], a = acts[el], at = 'activities.' + clip(el);
+      if (!isTable(a)) return refused('has ' + at + ' that is ' + show(a) + ', not a table');
+      if (!own(a, 'journal')) continue;
+      if (!Array.isArray(a.journal)) return refused('has ' + at + '.journal that is ' + show(a.journal) + ', not a list of tables');
+      for (var j = 0; j < a.journal.length; j++) {
+        var n = note(a.journal[j], el, at + '.journal[#' + (j + 1) + ']', timeZone);
+        if (n.error) return n;
+        if (seen.has(n.id)) return refused('has two journal entries with the id ' + n.id);
+        seen.add(n.id);
+        if (notes.push(n) > MAX_NOTES) return refused('has more than ' + MAX_NOTES + ' journal entries');
+      }
+    }
+    notes.sort(function (x, y) { return x.at < y.at ? -1 : x.at > y.at ? 1 : U.compareIds(x.id, y.id); });
+    return { notes: notes };
+  }
+
+  function note(e, el, at, timeZone) {
+    if (!isTable(e)) return refused('has ' + at + ' that is ' + show(e) + ', not a table');
+    var get = function (k) { return own(e, k) ? e[k] : ''; };
+    if (!U.isId(get('id'))) return refused('has ' + at + '.id = ' + show(get('id')) + ', not an id');
+    var bad = ['text', 'body', 'by_name'].filter(function (k) { return typeof get(k) !== 'string'; })[0];
+    if (bad) return refused('has ' + at + '.' + bad + ' = ' + show(e[bad]) + ', not text');
+    var text = U.collapse(get('text')), moment = instantOf(get('at'));
+    if (!text) return refused('has ' + at + ' without a text');
+    if (!moment) return refused('has ' + at + '.at = ' + show(get('at')) + ', not a date and time with its zone');
+    var day = D.parts(moment, timeZone).date;
+    if (!U.isDate(day)) return refused('has ' + at + '.at = ' + moment + ', a day (' + day + ') a tender can\'t hold');
+    if (!parseSource(sourceOf('w', 'i', el, e.id))) return refused('has a journal in activities.' + clip(el) + ', which is not the id of an activity');
+    try { notesOf(get('body')); } catch (err) {
+      if (err.name !== 'RichtextError') throw err;
+      return refused('has ' + at + '.body, which is too long for the notes of a journal entry');
+    }
+    return { id: e.id, element: el, at: moment, date: day, text: cut(text, TEXT_MAX), body: get('body'), by_name: cut(U.collapse(get('by_name')), NAME_MAX) };
+  }
+
+  // The ids of the entries the tender has already received from the instance it names: those remembered in [synced]
+  // (also when the entry was deleted since) and those that are in its journal. `entries`: the journal of the tender, with
+  // the entries it shares that are stored in another tender's file; its own file's when left out.
+  // @relation(SYN-0021, scope=function)
+  function imported(t, entries) {
+    var ids = new Set();
+    Object.keys(t.synced || {}).forEach(function (k) { if (k.slice(0, 8) === 'journal.' && t.synced[k]) ids.add(k.slice(8)); });
+    (entries || t.journal || []).forEach(function (e) {
+      var s = parseSource(e.source);
+      if (s && s.workflow === t.sync_workflow && s.instance === t.sync_instance) ids.add(s.id);
+    });
+    return ids;
+  }
+
   // ---- the tender (SYN-0006)
 
   // The tender's value of a bound field, '' when empty.
@@ -201,41 +290,76 @@
   }
 
   // The rows of the review of tender `t` against instance `inst`: [{to, from, type, phase, wabs, synced, tender,
-  // verdict}] in the order of the bindings, or {error} when a value of the instance can't be read.
+  // verdict}] in the order of the bindings, or {error} when a value of the instance can't be read. After them, when the
+  // journal is bound, a row for each entry the tender has not received, oldest first: {kind: 'journal', to:
+  // 'journal.<id>', from, type, id, element, source, at, date, wabs (its text), body, by_name, synced: '', tender: '',
+  // verdict: 'new'}. `entries`: see imported().
   // @relation(SYN-0006, scope=function)
-  function compare(t, list, inst, timeZone) {
-    var rows = [];
+  // @relation(SYN-0021, scope=function)
+  function compare(t, list, inst, timeZone, entries) {
+    var rows = [], journal = null;
     for (var i = 0; i < list.length; i++) {
-      var b = list[i], s = translate(b, inst, timeZone);
+      var b = list[i];
+      if (b.type === 'journal') { journal = b; continue; }
+      var s = translate(b, inst, timeZone);
       if (s.error) return s;
       var bv = syncedValue(t, b), tv = tenderValue(t, b);
       rows.push({ to: b.to, from: b.from, type: b.type, phase: b.phase, wabs: s.value, synced: bv, tender: tv, verdict: verdict(s.value, bv, tv) });
     }
+    if (journal) {
+      var found = journalNotes(inst, timeZone);
+      if (found.error) return found;
+      var had = imported(t, entries);
+      found.notes.forEach(function (n) {
+        if (had.has(n.id)) return;
+        rows.push({ kind: 'journal', to: 'journal.' + n.id, from: 'activities.' + n.element + '.journal', type: 'journal', id: n.id, element: n.element,
+          source: sourceOf(t.sync_workflow, t.sync_instance, n.element, n.id), at: n.at, date: n.date, wabs: n.text, body: n.body, by_name: n.by_name,
+          synced: '', tender: '', verdict: 'new' });
+      });
+    }
     return { rows: rows };
   }
 
-  // Whether the tender needs sync (SYN-0007): a field to update or in conflict.
+  // Whether the tender needs sync (SYN-0007): a field to update or in conflict, or a journal entry to import.
   // @relation(SYN-0007, scope=function)
   function needsSync(rows) {
-    return rows.some(function (r) { return r.verdict === 'update' || r.verdict === 'conflict'; });
+    return rows.some(function (r) { return r.verdict === 'update' || r.verdict === 'conflict' || r.verdict === 'new'; });
+  }
+
+  // The entry of the tender's journal for a row of the review: a note, of the day and the moment it has in WABS, signed
+  // with the name it has there, or `author` when it has none.
+  // @relation(SYN-0021, scope=function)
+  function entryOf(r, id, author) {
+    return { id: id, date: r.date, author: null, author_name: r.by_name || author, kind: 'note', owner: null, due: null, done_at: null, created_at: r.at,
+      description: r.wabs, also: [], source: r.source, body: notesOf(r.body) };
   }
 
   // The tender after Apply (SYN-0008), and whether its file changes: every remembered value becomes the WABS value; the
   // tender's value too for an update, and for a conflict whose choice is 'wabs' ('keep' leaves it). `choices`: {to:
   // 'wabs'|'keep'}; a conflict without one is refused. `title`: the instance's title now; `now`: the moment, written
-  // only when something else changes.
+  // only when something else changes. `take`: the journal entries to import, {ids (a Set of their ids in WABS), newId (a
+  // function), author (who signs those without a name)}; none is imported without it. An entry is only ever added: those
+  // the journal has stay as they are.
   // @relation(SYN-0008, scope=function)
-  function applied(t, rows, choices, title, now) {
-    var phases = Object.assign({}, t.phases), synced = Object.create(null), changed = false;
+  // @relation(SYN-0021, scope=function)
+  function applied(t, rows, choices, title, now, take) {
+    var phases = Object.assign({}, t.phases), synced = Object.create(null), changed = false, added = [];
     Object.keys(t.synced || {}).forEach(function (k) { synced[k] = t.synced[k]; });
     rows.forEach(function (r) {
-      var take = r.verdict === 'update';
+      if (r.kind === 'journal') {
+        if (!take || !take.ids.has(r.id)) return;
+        added.push(entryOf(r, take.newId(), take.author));
+        synced[r.to] = r.element;
+        changed = true;
+        return;
+      }
+      var accept = r.verdict === 'update';
       if (r.verdict === 'conflict') {
         var c = choices && own(choices, r.to) ? choices[r.to] : undefined;
         if (c !== 'wabs' && c !== 'keep') throw new Error('Choose WABS or keep for ' + r.to + '.');
-        take = c === 'wabs';
+        accept = c === 'wabs';
       }
-      if (take && r.tender !== r.wabs) {
+      if (accept && r.tender !== r.wabs) {
         phases[r.phase] = Object.assign({ due_on: null, real_on: null }, phases[r.phase], { real_on: r.wabs || null });
         changed = true;
       }
@@ -247,11 +371,14 @@
     });
     if ((t.sync_title || '') !== title) changed = true;
     if (!changed) return { tender: t, changed: false };
-    return { tender: Object.assign({}, t, { phases: phases, synced: synced, sync_title: title, synced_at: now }), changed: true };
+    var out = Object.assign({}, t, { phases: phases, synced: synced, sync_title: title, synced_at: now });
+    if (added.length) out.journal = t.journal.concat(added);
+    return { tender: out, changed: true };
   }
 
   return {
-    NAME: NAME, MAX_TITLE: MAX_TITLE, TABLE: TABLE, isName: isName, isSafeUrl: isSafeUrl, instanceLink: instanceLink, supported: supported,
+    NAME: NAME, MAX_TITLE: MAX_TITLE, MAX_NOTES: MAX_NOTES, TABLE: TABLE, isName: isName, isSafeUrl: isSafeUrl, instanceLink: instanceLink, supported: supported,
+    sourceOf: sourceOf, parseSource: parseSource, journalNotes: journalNotes, imported: imported,
     bindings: bindings, readInstance: readInstance, translate: translate, tenderValue: tenderValue, syncedValue: syncedValue,
     verdict: verdict, compare: compare, needsSync: needsSync, applied: applied
   };
