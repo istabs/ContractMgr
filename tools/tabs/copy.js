@@ -80,14 +80,13 @@ function requirementsAt(commit) {
   return parse(files.map((f) => show(commit, f)));
 }
 
+const isId = (key) => /^[A-Z]{2,4}-\d{4}$/.test(key);
+
 // The requirements of TABS as they are taken: those of `at`, and those `later` names from their own commit
 function theirs(uids = UIDS) {
   const out = requirementsAt(uids.at), read = new Map();
   for (const [key, commit] of Object.entries(uids.later || {})) {
-    if (!/^[A-Z]{2,4}-\d{4}$/.test(key)) {
-      if (!uids.files.some((f) => pair(f)[0] === key)) throw new Error('later names what is not copied: ' + key);
-      continue;
-    }
+    if (!isId(key)) continue;
     if (!read.has(commit)) read.set(commit, requirementsAt(commit));
     if (!read.get(commit).has(key)) throw new Error(key + ' is not a requirement of TABS');
     out.set(key, read.get(commit).get(key));
@@ -152,6 +151,7 @@ function build(uids = UIDS) {
     for (const p of [from, to]) if (path.isAbsolute(p) || p.includes('\\') || p.split('/').some((x) => x.startsWith('.'))) throw new Error('Not a path of the project: ' + p);
     out[to] = adapt(rename(drop(source(from, uids), uids), uids), to);
   }
+  for (const key of Object.keys(uids.later || {})) if (!isId(key) && !uids.files.some((f) => pair(f)[0] === key)) throw new Error('later names what is not copied: ' + key);
   return out;
 }
 

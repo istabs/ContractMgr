@@ -202,7 +202,8 @@ The system shall alert of each reminder of an open task that is the person's or 
 their own tasks or those of everybody, and another default than the folder's for tasks
 without reminders. While nobody is chosen, every open task counts. Two reminders of a task
 at the same moment shall be one alert, and a reminder at a moment before the task was
-created none. The number of overdue tasks and of those due today shall count the same
+created none; a task all of whose reminders are at such moments shall have one alert, at its
+due moment, unless that is also before it was created. The number of overdue tasks and of those due today shall count the same
 tasks.
 <<<
 

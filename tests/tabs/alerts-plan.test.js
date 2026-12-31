@@ -46,6 +46,50 @@ test('not of a task done, archived or of another person; two at one moment are o
   assert.deepEqual(moments([{ id: '1', due: '0001-01-01', due_time: '00:00', reminders: before(1440) }], { zone: 'Asia/Tokyo' }), [], 'a moment no file can hold');
 });
 
+// Finding 12 of the M8 audit: with "Remind before: 1 day", a task added today for tomorrow morning never reminded.
+// @relation(ALR-0003, scope=function)
+test('a task added after the moment of every one of its reminders reminds once, at its due moment', () => {
+  const t = { id: '1', due: '2027-01-08', created_at: '2027-01-07T10:00:00Z' }, due = ['1 2027-01-08T09:00:00Z'];
+  assert.deepEqual(moments([t], { remind_before: 1440 }), due, 'the default of the folder');
+  assert.deepEqual(moments([t], {}, { before: 1440 }), due, 'the default of this device');
+  assert.deepEqual(moments([{ ...t, reminders: before(1440) }]), due, 'its own');
+  assert.deepEqual(moments([{ ...t, reminders: before(1440, 2880, 10080).concat(at('2027-01-01T00:00:00Z')) }]), due, 'several: once');
+  assert.deepEqual(moments([{ ...t, reminders: at('2027-01-07T09:59:59Z') }]), due, 'only a fixed moment');
+  assert.deepEqual(moments([{ ...t, due_time: '14:30', created_at: '2027-01-07T14:30:01Z' }], { remind_before: 1440 }), ['1 2027-01-08T14:30:00Z'], 'the time of the task');
+  assert.deepEqual(moments([t], { remind_before: 1500, remind_at: '08:00' }), ['1 2027-01-08T08:00:00Z'], 'the hour of the folder');
+  assert.deepEqual(moments([{ ...t, repeat: { every: 1, unit: 'weeks' } }], { remind_before: 1440 }), due, 'one that repeats');
+  const [a] = A.plan(model([t], { remind_before: 1440 }), {});
+  assert.deepEqual([a.key, a.at, a.due_at], ['1@2027-01-08T09:00:00Z', a.due_at, '2027-01-08T09:00:00Z']);
+});
+
+// @relation(ALR-0003, scope=function)
+test('at its due moment only when no reminder is left, and only when there is such a moment after it was added', () => {
+  const t = { id: '1', due: '2027-01-08', created_at: '2027-01-07T10:00:00Z' };
+  assert.deepEqual(moments([{ ...t, reminders: before(1440, 60) }]), ['1 2027-01-08T08:00:00Z'], 'one is left: as it was asked');
+  assert.deepEqual(moments([{ ...t, reminders: before(1440, 0) }]), ['1 2027-01-08T09:00:00Z'], 'the one left is the due moment: one alert');
+  assert.deepEqual(moments([{ ...t, reminders: before(1440).concat(at('2027-01-09T00:00:00Z')) }]), ['1 2027-01-09T00:00:00Z'], 'one left after the due moment');
+  assert.deepEqual(moments([{ ...t, created_at: '2027-01-07T09:00:00Z' }], { remind_before: 1440 }), ['1 2027-01-07T09:00:00Z'], 'added at the very moment');
+  assert.deepEqual(moments([{ ...t, created_at: null }], { remind_before: 1440 }), ['1 2027-01-07T09:00:00Z'], 'no moment of creation');
+  assert.deepEqual(moments([t]), [], 'no default, no reminder');
+  assert.deepEqual(moments([t], { remind_before: 1440 }, { before: null }), [], 'none on this device');
+  assert.deepEqual(moments([{ id: '1', created_at: t.created_at, reminders: at('2027-01-01T00:00:00Z') }]), [], 'no due date');
+  assert.deepEqual(moments([{ ...t, created_at: '2027-01-08T09:00:00Z' }], { remind_before: 1440 }), ['1 2027-01-08T09:00:00Z'], 'added at the due moment');
+  assert.deepEqual(moments([{ ...t, created_at: '2027-01-08T09:00:01Z' }], { remind_before: 1440 }), [], 'added when already overdue, or by a clock that far ahead');
+  assert.deepEqual(moments([{ ...t, status: 'done' }, { ...t, id: '2', archived: true }], { remind_before: 1440 }), []);
+  assert.deepEqual(moments([{ ...t, assignee: '8' }], { remind_before: 1440, people: ['7', '8'] }, { person: '7' }), [], 'of another person');
+  assert.deepEqual(moments([{ id: '1', due: '0001-01-01', due_time: '00:00', created_at: '0001-01-01T00:00:00Z', reminders: before(1440) }], { zone: 'Asia/Tokyo' }), [], 'a moment no file can hold');
+});
+
+// @relation(ALR-0003, scope=function)
+test('the reminder at the due moment waits, shows once and is dismissed as any other', () => {
+  const list = A.plan(model([{ id: '1', due: '2027-01-08', created_at: '2027-01-07T10:00:00Z' }], { remind_before: 1440 }), {}), key = '1@2027-01-08T09:00:00Z';
+  assert.deepEqual(A.coming(list, state(), '2027-01-07T10:00:00Z').map((x) => x.at), ['2027-01-08T09:00:00Z']);
+  assert.deepEqual(A.check(list, state(), '2027-01-08T08:59:59Z'), { show: [], passed: [], next: '2027-01-08T09:00:00Z' });
+  assert.deepEqual(tasks(A.check(list, state(), NOW)), [key]);
+  assert.deepEqual(tasks(A.check(list, A.shown(state(), [key], NOW), NOW)), []);
+  assert.deepEqual([A.waiting(list, state(), NOW).length, A.waiting(list, A.dismiss(state(), '1', NOW), NOW).length], [1, 0]);
+});
+
 const NOW = '2027-01-08T10:00:00Z';
 const alert = (task, when) => ({ key: task + '@' + when, task, at: when });
 const state = (x = {}) => Object.assign({ since: '2027-01-01T00:00:00Z', shown: {}, snoozed: {}, dismissed: {}, missing: {}, folders: {} }, x);
@@ -191,6 +235,9 @@ test('a restricted folder: its alerts say so, and those from before it was attac
   m.folderOf.task.set('r', 'k');
   const list = A.plan(m, {}), [r] = list.filter((a) => a.task === 'r');
   assert.deepEqual(list.map((a) => [a.task, a.folder, 'folder' in a]).sort(), [['b', undefined, false], ['r', 'k', true]]);
+  Object.assign(m.task.get('r'), { reminders: before(1440), created_at: '2027-01-06T10:00:00Z' });
+  assert.deepEqual(A.plan(m, {}).filter((a) => a.task === 'r').map((a) => [a.key, a.folder]), [[r.key, 'k']], 'also the one at the due moment of a task added late');
+  Object.assign(m.task.get('r'), { reminders: before(0), created_at: null });
   delete m.folderOf;
   assert.equal(A.plan(m, {}).some((a) => 'folder' in a), false, 'a model without folders, as that of ContractMgr2');
   const s = A.attached(A.newState('2027-01-01T00:00:00Z'), ['k'], NOW), names = (l) => l.map((x) => (x.alert || x).task).sort();

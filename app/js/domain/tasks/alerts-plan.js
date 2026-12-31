@@ -50,7 +50,8 @@
   function ofPerson(m, alerts, person, whose) { return alerts.filter(function (a) { return S.concerns(m, m.task.get(a.task), person, whose); }); }
 
   // An alert is known by its task and its moment: two reminders of a task at the same moment are one, and a task whose
-  // date changes has new ones, shown again. A moment before the task was created would remind of nothing new.
+  // date changes has new ones, shown again. A moment before the task was created would remind of nothing new; a task that
+  // has only such ones reminds at its due moment, or one added a day ahead with "1 day before" would never remind.
   // @relation(ALR-0003, scope=function)
   function plan(m, opts) {
     var out = new Map(), known = new Map();
@@ -62,11 +63,16 @@
     };
     m.tasks.forEach(function (t) {
       if (!S.isOpen(t) || !S.concerns(m, t, opts.person, opts.whose)) return;
-      remindersOf(m, t, opts.before).forEach(function (x) {
-        var clock = t.due_time || m.defaults.remind_at, at = x.at || moment(t.due, clock, x.before);
-        if (!at || (t.created_at && at < t.created_at)) return;
+      var clock = t.due_time || m.defaults.remind_at, due = t.due ? moment(t.due, clock, 0) : null, early = false;
+      var isNew = function (at) { return !t.created_at || at >= t.created_at; };
+      var ats = remindersOf(m, t, opts.before).map(function (x) { return x.at || moment(t.due, clock, x.before); }).filter(function (at) {
+        if (at && !isNew(at)) early = true;
+        return at && isNew(at);
+      });
+      if (!ats.length && early && due && isNew(due)) ats.push(due);
+      ats.forEach(function (at) {
         var key = t.id + '@' + at;
-        var a = { key: key, task: t.id, title: t.title, at: at, due: t.due, due_time: t.due_time, due_at: t.due ? moment(t.due, clock, 0) : null };
+        var a = { key: key, task: t.id, title: t.title, at: at, due: t.due, due_time: t.due_time, due_at: due };
         var folder = m.folderOf && m.folderOf.task.get(t.id);
         if (folder) a.folder = folder;
         out.set(key, a);

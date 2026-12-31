@@ -87,6 +87,8 @@ test('alarms: before a due time, before the hour of the folder on a day without 
   assert.deepEqual(triggers(entries([{ due: '2027-01-08', reminders: r.slice(0, 4) }])[0]), ['TRIGGER:PT9H', 'TRIGGER:PT7H30M', 'TRIGGER:-PT15H', 'TRIGGER:-P1DT16H']);
   assert.deepEqual(triggers(entries([{ due: '2027-01-08' }], { remind_before: 30, remind_at: '08:15' })[0]), ['TRIGGER:PT7H45M']);
   assert.deepEqual(triggers(entries([{ due: '2027-01-08' }], { remind_before: 30 }, { before: null })[0]), []);
+  // the file has the reminders as they are written, also of a task added after they passed (ALR-0003 is of the page)
+  assert.deepEqual(triggers(entries([{ due: '2027-01-08', created_at: '2027-01-07T10:00:00Z' }], { remind_before: 1440 })[0]), ['TRIGGER:-PT15H']);
   const alarm = entries([{ due: '2027-01-08', title: 'T', reminders: r.slice(0, 1) }])[0].parts[0];
   assert.deepEqual([alarm.name, get(alarm, 'ACTION'), get(alarm, 'DESCRIPTION')], ['VALARM', 'DISPLAY', 'T']);
 });

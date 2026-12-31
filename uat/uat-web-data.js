@@ -1100,6 +1100,9 @@ window.UAT_DATA = {
         { id: "WEB-ALR-009", title: "The calendar and a file with a problem",
           steps: ["In a copy of the example folder, change schema = 1 to schema = 9 in one file of tasks/items", "In Alerts press Save in the data folder", "Undo the change and press it again"],
           expected: "The first time nothing is saved and the message names the file; the second time tasks/calendar.ics is saved." },
+        { id: "WEB-ALR-010", title: "A task added after its reminder would have come",
+          steps: ["On Alerts, under On this device, choose 1 day before for a task with a due date and no reminder, and press Save", "Add a task due today, with a due time a few minutes ahead and no reminder of its own", "Open Alerts, then wait until the task is due"],
+          expected: "Alerts shows it under Coming at its due time, and the reminder comes at that time, once." },
       ],
     },
     {
