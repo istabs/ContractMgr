@@ -36,8 +36,15 @@ synced_at = 2026-12-14T10:00:00Z
 start = { real_on = 2026-12-14 }
 
 [synced]
-"journal.jmbx2k4w1" = "Activity_1ubgbsy"
 "phases.start.real_on" = "2026-12-14"
+`,
+  // not marked any more: what it received stays (SYN-0010, SYN-0021)
+  'tenders/s9.toml': `schema = 1
+aka = "Já importado"
+state = "lead"
+
+[synced]
+"journal.jmbx2k4w1" = "Activity_1ubgbsy"
 
 [[journal]]
 id = "n0mbx2k4w1a7f3q"

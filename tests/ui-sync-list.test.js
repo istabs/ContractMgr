@@ -4,6 +4,7 @@
 // @relation(SYN-0015, scope=file)
 // @relation(SYN-0016, scope=file)
 // @relation(SYN-0017, scope=file)
+// @relation(SYN-0022, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('./m6a-helpers.js');
@@ -267,4 +268,41 @@ test('the list marks every tender marked for sync, and only those', async () => 
   assert.match(list('a'), /title="Marked for sync with WABS"/);
   const none = H.model(H.folder({ extra: { 'tenders/u1.toml': 'schema = 1\nstate = "lead"\n' } }));
   assert.doesNotMatch(s(TP.list.render(H.ctx(none, { hash: '#/tenders', who: 'a' }))), /sync-mark/);
+});
+
+test('entries of WABS in the combined review: below each tender, ticked; only the ticked ones of the ticked tenders are imported', async () => {
+  const at = '2026-12-14T09:40:00Z', el = 'Activity_1ubgbsy';
+  const set = () => ({
+    texts: Object.assign(H.folder({}), FX.DATA, { 'wabs-sync.toml': FX.DATA['wabs-sync.toml'] + FX.JOURNAL_BINDING, 'tenders/s1.toml': tender('i1'), 'tenders/s2.toml': tender('i2'), 'tenders/s3.toml': tender('i3') }),
+    wabs: WF.readOnly(new ST.MemoryStorage({
+      [inst('i1')]: FX.instance({ id: 'i1', done: done('2026-12-14'), journal: [{ el, id: 'j1', at, text: 'um' }, { el, id: 'j2', at, text: 'dois' }] }),
+      [inst('i2')]: FX.instance({ id: 'i2', done: done('2026-12-14'), journal: [{ el, id: 'j1', at, text: 'três' }] }),
+      [inst('i3')]: FX.instance({ id: 'i3', done: done('2026-12-14') })
+    }, 'WABS'))
+  });
+  const w = await world({ set: set() });
+  assert.match(w.page(), /So do the entries of the journals of its activities, as notes of the tender\. Nothing is written until Apply/);
+  await check(w);
+  const out = w.page();
+  assert.match(out, /2 to sync, 1 in sync, 0 that could not/);
+  for (const name of ['j:s1:j1', 'j:s1:j2', 'j:s2:j1']) assert.match(out, new RegExp('<input type="checkbox" name="' + name + '" checked'));
+  assert.doesNotMatch(out, /<td>journal\.j/);
+  await apply(w, { 't:s1': 'on', 'j:s1:j2': 'on', 'j:s2:j1': 'on' }); // s2 is not ticked
+  assert.deepEqual(w.log.done, [['Synced 1 tender with WABS. 1 journal entry imported.', null]]);
+  assert.deepEqual([w.tender('s1').journal.map((e) => e.description), w.tender('s2').journal.length], [['dois'], 0]);
+  await check(w);
+  await apply(w, { 't:s1': 'on' });
+  assert.equal(w.log.done[1][0], 'Nothing changed: no journal entry was ticked.');
+  await check(w);
+  await apply(w, { 't:s1': 'on', 't:s2': 'on', 'j:s1:j1': 'on', 'j:s2:j1': 'on' });
+  assert.equal(w.log.done[2][0], 'Synced 2 tenders with WABS. 2 journal entries imported.');
+  await check(w);
+  assert.match(w.page(), /0 to sync, 3 in sync/);
+});
+
+test('without the journal bound the page says what it said', async () => {
+  const w = await world();
+  assert.match(w.page(), /come from the WABS instance each tender names\. Nothing is written until Apply; WABS is only read\.<\/p>/);
+  await check(w);
+  assert.doesNotMatch(w.page(), /sync-entries|name="j:|So do the entries/);
 });

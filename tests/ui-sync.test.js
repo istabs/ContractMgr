@@ -6,6 +6,8 @@
 // @relation(SYN-0012, scope=file)
 // @relation(SYN-0013, scope=file)
 // @relation(SYN-0014, scope=file)
+// @relation(SYN-0022, scope=file)
+// @relation(SYN-0023, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('./m6a-helpers.js');
@@ -388,4 +390,103 @@ test('the review: a verdict or field the page does not know is shown as itself, 
   assert.match(out, /<td>constructor<\/td>/);
   assert.match(out, /<td>__proto__<\/td>/);
   assert.doesNotMatch(out, /function|\[object/);
+});
+
+// ---- the entries of WABS's journal in the review (SYN-0022) and in the tender's journal (SYN-0023)
+
+const E = [
+  { el: 'Activity_1ubgbsy', id: 'j1', at: '2026-12-14T09:40:00Z', by_name: 'Ana Ferreira', text: 'Esclarecimentos', body: 'Um\ndois' },
+  { el: 'Activity_075jb38', id: 'j2', at: '2026-12-15T10:00:00Z', text: 'Requisitos' }
+];
+const ONLY_JOURNAL = 'schema = 1\nurl = "https://istabs.github.io/WABS/"\n' + FX.JOURNAL_BINDING;
+const jdata = (sync = FX.DATA['wabs-sync.toml'] + FX.JOURNAL_BINDING, extra = {}) => data(Object.assign({ 'wabs-sync.toml': sync }, extra));
+const jwabs = (journal = E, done = { Activity_1ubgbsy: '2026-12-14T10:00:00Z' }) => wabsOf({ [INST]: FX.instance({ done, journal }) });
+const syncNow = (w, id = 's1') => TP.detail.actions['wabs-sync'](w.make('#/tenders/' + id));
+const applyNow = (w, values, id = 's1') => TP.detail.forms['wabs-apply'](w.make('#/tenders/' + id), values);
+
+test('the review lists the entries below the dates, each ticked; Apply imports the ticked ones and says how many', async () => {
+  const w = await world({ texts: jdata(), wabs: jwabs() });
+  await syncNow(w);
+  const out = w.page('s1'), form = out.slice(out.indexOf('data-form="wabs-apply"'));
+  assert.match(form, /<caption>Journal entries from WABS \(2\)<\/caption>/);
+  assert.match(form, /<input type="checkbox" name="j:j1" checked aria-label="Import: Esclarecimentos"><\/td><td class="nowrap">2026-12-14<\/td><td>Activity_1ubgbsy<\/td><td>Ana Ferreira<\/td>\s*<td>Esclarecimentos<details><summary>Notes<\/summary><div class="journal-body">Um<br>\s*dois/);
+  assert.match(form, /name="j:j2" checked[^>]*><\/td><td class="nowrap">2026-12-15<\/td><td>Activity_075jb38<\/td><td>—<\/td>\s*<td>Requisitos<\/td>/);
+  assert.ok(form.indexOf('Início (real date)') < form.indexOf('Journal entries from WABS'));
+  assert.doesNotMatch(form, /<td>journal\.j1<\/td>|<td>new<\/td>/, 'an entry is no row of the dates');
+  assert.equal(w.tender('s1').journal.length, 0);
+  await applyNow(w, { 'j:j2': 'on' });
+  assert.deepEqual(w.log.done, [["Synced '12/UMC/2026 - Fornecimento de mobiliário' with WABS. 1 journal entry imported.", null]]);
+  assert.deepEqual(w.tender('s1').journal.map((e) => e.description), ['Requisitos']);
+  await syncNow(w); // the other is offered again
+  assert.match(w.page('s1'), /Journal entries from WABS \(1\)/);
+  await applyNow(w, { 'j:j1': 'on' });
+  await syncNow(w);
+  assert.match(w.page('s1'), /In sync with WABS: nothing to change\./);
+  assert.doesNotMatch(w.page('s1'), /Journal entries from WABS/);
+});
+
+test('both entries at once; none ticked: nothing is written, and the message does not say it is in sync', async () => {
+  const w = await world({ texts: jdata(), wabs: jwabs() });
+  await syncNow(w);
+  const before = w.repo.storage.files['tenders/s1.toml'].text;
+  await applyNow(w, { 'j:nope': 'on', 'j:__proto__': 'on' });
+  assert.deepEqual(w.log.done, [["Nothing changed in '12/UMC/2026 - Fornecimento de mobiliário': no journal entry was ticked.", null]]);
+  assert.equal(w.repo.storage.files['tenders/s1.toml'].text, before);
+  await syncNow(w);
+  await applyNow(w, { 'j:j1': 'on', 'j:j2': 'on' });
+  assert.match(w.log.done[1][0], / 2 journal entries imported\.$/);
+  // the dates are taken with every entry left out
+  const d = await world({ texts: jdata(), wabs: jwabs(E, { Activity_1ubgbsy: '2026-12-15T10:00:00Z' }) });
+  await syncNow(d);
+  await applyNow(d, {});
+  assert.deepEqual(d.log.done, [["Synced '12/UMC/2026 - Fornecimento de mobiliário' with WABS.", null]]);
+  assert.deepEqual([d.tender('s1').phases.start.real_on, d.tender('s1').journal.length], ['2026-12-15', 0]);
+});
+
+test('only the journal bound: no table of dates; no journal bound: the review and the page as they were', async () => {
+  const w = await world({ texts: jdata(ONLY_JOURNAL), wabs: jwabs() });
+  await syncNow(w);
+  const out = w.page('s1');
+  assert.match(out, /Journal entries from WABS \(2\)/);
+  assert.doesNotMatch(out, /<th>Last sync<\/th>/);
+  const plain = await world({ wabs: jwabs() });
+  await syncNow(plain);
+  assert.doesNotMatch(plain.page('s1'), /Journal entries from WABS|sync-entries|name="j:/);
+});
+
+test('hostile entries are text in the review and in the journal', async () => {
+  const evil = '<img src=x onerror=alert(1)>';
+  const w = await world({ texts: jdata(), wabs: jwabs([{ el: 'Activity_1ubgbsy', id: 'j1', at: E[0].at, by_name: evil, text: evil + '" onclick="x', body: evil + '\n<script>1</script>' }]) });
+  await syncNow(w);
+  for (const step of ['review', 'journal']) {
+    const out = w.page('s1');
+    assert.doesNotMatch(out, /<img|<script|" onclick="/, step);
+    assert.match(out, /&lt;img src=x onerror=alert\(1\)&gt;/);
+    if (step === 'review') await applyNow(w, { 'j:j1': 'on' });
+  }
+  assert.equal(w.tender('s1').journal.length, 1);
+});
+
+test('the mark WABS of an imported entry: a link to its instance, for every role; plain without a safe address; none for others', async () => {
+  const mark = /<a class="muted" href="https:\/\/istabs\.github\.io\/WABS\/#\/w\/cprev-template\/i\/2026-12-14-fornecimento-de-mobiliario" target="_blank" rel="noopener noreferrer" title="Imported from WABS: 2026-12-14-fornecimento-de-mobiliario, activity Activity_1ubgbsy\. Opens https:[^"]*">WABS<\/a>/;
+  for (const who of ['a', 'e', 'v', null]) assert.match((await world({ who })).page('s9'), mark, String(who));
+  for (const file of ['schema = 1\nurl = "javascript:alert(1)"\n', 'schema = 1\n', null]) {
+    const texts = data(file ? { 'wabs-sync.toml': file } : {});
+    if (!file) delete texts['wabs-sync.toml'];
+    const out = (await world({ texts })).page('s9');
+    assert.match(out, /<span class="muted" title="Imported from WABS: [^"]*">WABS<\/span>/);
+    assert.doesNotMatch(out, /javascript:|>WABS<\/a>/);
+  }
+  const without = (line) => FX.DATA['tenders/s9.toml'].replace(/source = .*\n/, line);
+  const none = (await world({ texts: data({ 'tenders/s9.toml': without('') }) })).page('s9');
+  assert.doesNotMatch(none, />WABS</);
+  assert.equal((await world({ texts: data({ 'tenders/s9.toml': without('source = "<b>x"\n') }) })).page('s9'), none, 'a source that is not one shows nothing');
+});
+
+test('the demonstration has entries to import, and WABS would write them as they are', async () => {
+  const ex = globalThis.CM.exampleData;
+  const t2 = ex.files['tenders/2.toml'].replace('schema = 1\n', 'schema = 1\nsync = true\nsync_workflow = "cprev-template"\nsync_instance = "2026-01-05-outsystems-lote-1"\n');
+  const repo = (await H.shell(Object.assign({}, ex.files, { 'tenders/2.toml': t2 }))).repo;
+  const rev = await SS.check(repo, WF.readOnly(new ST.MemoryStorage(ex.wabs, 'demo')), ['2']);
+  assert.deepEqual(rev.tenders[0].rows.filter(TP.isEntry).map((r) => [r.date, r.by_name]), [['2026-01-28', 'Ana Ferreira'], ['2026-02-12', 'Rui Santos']]);
 });

@@ -9,6 +9,7 @@
  */
 // @relation(SYN-0015, scope=file)
 // @relation(SYN-0016, scope=file)
+// @relation(SYN-0022, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var CM = root.CM || {};
@@ -45,11 +46,11 @@
     })}</ul>` : '';
     var rows = function (e) {
       return html`<tr class="sync-head"><td colspan="5"><label><input type="checkbox" name="t:${e.id}" checked> ${link(ctx, e.id)}</label>
-        <span class="muted">${e.title} · ${e.path}</span></td></tr>${e.rows.map(function (r) {
+        <span class="muted">${e.title} · ${e.path}</span></td></tr>${e.rows.filter(function (r) { return !TP.isEntry(r); }).map(function (r) {
         return html`<tr><td>${TP.fieldLabel(r)}</td><td class="nowrap">${r.wabs || '—'}</td><td class="nowrap">${r.tender || '—'}</td><td class="nowrap">${r.synced || '—'}</td>
         <td>${TP.verdictText(r.verdict)}${r.verdict === 'conflict' ? html`
           <label><input type="radio" name="c:${e.id}:${r.to}" value="wabs"> WABS</label> <label><input type="radio" name="c:${e.id}:${r.to}" value="keep"> Keep this tender's</label>` : ''}</td></tr>`;
-      })}`;
+      })}${e.rows.some(TP.isEntry) ? html`<tr><td colspan="5">${TP.entriesHtml(e, 'j:' + e.id + ':')}</td></tr>` : ''}`;
     };
     var foot = html`<button type="button" data-action="wabs-all-close">Close</button> <button type="button" data-action="wabs-all-other">Use another WABS folder…</button>`;
     if (!need.length) return html`${head}<p>${rev.tenders.length ? 'Nothing to sync: every tender that could be compared is in sync with WABS.' : 'No tender is marked for sync.'}</p>${failedHtml}<p>${foot}</p>`;
@@ -62,6 +63,11 @@
 </form>${failedHtml}`;
   }
 
+  // Does wabs-sync.toml bind the journal of any workflow (SYN-0020)?
+  function journalBound(m) {
+    return !!(m.sync && m.sync.byWorkflow) && Array.from(m.sync.byWorkflow.values()).some(function (list) { return list.some(function (b) { return b.type === 'journal'; }); });
+  }
+
   function renderSync(ctx) {
     if (!ctx.readOnly && !ctx.can.edit) return P.forbidden.render(ctx);
     var marked = TP.markedCount(ctx.model), mine = ctx.can.edit ? reviews.get(key(ctx)) : null;
@@ -72,7 +78,7 @@
 <div id="wabs-all-review" aria-live="polite">${mine ? reviewHtml(ctx, mine) : ''}</div>`;
     return html`<p><a data-back href="${R.href('tenders:list')}">‹ Back</a></p>
 <div class="page-head"><h1>Sync with WABS</h1></div>
-<p class="muted">The real dates of the phases bound in wabs-sync.toml come from the WABS instance each tender names. Nothing is written until Apply; WABS is only read.</p>
+<p class="muted">The real dates of the phases bound in wabs-sync.toml come from the WABS instance each tender names. ${journalBound(ctx.model) ? 'So do the entries of the journals of its activities, as notes of the tender. ' : ''}Nothing is written until Apply; WABS is only read.</p>
 ${body}`;
   }
 
@@ -110,7 +116,7 @@ ${body}`;
       if (!applicable(e) || !own(values, 't:' + e.id)) return;
       var choices = {};
       e.rows.forEach(function (r) { if (r.verdict === 'conflict' && own(values, 'c:' + e.id + ':' + r.to)) choices[r.to] = values['c:' + e.id + ':' + r.to]; });
-      picks.push({ id: e.id, choices: choices });
+      picks.push({ id: e.id, choices: choices, journal: TP.entriesPick(e, values, 'j:' + e.id + ':') });
     });
     if (!picks.length) { ctx.say('Tick at least one tender to apply.', 'error'); return; }
     var unchosen = picks.some(function (p) {
@@ -124,7 +130,9 @@ ${body}`;
     var out = await ctx.run(function (repo) { return SS.apply(repo, wabs, ctx.actor, rev, picks); });
     if (out) {
       var n = out.written.length;
-      ctx.done(n ? 'Synced ' + n + ' tender' + (n === 1 ? '' : 's') + ' with WABS.' : 'Nothing to change: the ticked tenders are in sync with WABS.');
+      var left = picks.some(function (p) { return rev.tenders.some(function (e) { return e.id === p.id && e.rows.filter(TP.isEntry).length > p.journal.length; }); });
+      ctx.done(n ? 'Synced ' + n + ' tender' + (n === 1 ? '' : 's') + ' with WABS.' + TP.importedText(picks, out.written)
+        : left ? 'Nothing changed: no journal entry was ticked.' : 'Nothing to change: the ticked tenders are in sync with WABS.');
     } else ctx.render();
   }
 

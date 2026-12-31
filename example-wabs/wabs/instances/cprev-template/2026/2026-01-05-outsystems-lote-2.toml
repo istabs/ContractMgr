@@ -9,6 +9,13 @@ cancelled = false
 [activities.Activity_1ubgbsy]
 done = 2026-01-16T11:00:00Z
 
+[[activities.Activity_1ubgbsy.journal]]
+id = "jw5n0r6hd"
+at = 2026-01-15T10:00:00Z
+by = "ana"
+by_name = "Ana Ferreira"
+text = "Plano de formação recebido"
+
 [[log]]
 at = 2026-01-05T09:05:00Z
 event = "create"

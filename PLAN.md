@@ -319,6 +319,12 @@ Changed from the plan:
 - An entry that another lot shares with the tender counts as received, as WABS reads it.
 - An instance with a malformed entry is not compared at all, dates included, as for any other bound value; WABS itself skips such an entry.
 
+### B2 done
+
+Done on 2026-12-31, version 1.16.0, SYN-0022 and SYN-0023: the entries in both reviews, the mark *WABS*, the demonstration and the documents. The *Activity* column shows the BPMN id, as the instance file has no names. B3 is left.
+
+Two tests fail where `../TABS` is beside this project, and did before B1: the copies are behind TABS 1.5.0. What to do about it is in [PLAN-TABS.md](PLAN-TABS.md).
+
 ## Tasks
 
 Added on 2026-12-27, after 1.11.1, with the user: the tasks of TABS (`../TABS`) inside ContractMgr2, in place of todos where tasks are on. The base is TABS's guide, *Plugging into ContractMgr2*. Decided with the user: a folder without tasks keeps its todos as they are; old todos become tasks on request, and their entries stay as notes; the tasks may be in the contracts folder (`tasks/`, found by itself) or in a folder of their own, which is connected as the WABS folder is; with a folder of their own, people and roles are that folder's, and "Who am I?" is matched by reference.
