@@ -333,7 +333,7 @@ Done on 2026-12-31, on `fix/sync-journal-review`, still version 1.16.0. `/code-r
 
 The security review, by a separate agent without the author's conclusions, found nothing: every value of an entry and of `source` is escaped or refused where it is shown, no path is built from an entry or an activity, and the WABS folder is only listed and read.
 
-Two tests fail where `../TABS` is beside this project, and did before B1: the copies are behind TABS 1.5.0. What to do about it is in [PLAN-TABS.md](PLAN-TABS.md).
+Two tests failed where `../TABS` is beside this project, and did before B1: the copies are behind TABS 1.5.0. They pass since the copies are compared with a declared commit of TABS; bringing over the rest is in [PLAN-TABS.md](PLAN-TABS.md).
 
 ## Tasks
 
