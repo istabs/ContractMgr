@@ -257,7 +257,9 @@ another succeeded, the system shall say which files were saved and which was not
 and shall show what was saved; the form shall keep what was typed and offer to
 read the folder again, so that the person can save again without typing it
 again. A file the failed write created and left empty shall be removed again
-(STO-0038).
+(STO-0038). The journal of a task is the exception: it is written after its task,
+and what keeps it from being written shall not keep the task from being saved
+(TSK-0018).
 <<<
 
 [REQUIREMENT]
