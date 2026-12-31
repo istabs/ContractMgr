@@ -12,6 +12,9 @@
 // @relation(SYN-0009, scope=file)
 // @relation(SYN-0010, scope=file)
 // @relation(SYN-0018, scope=file)
+// @relation(SYN-0019, scope=file)
+// @relation(SYN-0020, scope=file)
+// @relation(SYN-0021, scope=file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const io = require('../app/js/toml-io.js');
@@ -21,7 +24,7 @@ const SS = require('../app/js/services/sync.js');
 const TS = require('../app/js/services/tenders.js');
 const { Repo } = require('../app/js/repo.js');
 const { MemoryStorage } = require('../app/js/storage.js');
-const { DATA, instance } = require('./sync-fixture.js');
+const { DATA, JOURNAL_BINDING, instance } = require('./sync-fixture.js');
 
 const EDITOR = { person: null, role: 'editor' };
 const ADMIN = { person: null, role: 'admin' };
@@ -62,7 +65,7 @@ test('a tender marked for sync is written back byte for byte; an unmarked one ha
   assert.deepEqual(r.problems, []);
   assert.equal(io.serialize('tender', r.data), DATA['tenders/s1.toml']);
   assert.deepEqual([r.data.sync, r.data.sync_workflow, r.data.sync_instance, r.data.synced_at], [true, WF, INST, '2026-12-14T10:00:00Z']);
-  assert.deepEqual(Object.assign({}, r.data.synced), { 'phases.start.real_on': '2026-12-14' });
+  assert.deepEqual(Object.assign({}, r.data.synced), { 'journal.jmbx2k4w1': START, 'phases.start.real_on': '2026-12-14' });
   const plain = io.parseFile('tenders/2.toml', 'schema = 1\nstate = "go"\n');
   assert.deepEqual([plain.data.sync, plain.data.sync_workflow, plain.data.sync_instance, plain.data.sync_title, plain.data.synced_at],
     [false, '', '', '', null]);
@@ -590,7 +593,7 @@ test('save_tender: another instance or workflow forgets the last sync; unmarking
   const base = { state: 'modelacao', reference: '12/UMC/2026', aka: 'Fornecimento de mobiliário', real_start: '2026-12-14' };
   const save = (fields) => TS.save_tender(w.repo, EDITOR, 's1', Object.assign({}, base, fields));
   let t = await save({ sync_workflow: WF, sync_instance: INST }); // unmarked: the rest stays
-  assert.deepEqual([t.sync, t.sync_title, t.synced_at, Object.keys(t.synced)], [false, 'Fornecimento de mobiliário', '2026-12-14T10:00:00Z', ['phases.start.real_on']]);
+  assert.deepEqual([t.sync, t.sync_title, t.synced_at, Object.keys(t.synced)], [false, 'Fornecimento de mobiliário', '2026-12-14T10:00:00Z', ['journal.jmbx2k4w1', 'phases.start.real_on']]);
   t = await save({ sync: 'on', sync_workflow: WF, sync_instance: INST });
   assert.equal(w.repo.storage.files['tenders/s1.toml'].text, DATA['tenders/s1.toml']);
   t = await save({ sync: 'on', sync_workflow: WF, sync_instance: 'another' });
@@ -779,4 +782,306 @@ test('apply: the journal says what was taken and what was kept; nothing when no 
   assert.equal(Array.from(cut).length, 300);
   assert.ok(cut.endsWith('…'));
   assert.equal(SS.journalText({ sync_workflow: 'w', sync_instance: 'i' }, [], {}, ''), '');
+});
+
+/* ------------------------------------------------ the journal of the activities ------------------------------------------------ */
+
+const FILE = 'instances/' + WF + '/' + INST + '.toml';
+const WITH_JOURNAL = BINDINGS + JOURNAL_BINDING;
+const src = (id, el = START, inst = INST) => 'wabs:' + WF + '/' + inst + '/' + el + '/' + id;
+const E1 = { el: START, id: 'j1', at: '2026-12-14T09:40:00Z', by: 'ana', by_name: 'Ana Ferreira', text: 'Esclarecimentos pedidos à UMC', body: 'Por telefone.\n\nResposta até <sexta> & "já".' };
+const E2 = { el: MODEL, id: 'j2', at: '2026-12-15T23:30:00Z', text: 'Requisitos recebidos' };
+// a world whose wabs-sync.toml binds the journal, with these entries in the instance
+const jworld = ({ journal = [E1, E2], done = {}, data = {}, wabs } = {}) =>
+  world({ data: Object.assign({ 'wabs-sync.toml': WITH_JOURNAL, 'tenders/a.toml': tenderText() }, data), wabs: wabs || { [FILE]: instance({ done, journal }) } });
+const sync = async (w, pick = {}, ids = ['a']) => SS.apply(w.repo, w.wabs, EDITOR, await SS.check(w.repo, w.wabs, ids), ids.map((id) => Object.assign({ id }, pick)));
+const journalOf = (w, id = 'a') => w.repo.model.tender.get(id).journal;
+
+test('source: written back byte for byte, left out when empty; one of another form is a warning and stays as it is', () => {
+  const read = (line) => io.parseFile('tenders/9.toml', 'schema = 1\nstate = "go"\n\n[[journal]]\nid = "1"\ndate = 2026-01-01\n' + line);
+  const none = read('');
+  assert.equal(none.data.journal[0].source, '');
+  assert.doesNotMatch(io.serialize('tender', none.data), /source/);
+  assert.deepEqual(read('source = ""\n').problems, []);
+  const long = 'wabs:' + 'w'.repeat(200) + '/' + 'i'.repeat(200) + '/' + 'é'.repeat(200) + '/' + 'a'.repeat(40);
+  for (const good of [src('j1'), src('j-1', 'Atividade_é.1'), src('j1', '__proto__'), long]) {
+    const r = read('source = ' + JSON.stringify(good) + '\n');
+    assert.deepEqual(r.problems, [], good);
+    assert.match(io.serialize('tender', r.data), /\nsource = "wabs:/);
+  }
+  for (const bad of ['x', 'wabs:a/b/c', 'wabs:a/b/c/d/e', 'wabs:../b/c/d', 'wabs:a/b/c d/e', 'wabs:a/b/c/D', 'wabs:a/b/"c/d', 'WABS:a/b/c/d', src('j1') + '\n', long + 'a']) {
+    const r = read('source = ' + JSON.stringify(bad) + '\n');
+    assert.deepEqual([r.blocked, r.problems.map((p) => p.level + ' ' + p.where)], [false, ['warning journal[id 1].source']], bad);
+    assert.equal(r.data.journal[0].source, bad);
+    assert.equal(S.parseSource(bad), null, bad);
+  }
+  assert.match(errors(read('source = 3\n')).join(), /source is 3, not text/);
+  // the journal of a contract has no such field
+  assert.match(errors(io.parseFile('contracts/9.toml', 'schema = 1\n\n[[journal]]\nid = "1"\ndate = 2026-01-01\nsource = "' + src('j1') + '"\n')).join(), /source is not a field/);
+});
+
+test('sourceOf and parseSource are each other\'s inverse; a name that is no WABS id is no source', () => {
+  assert.deepEqual(S.parseSource(S.sourceOf('w', 'i', 'Activity_1', 'j1')), { workflow: 'w', instance: 'i', element: 'Activity_1', id: 'j1' });
+  for (const bad of [undefined, null, 3, '', {}, 'wabs:a..b/i/A/j1', 'wabs:w/i..j/A/j1']) assert.equal(S.parseSource(bad), null);
+});
+
+test('the binding of the journal: one per workflow; another form is not supported', () => {
+  const b = (from, to, type, wf = WF) => '\n[[bindings]]\nworkflow = "' + wf + '"\nfrom = "' + from + '"\nto = "' + to + '"\ntype = "' + type + '"\n';
+  const m = modelOf({ 'wabs-sync.toml': WITH_JOURNAL });
+  assert.deepEqual(warnings(m.problems), []);
+  assert.deepEqual(m.sync.byWorkflow.get(WF).map((x) => x.type), ['date', 'date', 'journal']);
+  assert.deepEqual(warnings(modelOf({ 'wabs-sync.toml': WITH_JOURNAL + JOURNAL_BINDING }).problems), ['bindings[#4] binds journal of workflow ' + WF + ' a second time; only the first binding counts']);
+  assert.deepEqual(warnings(modelOf({ 'wabs-sync.toml': WITH_JOURNAL + b('activities.*.journal', 'journal', 'journal', 'other') }).problems), []);
+  for (const [from, to, type] of [['activities.A.journal', 'journal', 'journal'], ['activities.*.done', 'journal', 'journal'], ['activities.*.journal', 'events', 'journal'],
+    ['activities.*.journal', 'journal', 'date'], ['activities.*.journal', 'phases.go.real_on', 'journal'], ['activities.*.done', 'phases.go.real_on', 'date']]) {
+    const x = modelOf({ 'wabs-sync.toml': 'schema = 1\n' + b(from, to, type) });
+    assert.match(warnings(x.problems).join(), /does not support/, from + ' ' + to + ' ' + type);
+    assert.equal(x.sync.byWorkflow.size, 0);
+  }
+});
+
+test('without the binding the journal of WABS is not looked at, however broken it is', async () => {
+  const w = await jworld({ data: { 'wabs-sync.toml': BINDINGS }, journal: [E1, { el: MODEL, id: 'NOT AN ID', at: '3', text: '' }] });
+  const e = await one(w.repo, w.wabs);
+  assert.deepEqual([e.status, e.rows.map((r) => r.to)], ['in-sync', ['phases.start.real_on', 'phases.reqs.real_on']]);
+});
+
+test('check: no entry, one and many of several activities, after the dates and oldest first; nothing is written', async () => {
+  const none = await jworld({ journal: [] });
+  assert.deepEqual([(await one(none.repo, none.wabs)).status, (await one(none.repo, none.wabs)).rows.length], ['in-sync', 2]);
+  const single = await jworld({ journal: [E1] });
+  const e = await one(single.repo, single.wabs);
+  assert.deepEqual([e.status, e.writes, e.rows.length], ['needs-sync', true, 3]);
+  assert.deepEqual(e.rows[2], { kind: 'journal', to: 'journal.j1', from: 'activities.' + START + '.journal', type: 'journal', id: 'j1', element: START, source: src('j1'),
+    at: E1.at, date: '2026-12-14', wabs: E1.text, body: E1.body, by_name: 'Ana Ferreira', synced: '', tender: '', verdict: 'new' });
+  const many = await jworld({ journal: [E2, { el: START, id: 'j0', at: E1.at, text: 'b' }, E1, { el: START, id: 'j3', at: '2026-12-10T10:00:00Z', text: 'a' }] });
+  const before = snapshot(many.repo.storage);
+  const rows = (await one(many.repo, many.wabs)).rows;
+  assert.deepEqual(rows.slice(2).map((r) => r.id), ['j3', 'j0', 'j1', 'j2']);
+  assert.equal(rows[5].date, '2026-12-15'); // 23:30 UTC in winter is the same day in Lisbon
+  assert.equal(snapshot(many.repo.storage), before);
+  // the day is of the organisation's time zone
+  const summer = await jworld({ journal: [{ el: START, id: 'j1', at: '2026-07-31T23:30:00Z', text: 'x' }] });
+  assert.equal((await one(summer.repo, summer.wabs)).rows[2].date, '2026-08-01');
+});
+
+test('apply: every entry becomes a note of the tender, once; the next check has nothing', async () => {
+  const w = await jworld({ done: { [START]: '2026-12-14T09:30:00Z' } });
+  assert.deepEqual(await sync(w), { written: ['a'], unchanged: [] });
+  const [a, b] = journalOf(w);
+  assert.deepEqual(Object.assign({}, a, { id: '' }), { id: '', date: '2026-12-14', author: null, author_name: 'Ana Ferreira', kind: 'note', owner: null, due: null, done_at: null,
+    created_at: E1.at, description: E1.text, also: [], source: src('j1'), body: '<p>Por telefone.</p><p>Resposta até &lt;sexta&gt; &amp; "já".</p>' });
+  assert.deepEqual([b.source, b.body, b.author_name], [src('j2', MODEL), '', '']); // nobody in WABS, nobody here
+  assert.notEqual(a.id, b.id);
+  const t = w.repo.model.tender.get('a');
+  assert.deepEqual(Object.assign({}, t.synced), { 'journal.j1': START, 'journal.j2': MODEL, 'phases.start.real_on': '2026-12-14' });
+  assert.equal(t.phases.start.real_on, '2026-12-14');
+  assert.deepEqual(t.events.map((x) => x.text), ['Synced with WABS (' + WF + ' / ' + INST + '): Início (real date): — → 2026-12-14']); // the line is about dates only
+  // the file is canonical and has no problem
+  const text = w.repo.storage.files['tenders/a.toml'].text, r = io.parseFile('tenders/a.toml', text);
+  assert.deepEqual([r.problems, io.serialize('tender', r.data)], [[], text]);
+  assert.deepEqual(w.repo.model.problems, []);
+  const again = await one(w.repo, w.wabs);
+  assert.deepEqual([again.status, again.writes, again.rows.length], ['in-sync', false, 2]);
+  assert.deepEqual(await sync(w), { written: [], unchanged: ['a'] });
+});
+
+test('apply: entries alone add no line about dates; one without a name is signed by who applies', async () => {
+  const w = await jworld({ journal: [E2], data: { 'people.toml': 'schema = 1\n\n[[people]]\nid = "7"\nref = "rui"\n' } });
+  await SS.apply(w.repo, w.wabs, { person: '7', role: 'editor' }, await SS.check(w.repo, w.wabs, ['a']), [{ id: 'a' }]);
+  assert.deepEqual([journalOf(w)[0].author_name, journalOf(w)[0].author, w.repo.model.tender.get('a').events], ['rui', null, []]);
+});
+
+test('apply: only the chosen entries are imported; the others are offered again', async () => {
+  const w = await jworld();
+  const before = snapshot(w.repo.storage);
+  const rev = await SS.check(w.repo, w.wabs, ['a']);
+  for (const [bad, re] of [[['nope'], /Journal entry nope is not in the review/], [['__proto__'], /is not in the review/], ['j1', /Choose the journal entries/], [[['j1']], /is not in the review/]]) {
+    await assert.rejects(SS.apply(w.repo, w.wabs, EDITOR, rev, [{ id: 'a', journal: bad }]), re);
+  }
+  assert.equal(snapshot(w.repo.storage), before);
+  assert.deepEqual((await sync(w, { journal: ['j2', 'j2'] })).written, ['a']);
+  assert.deepEqual(journalOf(w).map((e) => e.source), [src('j2', MODEL)]);
+  const e = await one(w.repo, w.wabs);
+  assert.deepEqual([e.status, e.rows.slice(2).map((r) => r.id)], ['needs-sync', ['j1']]);
+  assert.deepEqual(await sync(w, { journal: [] }), { written: [], unchanged: ['a'] }); // nothing chosen, nothing written
+  await sync(w, { journal: null });
+  assert.equal(journalOf(w).length, 2);
+});
+
+test('an imported entry is the tender\'s: edited, deleted here or gone from WABS, it never changes nor comes back', async () => {
+  const w = await jworld({ journal: [E1] });
+  await sync(w);
+  const id = journalOf(w)[0].id;
+  // edited in WABS: what was imported stays
+  await w.wabs.write(FILE, instance({ journal: [Object.assign({}, E1, { text: 'Outro texto' })] }));
+  assert.equal((await one(w.repo, w.wabs)).status, 'in-sync');
+  // edited here: it keeps where it came from
+  await TS.update_journal_entry(w.repo, EDITOR, 'a', id, { date: '2026-12-20', author: '', description: 'Editada', todo: undefined });
+  assert.deepEqual([journalOf(w)[0].description, journalOf(w)[0].source], ['Editada', src('j1')]);
+  // deleted in WABS: it stays here
+  await w.wabs.write(FILE, instance({ journal: [] }));
+  assert.deepEqual([(await one(w.repo, w.wabs)).status, journalOf(w).length], ['in-sync', 1]);
+  // deleted here: not offered again
+  await w.wabs.write(FILE, instance({ journal: [E1] }));
+  await TS.delete_journal_entry(w.repo, ADMIN, 'a', id);
+  assert.deepEqual([(await one(w.repo, w.wabs)).status, journalOf(w).length], ['in-sync', 0]);
+});
+
+test('an entry in the journal that [synced] does not remember is known by its source; one of another instance is not', async () => {
+  const entry = (source) => '\n[[journal]]\nid = "1"\ndate = 2026-12-14\ndescription = "x"\nsource = "' + source + '"\n';
+  const of = async (source) => { const w = await jworld({ journal: [E1], data: { 'tenders/a.toml': tenderText() + entry(source) } }); return (await one(w.repo, w.wabs)).rows.length - 2; };
+  assert.equal(await of(src('j1')), 0);
+  assert.equal(await of(src('j1', MODEL)), 0); // an id is of one entry of the instance, whatever its activity
+  assert.equal(await of(src('j2')), 1);
+  assert.equal(await of(src('j1', START, 'another')), 1);
+  assert.equal(await of('wabs:other/' + INST + '/' + START + '/j1'), 1);
+  assert.equal(await of('not a source'), 1);
+});
+
+test('a tender pointed at another instance receives that one\'s entries; back at the first, only what is not in the journal', async () => {
+  const other = 'instances/' + WF + '/another.toml';
+  const w = await jworld({ wabs: { [FILE]: instance({ journal: [E1, E2] }), [other]: instance({ id: 'another', journal: [E1] }) } });
+  await sync(w);
+  const point = (inst) => TS.save_tender(w.repo, EDITOR, 'a', { aka: 'T', sync: '1', sync_workflow: WF, sync_instance: inst });
+  await point('another');
+  assert.deepEqual(Object.keys(w.repo.model.tender.get('a').synced), []); // SYN-0010
+  await sync(w); // the same id in another instance is another entry
+  assert.deepEqual(journalOf(w).map((e) => e.source).sort(), [src('j1', START, 'another'), src('j1'), src('j2', MODEL)].sort());
+  await point(INST);
+  assert.equal((await one(w.repo, w.wabs)).rows.length, 2);
+});
+
+test('two lots of one instance each receive the entries; one shared with a lot is not offered to it again', async () => {
+  const w = await jworld({ journal: [E1], data: { 'tenders/b.toml': tenderText() } });
+  assert.deepEqual((await sync(w, {}, ['a', 'b'])).written, ['a', 'b']);
+  assert.deepEqual([journalOf(w, 'a').length, journalOf(w, 'b').length], [1, 1]);
+  assert.notEqual(journalOf(w, 'a')[0].id, journalOf(w, 'b')[0].id);
+  assert.deepEqual(w.repo.model.problems, []);
+  const shared = await jworld({ journal: [E1], data: { 'tenders/b.toml': tenderText() + '\n[[journal]]\nid = "1"\ndate = 2026-12-14\nalso = ["a"]\nsource = "' + src('j1') + '"\n' } });
+  assert.deepEqual((await SS.check(shared.repo, shared.wabs, ['a', 'b'])).tenders.map((e) => e.status), ['in-sync', 'in-sync']);
+});
+
+test('a journal of WABS that is not as WABS writes it is refused with the place, and nothing is compared', async () => {
+  const cases = [
+    ['[activities.A]\njournal = 3\n', /activities\.A\.journal that is 3, not a list/],
+    ['[activities.A]\njournal = [1]\n', /journal\[#1\] that is 1, not a table/],
+    ['[activities]\nA = 3\n', /activities\.A that is 3, not a table/],
+    ['[[activities.A.journal]]\nat = 2026-12-14T09:00:00Z\ntext = "x"\n', /journal\[#1\]\.id = "", not an id/],
+    ['[[activities.A.journal]]\nid = "a/b"\nat = 2026-12-14T09:00:00Z\ntext = "x"\n', /id = "a\/b", not an id/],
+    ['[[activities.A.journal]]\nid = "../x"\nat = 2026-12-14T09:00:00Z\ntext = "x"\n', /not an id/],
+    ['[[activities.A.journal]]\nid = "__proto__"\nat = 2026-12-14T09:00:00Z\ntext = "x"\n', /not an id/],
+    ['[[activities.A.journal]]\nid = "' + 'a'.repeat(41) + '"\nat = 2026-12-14T09:00:00Z\ntext = "x"\n', /not an id/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\n', /without a text/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\ntext = " \\n "\n', /without a text/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\ntext = ["x"]\n', /text = a list, not text/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\ntext = "x"\nbody = 1\n', /body = 1, not text/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\ntext = "x"\nby_name = true\n', /by_name = true, not text/],
+    ['[[activities.A.journal]]\nid = "j"\ntext = "x"\n', /\.at = "", not a date and time/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14\ntext = "x"\n', /not a date and time with its zone/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14T09:00:00\ntext = "x"\n', /not a date and time with its zone/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 12\ntext = "x"\n', /\.at = 12, not a date and time/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\ntext = "x"\n[[activities.B.journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\ntext = "y"\n', /two journal entries with the id j/],
+    ['[[activities."a/b".journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\ntext = "x"\n', /activities\.a\/b, which is not the id of an activity/],
+    ['[[activities.A.journal]]\nid = "j"\nat = 2026-12-14T09:00:00Z\ntext = "x"\nbody = "' + 'a'.repeat(100001) + '"\n', /too long for the notes/]
+  ];
+  for (const [text, re] of cases) {
+    const w = await jworld({ wabs: { [FILE]: 'schema = 1\nid = "' + INST + '"\nworkflow = "' + WF + '"\n' + text } });
+    const e = await one(w.repo, w.wabs);
+    assert.deepEqual([e.status, e.rows, e.writes], ['failed', [], false], text.slice(0, 200));
+    assert.match(e.reason, re);
+    assert.ok(e.reason.startsWith(FILE + ' has '), e.reason);
+    assert.ok(e.reason.length < 400);
+  }
+});
+
+test('at most 2000 entries of one instance', () => {
+  const of = (n) => S.journalNotes({ activities: { A: { journal: Array.from({ length: n }, (x, i) => ({ id: 'j' + i, at: '2026-12-14T09:00:00Z', text: 'x' })) } } }, 'Europe/Lisbon');
+  assert.equal(of(2000).notes.length, 2000);
+  assert.match(of(2001).error, /more than 2000 journal entries/);
+  assert.deepEqual(S.journalNotes({ activities: Object.create(null) }, 'Europe/Lisbon'), { notes: [] });
+  assert.deepEqual(S.journalNotes({ activities: { A: {} } }, 'Europe/Lisbon'), { notes: [] });
+});
+
+test('hostile entries: markup is text, long texts are cut, names of object members are only names', async () => {
+  const evil = '<img src=x onerror=alert(1)><script>alert(2)</script>\n[x](javascript:alert(3))\n\n<a href="javascript:alert(4)">y</a>';
+  const w = await jworld({ journal: [
+    { el: '__proto__', id: 'constructor', at: E1.at, by_name: '<b>' + 'é'.repeat(200), text: '<script>alert(1)</script>  a\nb', body: evil },
+    { el: 'constructor', id: 'j2', at: E1.at, text: '😀'.repeat(301), body: 'x\r\ny\r\n\r\nz' }
+  ] });
+  assert.deepEqual((await sync(w)).written, ['a']);
+  const [a, b] = journalOf(w);
+  assert.deepEqual([a.description, Array.from(a.author_name).length, a.source], ['<script>alert(1)</script> a b', 150, src('constructor', '__proto__')]);
+  assert.doesNotMatch(a.body, /<(?!\/?p>|br>)/); // no tag but paragraphs and line breaks
+  assert.match(a.body, /^<p>&lt;img src=x onerror=alert\(1\)&gt;&lt;script&gt;/);
+  assert.deepEqual([Array.from(b.description).length, b.body], [300, '<p>x<br>y</p><p>z</p>']);
+  assert.equal(w.repo.model.tender.get('a').synced['journal.constructor'], '__proto__');
+  assert.equal(({}).polluted, undefined);
+  assert.deepEqual(w.repo.model.problems, []);
+  assert.equal((await one(w.repo, w.wabs)).status, 'in-sync');
+});
+
+test('apply: refused when an entry changed, came or went in WABS, or was received meanwhile', async () => {
+  const cases = [
+    ['text', (w) => w.wabs.write(FILE, instance({ journal: [Object.assign({}, E1, { text: 'x' })] }))],
+    ['notes', (w) => w.wabs.write(FILE, instance({ journal: [Object.assign({}, E1, { body: 'x' })] }))],
+    ['moment', (w) => w.wabs.write(FILE, instance({ journal: [Object.assign({}, E1, { at: '2026-12-14T09:41:00Z' })] }))],
+    ['name', (w) => w.wabs.write(FILE, instance({ journal: [Object.assign({}, E1, { by_name: 'x' })] }))],
+    ['activity', (w) => w.wabs.write(FILE, instance({ journal: [Object.assign({}, E1, { el: MODEL })] }))],
+    ['a new one', (w) => w.wabs.write(FILE, instance({ journal: [E1, E2] }))],
+    ['gone', (w) => w.wabs.write(FILE, instance({ journal: [] }))],
+    ['received', (w) => w.repo.storage.write('tenders/a.toml', tenderText({ synced: '"journal.j1" = "' + START + '"\n' }))]
+  ];
+  for (const [what, change] of cases) {
+    const w = await jworld({ journal: [E1] });
+    const rev = await SS.check(w.repo, w.wabs, ['a']);
+    await change(w);
+    const before = snapshot(w.repo.storage);
+    await assert.rejects(SS.apply(w.repo, w.wabs, EDITOR, rev, [{ id: 'a' }]), (e) => e.name === 'Stale', what);
+    assert.equal(snapshot(w.repo.storage), before, what);
+  }
+});
+
+test('apply: an entry received between two saves is not imported twice', async () => {
+  const w = await jworld({ journal: [E1], data: { 'tenders/b.toml': tenderText() } });
+  const rev = await SS.check(w.repo, w.wabs, ['a', 'b']);
+  const received = tenderText({ synced: '"journal.j1" = "' + START + '"\n' });
+  const save = w.repo.save.bind(w.repo);
+  let n = 0;
+  w.repo.save = async (changes, opts) => {
+    const r = await save(changes, opts);
+    if (++n === 1) { await w.repo.storage.write('tenders/b.toml', received); await w.repo.refresh(); }
+    return r;
+  };
+  await assert.rejects(SS.apply(w.repo, w.wabs, EDITOR, rev, [{ id: 'a' }, { id: 'b' }]), (e) => e.name === 'SyncPartial' && e.failed === 'b' && /changed meanwhile/.test(e.message));
+  assert.equal(w.repo.storage.files['tenders/b.toml'].text, received);
+});
+
+test('apply: a failed write imports nothing; in the middle, the first tender keeps its entries and trying again adds none twice', async () => {
+  const w = await jworld({ journal: [E1, E2], data: { 'tenders/b.toml': tenderText() } });
+  const write = w.repo.storage.write.bind(w.repo.storage);
+  w.repo.storage.write = async (p, t) => { if (p === 'tenders/b.toml') throw new Error('disk full'); return write(p, t); };
+  await assert.rejects(sync(w, {}, ['b']), (e) => e.name === 'SyncFailed');
+  assert.deepEqual([journalOf(w, 'b').length, Object.keys(w.repo.model.tender.get('b').synced)], [0, []]);
+  await assert.rejects(sync(w, {}, ['a', 'b']), (e) => e.name === 'SyncPartial' && e.written.join() === 'a');
+  w.repo.storage.write = write;
+  assert.deepEqual(await sync(w, {}, ['a', 'b']), { written: ['b'], unchanged: ['a'] });
+  assert.deepEqual([journalOf(w, 'a').length, journalOf(w, 'b').length], [2, 2]);
+});
+
+test('importing entries: a viewer can\'t, and the WABS folder is never written', async () => {
+  const w = await jworld();
+  w.wabs.write = async () => { throw new Error('the WABS folder was written'); };
+  w.wabs.remove = async () => { throw new Error('the WABS folder was written'); };
+  const rev = await SS.check(w.repo, w.wabs, ['a']);
+  await assert.rejects(SS.apply(w.repo, w.wabs, VIEWER, rev, [{ id: 'a' }]), (e) => e.name === 'Forbidden');
+  assert.deepEqual((await SS.apply(w.repo, w.wabs, ADMIN, rev, [{ id: 'a' }])).written, ['a']);
+});
+
+test('the tender after Apply without a word about the journal imports nothing, and never changes the one given', () => {
+  const t = io.parseFile('tenders/t.toml', tenderText()).data;
+  const r = S.compare(t, modelOf({ 'wabs-sync.toml': WITH_JOURNAL }).sync.byWorkflow.get(WF), { activities: { A: { journal: [{ id: 'j1', at: E1.at, text: 'x' }] } } }, 'Europe/Lisbon');
+  assert.equal(S.applied(t, r.rows, {}, '', 'now').changed, false);
+  const out = S.applied(t, r.rows, {}, '', 'now', { ids: new Set(['j1']), newId: () => 'n1', author: '' });
+  assert.deepEqual([out.changed, out.tender.journal.length, t.journal.length, Object.keys(t.synced)], [true, 1, 0, []]);
 });

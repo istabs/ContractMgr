@@ -401,11 +401,11 @@ body = "<p>Comum aos dois lotes.</p>"
 | `synced_at` | moment | the last sync |
 | `notes` | text | |
 | `[phases]` | `phase = { due_on, real_on }` | the nine phases `go`, `start`, `reqs`, `ismn`, `prep`, `tramit`, `contr`, `done`, `handover`, each with a due and a real day, both optional (TND-0004). A tender always has the nine; only those with a day are written |
-| `[synced]` | `"field" = "value"` | what the last sync copied into each bound field of the tender, by its path (`"phases.go.real_on"`: a lower-case name, then up to three names or ids, joined by dots), as text; an empty value is not written. A key of another form, or a value that is not text, is an error. A date that is not a day is a warning. Naming another workflow or instance in the form clears it (SYN-0010) |
+| `[synced]` | `"field" = "value"` | what the last sync copied into each bound field of the tender, by its path (`"phases.go.real_on"`: a lower-case name, then up to three names or ids, joined by dots), as text; an empty value is not written. `"journal.<id>" = "<activity>"` remembers a journal entry imported from WABS, by its id there (SYN-0021). A key of another form, or a value that is not text, is an error. A date that is not a day is a warning. Naming another workflow or instance in the form clears it (SYN-0010) |
 
-The fields of `[[journal]]` and `[[events]]` are those of a contract, with two differences: the `description` of a tender entry may be blank, and an entry has `also`, the ids of the other tenders it belongs to (TND-0013). `from_state` and `to_state` are workflow states; archiving and restoring leave them empty (TND-0019).
+The fields of `[[journal]]` and `[[events]]` are those of a contract, with three differences: the `description` of a tender entry may be blank; an entry has `also`, the ids of the other tenders it belongs to (TND-0013); and an entry imported from WABS has `source`, where it came from: `source = "wabs:<workflow>/<instance>/<activity>/<entry>"` (SYN-0019), written between `also` and `body`. A `source` of another form is a warning, and is kept as written. `from_state` and `to_state` are workflow states; archiving and restoring leave them empty (TND-0019).
 
-The sync fields are left out when empty: a tender never marked for sync has none of them, and its file is as it was before they existed. Version 1.2.0 and earlier do not know them: they show such a file's problems and do not write it, so nothing is lost.
+The sync fields are left out when empty: a tender never marked for sync has none of them, and its file is as it was before they existed. Version 1.2.0 and earlier do not know them: they show such a file's problems and do not write it, so nothing is lost. The same holds for `source` up to version 1.15.1.
 
 ## wabs-sync.toml
 
@@ -429,9 +429,9 @@ type = "date"
 | Field of `[[bindings]]` | Type | Rules |
 |---|---|---|
 | `workflow` | text | required; at most 200; a WABS workflow id (as `sync_workflow`), or the binding is a warning and left out |
-| `from` | text | required; at most 300; the fact of the instance: `activities.<element>.done`, the completion of a BPMN activity |
-| `to` | text | required; at most 100; the field of the tender: `phases.<phase>.real_on` |
-| `type` | text | required; at most 30; the translation: `date` (the day of the moment in the organisation's time zone) |
+| `from` | text | required; at most 300; the fact of the instance: `activities.<element>.done`, the completion of a BPMN activity; or `activities.*.journal`, the journal of all the activities (SYN-0020) |
+| `to` | text | required; at most 100; the field of the tender: `phases.<phase>.real_on`; or `journal`, for the journal of the activities |
+| `type` | text | required; at most 30; the translation: `date` (the day of the moment in the organisation's time zone), or `journal` (entries become notes of the tender's journal) |
 
 A binding this version does not support (another `type`, or a `from` or `to` of another form) is a warning and is left out. A second binding of the same `to` for the same `workflow` is a warning and is ignored: the first counts. Earlier versions do not know this file: they report it as "not a file of the application" and read nothing of it.
 

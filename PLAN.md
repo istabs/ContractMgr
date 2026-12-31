@@ -299,6 +299,26 @@ Three reviews go to a separate agent on Fable 5.2 at high effort, given the chan
 - the security review, in S2;
 - a final `/code-review` of the three branches, in S3. It looks for lost updates, any path where the WABS folder could be written, and markup that changed for unmarked tenders.
 
+## The journal of WABS activities
+
+Added on 2026-12-31, after 1.15.1, with the user: what is written in the journal of an activity of WABS reaches the journal of the tender that names its instance. WABS keeps the entry in its own instance file (done there, WABS 3.31.0) and ContractMgr2 imports it in the sync that exists, after a review; each application writes only in its own folder. Only tenders. The contract between the two is in [WABS Sync](<documentation/WABS Sync.md#the-journal-of-the-activities-syn-0019-to-syn-0021>).
+
+| | What | Branch | Version | `/model`, effort |
+|---|---|---|---|---|
+| B1 | format, adapter and services | `feat/sync-journal-adapter` | | Opus, high |
+| B2 | the entries in the review, each with a tick box; the *WABS* label in the journal; the demonstration; User Manual, Training, Presentation, Tenders, UAT | `feat/sync-journal-screens` | 1.16.0 | Opus, medium |
+| B3 | final review: `/code-review` of both branches (a write to the WABS folder, lost updates, markup changed for tenders without the binding) and a security review by a separate agent (text of WABS that becomes HTML of the journal) | | | Fable, high |
+
+### B1 done
+
+Done on 2026-12-31, SYN-0019 to SYN-0021. Without the new binding nothing of the journal is read and every file is written as before.
+
+Changed from the plan:
+
+- `source` has no maximum of 700 characters of its own: its form already limits it to 648.
+- An entry that another lot shares with the tender counts as received, as WABS reads it.
+- An instance with a malformed entry is not compared at all, dates included, as for any other bound value; WABS itself skips such an entry.
+
 ## Tasks
 
 Added on 2026-12-27, after 1.11.1, with the user: the tasks of TABS (`../TABS`) inside ContractMgr2, in place of todos where tasks are on. The base is TABS's guide, *Plugging into ContractMgr2*. Decided with the user: a folder without tasks keeps its todos as they are; old todos become tasks on request, and their entries stay as notes; the tasks may be in the contracts folder (`tasks/`, found by itself) or in a folder of their own, which is connected as the WABS folder is; with a folder of their own, people and roles are that folder's, and "Who am I?" is matched by reference.

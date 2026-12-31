@@ -3,6 +3,7 @@
 // layout, and an instance file of WABS as WABS writes it. Used by the tests of the format and of the sync.
 // @relation(SYN-0001, scope=file)
 // @relation(SYN-0002, scope=file)
+// @relation(SYN-0019, scope=file)
 
 // The data folder's files (canonical: written back byte for byte)
 const DATA = {
@@ -35,12 +36,32 @@ synced_at = 2026-12-14T10:00:00Z
 start = { real_on = 2026-12-14 }
 
 [synced]
+"journal.jmbx2k4w1" = "Activity_1ubgbsy"
 "phases.start.real_on" = "2026-12-14"
+
+[[journal]]
+id = "n0mbx2k4w1a7f3q"
+date = 2026-12-14
+author_name = "Ana Ferreira"
+created_at = 2026-12-14T09:40:00Z
+description = "Esclarecimentos pedidos à UMC"
+source = "wabs:cprev-template/2026-12-14-fornecimento-de-mobiliario/Activity_1ubgbsy/jmbx2k4w1"
+body = "<p>Por telefone.</p>"
 `
 };
 
-// An instance file of WABS: `done` {element: instant}, the rest as WABS writes it
-function instance({ id = '2026-12-14-fornecimento-de-mobiliario', workflow = 'cprev-template', title = 'Fornecimento de mobiliário', done = {}, extra = '' } = {}) {
+// The binding of the journal of the activities (SYN-0020), to add to a wabs-sync.toml
+const JOURNAL_BINDING = `
+[[bindings]]
+workflow = "cprev-template"
+from = "activities.*.journal"
+to = "journal"
+type = "journal"
+`;
+
+// An instance file of WABS: `done` {element: instant}, `journal` [{el, id, at, by, by_name, text, body}] (a value of
+// each is JSON, `at` as written), the rest as WABS writes it
+function instance({ id = '2026-12-14-fornecimento-de-mobiliario', workflow = 'cprev-template', title = 'Fornecimento de mobiliário', done = {}, journal = [], extra = '' } = {}) {
   return `schema = 1
 id = ${JSON.stringify(id)}
 workflow = ${JSON.stringify(workflow)}
@@ -54,11 +75,13 @@ Gateway_031bpnx = "Flow_0b02b23"
 ` + Object.keys(done).map((el) => `
 [activities.${el}]
 done = ${done[el]}
-`).join('') + `
+`).join('') + journal.map((e) => `
+[[activities.${e.el}.journal]]
+` + ['id', 'at', 'by', 'by_name', 'text', 'body'].filter((k) => e[k] !== undefined).map((k) => k + ' = ' + (k === 'at' ? e.at : JSON.stringify(e[k])) + '\n').join('')).join('') + `
 [[log]]
 at = 2026-12-14T09:00:00Z
 event = "create"
 `;
 }
 
-module.exports = { DATA, instance };
+module.exports = { DATA, JOURNAL_BINDING, instance };
