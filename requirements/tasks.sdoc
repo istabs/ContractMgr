@@ -463,6 +463,50 @@ written until the person saves. The address of an edit shall not change the task
 <<<
 
 [REQUIREMENT]
+UID: TSK-0016
+TITLE: The journal of a task
+STATEMENT: >>>
+A task may have a journal: what people wrote about it, each entry with its text, author and
+moment and when and by whom it was last corrected, and what was changed in it, each change
+with its moment, its author, what changed and the values before and after. It shall be one file for
+each task (tasks/journal/), beside the task's own, which shall hold nothing of it. The
+journals shall not be read when the folder is read. A journal shall be written as the folder
+holds it at that moment with what is new in it, so that what others added is kept and no
+question is asked; one that is not understood shall not be written. The system shall warn of
+a journal whose task is not in the folder. A folder of journals that
+can't be listed shall be a problem of the data folder, which is read and written without it.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0017
+TITLE: What the journal notes of a change
+STATEMENT: >>>
+What a save changed in a task shall be told by comparing the task as the folder had it with
+the task as saved, whatever action made it: a line for each field changed, with its values
+in words before and after (of tags, links and reminders, what was removed and what was
+added); a line for each item of the checklist added, removed, changed, ticked or cleared; of
+the notes, only that they changed. A repeating task that is completed and goes on to its next
+date shall give one line, and one more when that is undone, and none for what moved with the
+date. The place of a task on the board, the order of its checklist and the creation of a task
+shall give none. A text longer than 300 characters shall be cut. A task whose write failed
+shall be noted, once, when the folder is found to hold it as it was to be written: then, at
+the next reading of the folder, or at the next save of that task. While the file of the
+people can't be read, a line shall name the person the page said acts, without the reference.
+<<<
+
+[REQUIREMENT]
+UID: TSK-0018
+TITLE: A journal that cannot be written
+STATEMENT: >>>
+When a task was saved and its journal can't be written, the task shall stay saved. The lines
+not written shall be kept while the application is open, with the reason, and written with
+the next save or reading of the folder that allows it, before any newer line of that task.
+Those of a task whose file is not in the folder shall not be written, and shall be dropped
+when a reading of the folder finds the task gone. The reason why a change could not be told shall be
+kept until the next save.
+<<<
+
+[REQUIREMENT]
 UID: LNK-0006
 TITLE: Links to records of another application
 STATEMENT: >>>

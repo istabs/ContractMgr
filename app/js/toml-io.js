@@ -89,6 +89,11 @@
   var EVENT = [id, f('at', 'datetime', { required: true }), str('author', { max: 150 }), str('from_state', { max: 12 }),
     str('to_state', { max: 12 }), str('text', { max: 300 })];
 
+  // What a line of the journal of a task says was changed: its fields, and what is more than one field (TABS's)
+  // @relation(TSK-0017, scope=line)
+  var NOTED = ['title', 'list', 'status', 'priority', 'start', 'due', 'due_time', 'repeat', 'assignee', 'tags', 'links', 'archived', 'notes',
+    'checklist', 'ticked', 'unticked', 'reminders', 'completed', 'undone', 'folder'];
+
   var SCHEMAS = {
     settings: {
       path: 'settings.toml',
@@ -211,6 +216,19 @@
         // @relation(REC-0002, scope=line)
         { name: 'completions', sort: byMoment, fields: [f('at', 'datetime', { required: true }), f('by', 'id'), f('due', 'date')] }
       ]
+    },
+    // What happened to a task, in a file of its own, so that the task's file keeps to what the task is: what people
+    // wrote, and the changes, which the application notes. Not read with the folder (roleOf). An entry says who
+    // corrected it last as it says who wrote it: an administrator may correct that of another person.
+    // @relation(TSK-0016, scope=line)
+    journal: {
+      path: 'tasks/journal/<id>.toml', strict: true,
+      arrays: [
+        { name: 'entries', sort: byTime, fields: [id, f('at', 'datetime', { required: true }), f('by', 'id'), str('by_name', { max: 200 }),
+          str('text', { required: true, max: 5000, nonblank: true }), f('edited_at', 'datetime'), f('edited_by', 'id'), str('edited_by_name', { max: 200 })] },
+        { name: 'changes', sort: byAt, fields: [f('at', 'datetime', { required: true }), f('by', 'id'), str('by_name', { max: 200 }),
+          f('field', 'enum', { required: true, values: NOTED }), str('from', { max: 300 }), str('to', { max: 300 })] }
+      ]
     }
   };
 
@@ -232,7 +250,11 @@
     for (var i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
     return 0;
   }
+  // the changes of one second stay in the order they were noted: sort() is stable
+  function byAt(a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; }
+  function byTime(a, b) { return byAt(a, b) || U.compareIds(a.id, b.id); }
   function byIdField(a, b) { return U.compareIds(a.id, b.id); }
+  function one(name) { return name.replace(/ies$/, 'y').replace(/s$/, ''); } // the name of a list, of one of it
 
   /* ---------------------------------- reading ---------------------------------- */
 
@@ -502,7 +524,7 @@
         var value = readFields(item, a.fields, report, name);
         if (!value) return; // reported: missing or unreadable required field
         if (hasId) {
-          if (seen.has(value.id)) { report('error', name, 'has the same id as another ' + a.name.replace(/s$/, '') + ' of this file'); return; }
+          if (seen.has(value.id)) { report('error', name, 'has the same id as another ' + one(a.name) + ' of this file'); return; }
           seen.add(value.id);
         }
         out.push(value);
@@ -555,8 +577,8 @@
   var RECORD_FILE = /^(contracts|tenders)\/([^/]+)\.toml$/;
   var IMAGE_FILE = /^images\/([^/]+)\.(png|jpg|gif|webp)$/; // JRN-0005: no SVG
   var IMAGE_EXTS = ['png', 'jpg', 'gif', 'webp'];
-  var TASK_FILE = /^tasks\/items\/([^/]+)\.toml$/;
-  var FOLDERS = ['contracts', 'tenders', 'images', 'tasks', 'tasks/items']; // the folders the application reads, besides the top
+  var TASK_FILE = /^tasks\/(items|journal)\/([^/]+)\.toml$/;
+  var FOLDERS = ['contracts', 'tenders', 'images', 'tasks', 'tasks/items', 'tasks/journal']; // the folders the application reads, besides the top
   var CALENDAR = 'tasks/calendar.ics'; // the calendar the application writes when asked and never reads
   // Chrome and Edge write a file aside, as "<name>.crswap" in the same folder, and swap it in when it is complete: seen
   // by another tab or another person of a shared folder while a save is under way, it is no problem to report (STO-0028)
@@ -574,7 +596,7 @@
     var m = RECORD_FILE.exec(path);
     if (m) return { kind: m[1] === 'contracts' ? 'contract' : 'tender', id: m[2] };
     m = TASK_FILE.exec(path);
-    if (m) return { kind: 'task', id: m[1] };
+    if (m) return { kind: m[1] === 'items' ? 'task' : 'journal', id: m[2] };
     m = IMAGE_FILE.exec(path);
     if (m) return { kind: 'image', id: m[1], ext: m[2] };
     return null;
@@ -590,8 +612,8 @@
     };
   }
 
-  // Should the loader read `path`, and how? 'toml' (read and parsed), 'image' (its size only), 'report' (its size
-  // only: what is wrong with it depends on its path alone, see pathFile) or 'ignore' (not listed, no problem).
+  // Should the loader read `path`, and how? 'toml' (read and parsed), 'image' (its size only), 'journal' (known by
+  // its name, and read only when its task is shown or changed: TSK-0016), 'report' (its size only: what is wrong with it depends on its path alone, see pathFile) or 'ignore' (not listed, no problem).
   // `only`: the kinds a repository reads (a folder of tasks of its own, INT-0002): any other file is ignored, for it is
   // of no concern to the tasks.
   // @relation(STO-0028, scope=function)
@@ -599,10 +621,10 @@
   function roleOf(path, only) {
     var name = path.split('/').pop();
     if (!name || name.charAt(0) === '.' || path === CALENDAR || SWAP.test(name)) return 'ignore';
-    var what = kindOf(path), inTasks = /^tasks\/(items\/)?[^/]+$/.test(path);
+    var what = kindOf(path), inTasks = /^tasks\/((items|journal)\/)?[^/]+$/.test(path);
     if (only && (what ? only.indexOf(what.kind) < 0 : inTasks ? only.indexOf('task') < 0 : !copyOf(path, only))) return 'ignore';
     if (what && what.kind === 'image') return 'image';
-    if (what) return what.id === null || U.isId(what.id) ? 'toml' : 'report';
+    if (what) return what.id !== null && !U.isId(what.id) ? 'report' : what.kind === 'journal' ? 'journal' : 'toml';
     if (/^(contracts|tenders|images)\//.test(path) || inTasks) return 'report';
     return path.indexOf('/') < 0 && /\.toml$/i.test(name) ? 'report' : 'ignore';
   }
@@ -632,7 +654,7 @@
     var what = kindOf(path), original = what ? null : copyOf(path), message;
     if (what && what.id !== null && !U.isId(what.id)) {
       // e.g. "12 (conflicted copy).toml" left by a synchronisation client
-      message = 'has a name that is not an id: compare it with the record it copies, then remove or rename it';
+      message = 'has a name that is not an id: compare it with the ' + (what.kind === 'journal' ? 'journal' : 'record') + ' it copies, then remove or rename it';
     } else if (original && U.fold(path) === original) {
       // the same name on a disk that ignores capitals: the application would write over it (STO-0048)
       message = 'is ' + original + ' written with other capitals, so it is not read: rename it to ' + original.split('/').pop();
@@ -914,7 +936,7 @@
         var where = a.name + '[' + (item.id ? 'id ' + item.id : '#' + (i + 1)) + ']';
         if (schema.strict) strictly(item, a.fields, where);
         // the reader would leave the second one out, and block the file
-        if (hasId && seen.has(item.id)) throw new Error(where + ' has the same id as another ' + a.name.replace(/s$/, '') + ' of this file');
+        if (hasId && seen.has(item.id)) throw new Error(where + ' has the same id as another ' + one(a.name) + ' of this file');
         seen.add(item.id);
         blocks.push(['[[' + a.name + ']]'].concat(lines(a.fields, item, where)).join('\n'));
       });
@@ -922,7 +944,7 @@
     return blocks.join('\n\n') + '\n';
   }
 
-  // The path of a file of `kind`; `id` for contracts, tenders and tasks.
+  // The path of a file of `kind`; `id` for contracts, tenders, tasks and their journals.
   function pathOf(kind, id) {
     var schema = SCHEMAS[kind];
     if (!schema) throw new Error('Unknown kind of file: ' + kind);
@@ -933,7 +955,7 @@
 
   return {
     SCHEMAS: SCHEMAS, DEFAULT_TIME_ZONE: DEFAULT_TIME_ZONE, STATES: STATES, PHASES: PHASES, ROLES: ROLES, FORECAST_DISTS: FORECAST_DISTS, MAX_FILE: MAX_FILE,
-    STATUSES: STATUSES, PRIORITIES: PRIORITIES, COLOURS: COLOURS, UNITS: UNITS, WEEKDAYS: WEEKDAYS, LINK: LINK, SOURCE: SOURCE, FOLDERS: FOLDERS, CALENDAR: CALENDAR,
+    STATUSES: STATUSES, PRIORITIES: PRIORITIES, COLOURS: COLOURS, UNITS: UNITS, WEEKDAYS: WEEKDAYS, NOTED: NOTED, LINK: LINK, SOURCE: SOURCE, FOLDERS: FOLDERS, CALENDAR: CALENDAR,
     IMAGE_EXTS: IMAGE_EXTS, impossibleDate: impossibleDate, parseFile: parseFile, imageFile: imageFile, roleOf: roleOf, serialize: serialize, pathOf: pathOf,
     kindOf: kindOf, emptyOf: emptyOf, pathFile: pathFile, unreadableFile: unreadableFile, notTextFile: notTextFile, problemList: problemList, overLimit: overLimit
   };

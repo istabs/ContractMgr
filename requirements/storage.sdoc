@@ -369,14 +369,15 @@ be told to try again.
 UID: STO-0028
 TITLE: Files the application does not use are not read
 STATEMENT: >>>
-A file of contracts/, tenders/, images/, tasks/ or tasks/items/ that is not one of
+A file of contracts/, tenders/, images/, tasks/, tasks/items/ or tasks/journal/ that is not one of
 the application (such as a PDF kept beside the records), and a record file whose
 name is not an id, shall be reported from its name and size without its content
 being read or kept in memory, with the same problem as when it was read.
 Changing such a file elsewhere shall not count as a change of the records. The
 calendar the application writes, tasks/calendar.ics, shall not be reported, nor the
 temporary file a browser keeps beside a file while it writes it (its name followed by
-.crswap).
+.crswap). The journal of a task shall be known from its name, and not read with the folder
+(TSK-0016).
 <<<
 
 [REQUIREMENT]

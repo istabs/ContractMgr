@@ -39,8 +39,8 @@
   }
 
   // The model of the files read by toml-io.parseFile (any order). Files that could not be read are skipped; their
-  // problems are kept.
-  function build(files) {
+  // problems are kept. `journals`: the ids of the tasks whose journal the folder holds, known by their names only.
+  function build(files, journals) {
     var m = {
       settings: emptySettings(), scopes: [], moves: [], suppliers: [], titles: [], people: [], types: [], highlights: [],
       // What the task code copied from TABS asks of a model of several folders; here there is always one (INT-0001)
@@ -95,6 +95,7 @@
     checkTenders(m, warn, fileOf);
     deriveSync(m, syncData, warn, fileOf);
     m.tasks.forEach(function (t) { checkTask(m, t, IO.pathOf('task', t.id), warn); });
+    Array.from(journals || []).sort(U.compareIds).forEach(function (id) { checkJournal(m, id, warn); });
     found.close();
     return m;
   }
@@ -482,6 +483,15 @@
     // @relation(STO-0029, scope=line)
     var copy = COPY.exec(t.id);
     if (copy && m.task.has(copy[1])) warn(file, '', 'looks like a copy of ' + IO.pathOf('task', copy[1]) + ', such as a synchronisation client leaves: compare the two, then remove the one that is not needed');
+  }
+
+  // A journal is of the task of its name. One whose task is gone (deleted by a version that does not know journals, or
+  // not synchronised yet) is said; that of a task whose file is not understood waits for that file.
+  // @relation(TSK-0016, scope=function)
+  function checkJournal(m, id, warn) {
+    var task = IO.pathOf('task', id);
+    if (m.task.has(id) || m.blocked.has(task)) return;
+    warn(IO.pathOf('journal', id), '', 'is the journal of a task that is not here: the task may have been deleted, or its file not be synchronised yet. Remove it if the task is gone');
   }
 
   /* --------------------------------- the sync with WABS --------------------------------- */

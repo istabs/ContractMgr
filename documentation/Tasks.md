@@ -61,7 +61,7 @@ A person who is assigned to a task, or linked by one, cannot be deleted (INT-000
 
 ## Files
 
-`tasks/tasks.toml` (the lists), `tasks/items/<id>.toml` (one per task) and `tasks/calendar.ics`: see [Data Format](Data%20Format.md). TABS opens the same folder.
+`tasks/tasks.toml` (the lists), `tasks/items/<id>.toml` (one per task), `tasks/calendar.ics`, and `tasks/journal/<id>.toml` where TABS keeps the history of a task (this application leaves those as they are for now): see [Data Format](Data%20Format.md). TABS opens the same folder.
 
 ## Not yet
 

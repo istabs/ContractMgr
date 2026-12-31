@@ -93,7 +93,7 @@
 
   // opts.now: () => milliseconds (the clock of new ids and moments); opts.random: n => n random bytes;
   // opts.lock: fn => a promise of fn() run while no other tab saves (browserLock by default); opts.only: the kinds of
-  // file this repository reads and writes (a folder of tasks of its own: settings, people, lists and task), all by default
+  // file this repository reads and writes (a folder of tasks of its own: settings, people, lists, task and journal), all by default
   function Repo(storage, opts) {
     opts = opts || {};
     this.storage = storage;
@@ -106,6 +106,7 @@
     // a file read by its path only (pathOnly) and a file the storage could not read (unreadable, size and time null)
     this.files = new Map();
     this.folderProblems = [];
+    this.journals = new Set(); // the ids of the tasks that have a journal: their files are known by name, and not read
     this.model = M.build([]);
     this.queue = Promise.resolve();
   }
@@ -146,7 +147,7 @@
   // never taken for an empty one (STO-0037).
   // @relation(STO-0037, scope=function)
   Repo.prototype._scan = async function () {
-    var s = this.storage, only = this.only, paths = [], problems = [], top;
+    var s = this.storage, only = this.only, paths = [], journals = new Set(), problems = [], top;
     var folders = IO.FOLDERS.filter(function (p) { return !only || /^tasks(\/|$)/.test(p); });
     try { top = await s.list(''); } catch (e) {
       if (e && e.code === 'gone') throw RepoError('gone', e.message, { paths: [], cause: e });
@@ -158,9 +159,20 @@
         var e = entries[i], p = dir ? dir + '/' + e.name : e.name;
         if (e.name.charAt(0) === '.') continue;
         if (e.kind === 'file') {
-          if (folders.indexOf(p) >= 0) problems.push({ level: 'error', file: p, where: '', message: 'is a file, not a folder: no record can be kept there until it is moved away' });
+          if (folders.indexOf(p) >= 0) problems.push({ level: 'error', file: p, where: '', message: 'is a file, not a folder: no ' + (p === 'tasks/journal' ? 'journal of a task' : 'record') + ' can be kept there until it is moved away' });
+          else if (IO.roleOf(p, only) === 'journal') journals.add(IO.kindOf(p).id);
           else if (IO.roleOf(p, only) !== 'ignore') paths.push(p);
-        } else if (folders.indexOf(p) >= 0) await walk(p, await s.list(p));
+        } else if (folders.indexOf(p) >= 0) {
+          var inside;
+          try { inside = await s.list(p); } catch (x) {
+            // the journals are known by their names alone, and no task waits for them: the folder is read without them
+            // @relation(TSK-0016, scope=line)
+            if (p !== 'tasks/journal' || (x && x.code === 'gone')) throw x;
+            problems.push({ level: 'error', file: p, where: '', message: 'could not be listed (' + reasonOf(x) + '): the journals of the tasks are not read or written until it can be' });
+            continue;
+          }
+          await walk(p, inside);
+        }
         else if (IO.kindOf(p) && IO.kindOf(p).id === null && IO.roleOf(p, only) !== 'ignore') problems.push({ level: 'error', file: p, where: '', message: 'is a folder, not a file' });
         // "Tasks" for "tasks": a file system that ignores case would write into it what this reading never lists
         else if (folders.indexOf(U.fold(p)) >= 0) problems.push({ level: 'error', file: p, where: '', message: 'is the folder ' + U.fold(p) + ' written with other capitals, so what it holds is not read: rename it to ' + U.fold(p) });
@@ -169,8 +181,8 @@
     };
     await walk('', top);
     // "empty": nothing the application reads, as in a new folder where Finder or Explorer left .DS_Store or desktop.ini
-    // of a folder read for its tasks only, which may have files of others, nothing at all
-    return { paths: paths, problems: problems, empty: only ? !top.length : !paths.length && !problems.length };
+    // of a folder read for its tasks only, which may have files of others, nothing at all. A journal alone is no record
+    return { paths: paths, journals: journals, problems: problems, empty: only ? !top.length : !paths.length && !problems.length };
   };
 
   // One file read and understood: {text, size, lastModified, parsed, ...} (see this.files), or null when it is gone.
@@ -205,6 +217,8 @@
     return known.text !== null && f.text === known.text;
   }
 
+  function sameSet(a, b) { return a.size === b.size && Array.from(a).every(function (x) { return b.has(x); }); }
+
   // A folder that had files and now has none at all is gone, not emptied (STO-0037).
   // @relation(STO-0037, scope=function)
   Repo.prototype._notEmptied = function (scan) {
@@ -216,17 +230,18 @@
 
   // The model of `files` with the problems of the folder's layout; nothing of the repository changes until it is built.
   // @relation(STO-0024, scope=function)
-  Repo.prototype._commit = function (files, folderProblems) {
+  Repo.prototype._commit = function (files, folderProblems, journals) {
     var parsed = [];
     files.forEach(function (f) { parsed.push(f.parsed); });
-    var m = M.build(parsed);
+    var m = M.build(parsed, journals);
     folderProblems.forEach(function (p) { m.problems.push(p); });
     this.files = files;
     this.folderProblems = folderProblems;
+    this.journals = journals;
     this.model = m;
     return m;
   };
-  Repo.prototype._rebuild = function () { return this._commit(this.files, this.folderProblems); };
+  Repo.prototype._rebuild = function () { return this._commit(this.files, this.folderProblems, this.journals); };
 
   // Read the whole folder. If it fails (the folder can't be listed) the repository is left as it was.
   // @relation(STO-0014, scope=function)
@@ -238,7 +253,7 @@
       var f = await self._readFile(p);
       if (f) files.set(p, f);
     });
-    return this._commit(files, scan.problems);
+    return this._commit(files, scan.problems, scan.journals);
   };
 
   // Read again what changed outside since the last load, refresh or save: a file whose time or size differs is read,
@@ -287,9 +302,9 @@
       if (sameContent(known, f)) next.set(p, Object.assign({}, known, { size: f.size, lastModified: f.lastModified }));
       else { next.set(p, f); out.changed.push(p); }
     });
-    var problems = JSON.stringify(scan.problems) !== JSON.stringify(this.folderProblems);
+    var problems = JSON.stringify(scan.problems) !== JSON.stringify(this.folderProblems) || !sameSet(scan.journals, this.journals);
     ['changed', 'added', 'removed'].forEach(function (k) { out[k].sort(); });
-    if (out.changed.length || out.added.length || out.removed.length || problems) this._commit(next, scan.problems);
+    if (out.changed.length || out.added.length || out.removed.length || problems) this._commit(next, scan.problems, scan.journals);
     else { this.files = next; this.folderProblems = scan.problems; } // only times and sizes are new: the model stays
     return out;
   };

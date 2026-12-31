@@ -14,7 +14,7 @@ function texts(dir = EXAMPLE) {
   const out = {};
   for (const file of walk(dir)) {
     const rel = path.relative(dir, file).split(path.sep).join('/');
-    if (io.roleOf(rel) === 'toml') out[rel] = fs.readFileSync(file, 'utf8');
+    if (['toml', 'journal'].includes(io.roleOf(rel))) out[rel] = fs.readFileSync(file, 'utf8');
   }
   return out;
 }
