@@ -1,27 +1,29 @@
-# The copies of TABS are behind TABS 1.5.0
+# Bringing the copies of TABS up to TABS 1.5.0
 
 Found on 2026-12-31, while the journal of WABS's activities was being built ([PLAN.md](PLAN.md#the-journal-of-wabs-activities)). It is work of its own, for a branch of its own. Nothing of it was caused by that change: the same two tests failed on `main` (`045f184`) before it.
 
 ## In short
 
-- `npm test` has two failures, both in `tests/tabs-copies.test.js`, and only where `../TABS` is beside this project. On GitHub, where it is not, those tests are skipped and the run is green.
-- **There is no defect to fix in TABS.** TABS moved on, from the version copied here (`81d6553`, 2026-12-28) to 1.5.0 (`1698e0d`, 2026-12-29), and ContractMgr2's copies did not follow. Everything below is done in ContractMgr2; `../TABS` stays read-only.
-- `npm run tabs-copy` alone does not solve it: it stops at ids it does not know, and the new task code needs parts of the journal of the tasks that do not exist here.
+- TABS moved on, from the version copied here (`81d6553`, 2026-12-28) to 1.5.0 (`1698e0d`, 2026-12-29). There is no defect to fix in TABS: everything below is done in ContractMgr2, and `../TABS` stays read-only.
+- `npm test` had two failures in `tests/tabs-copies.test.js`, only where `../TABS` is beside this project. **They are gone since step 0**: the copies are now compared with the commit of TABS that `tools/tabs/uids.json` declares (`at`), not with its working folder.
+- What is left is to bring over the journal of a task, one step at a time ([Steps](#steps)). What is brought before the rest is named in `later` of `uids.json`; in step 5 `at` becomes `1698e0d` and `later` is emptied.
 - The application works meanwhile. What people see is under [Until it is done](#until-it-is-done).
 
 ## Failure 1: "every id that TABS and ContractMgr2 both use has the same title, is renamed or was reviewed"
 
 `tools/tabs/uids.json` gives TABS's `STO-0052` the number `STO-0057` here. TABS has since used `STO-0057` for a requirement of its own, *A restricted folder that does not answer*. The test asks that a number given by a rename is not one TABS uses for something else, unless that one is renamed too.
 
-**To do:** add `"STO-0057": "STO-0062"` to `renamed` in `tools/tabs/uids.json`. `STO-0062` is free in both projects, and with this line the test's condition holds (tried in memory). The requirement is about restricted folders, which are not brought over, so also add `STO-0057` to `dropped`, as `STO-0050` and `STO-0053` are.
+It does not fail while `at` is `81d6553`, which has no such requirement; it comes back with the commit of step 5.
+
+**To do in step 5:** add `"STO-0057": "STO-0062"` to `renamed` in `tools/tabs/uids.json`. `STO-0062` is free in both projects, and with this line the test's condition holds (tried in memory). The requirement is about restricted folders, which are not brought over, so also add `STO-0057` to `dropped`, as `STO-0050` and `STO-0053` are.
 
 ## Failure 2: "every copy is what the tool writes (npm run tabs-copy)"
 
-15 of the 74 copies are no longer what TABS has. They come from two changes of TABS.
+15 of the 74 copies are not what TABS 1.5.0 has. They come from two changes of TABS.
 
-### A. A fix of the reminders (independent, small)
+### A. A fix of the reminders (done in step 1)
 
-A task all of whose reminders fall before it was created never reminded: one added a day ahead with "1 day before", for example. Now it reminds at its due moment. This is worth having soon.
+A task all of whose reminders fall before it was created never reminded: one added a day ahead with "1 day before", for example. Now it reminds at its due moment.
 
 | File | Lines |
 |---|---|
@@ -29,7 +31,7 @@ A task all of whose reminders fall before it was created never reminded: one add
 | `tests/tabs/alerts-plan.test.js` | +47 |
 | `requirements/tasks.sdoc` (the statement about alerts) | part of +10 −4 |
 
-It needs nothing else of TABS. But the tool copies everything or nothing, so it comes with B, unless B is postponed by naming in `copy.js` the version each file is taken from.
+It needed nothing else of TABS, and came first through `later`, with `tests/tabs/ics.test.js`.
 
 ### B. The journal of a task (TABS's M11: `TSK-0016` to `TSK-0022`)
 
@@ -64,24 +66,43 @@ The test also lists the ids it does not know, in `app/js/services/tasks.js`: `TS
 
 TABS's own list of what this needs is in its *Plugging into ContractMgr2*, section "The journals of the tasks".
 
-## Suggested milestones
+## Steps
 
-| | What | Branch | `/model`, effort |
+One step at a time, each on its branch, with `npm test` green, `npm run stamp`, requirements, tests and documents in the same commit, merged `--no-ff`. After each: report, name the next with its model and effort, and wait.
+
+| Step | What | Done when | State |
 |---|---|---|---|
-| J1 | failure 1; format, model and repository of the journals (1 to 4) | `feat/task-journal-format` | Opus, high |
-| J2 | services, page, copies and documents (5 to 8); the fix of the reminders comes with the copies | `feat/task-journal-pages` | Opus, medium |
-| J3 | security review of both, by a separate agent | | Fable, high |
+| 0 | `copy.js` and its test read TABS at a declared commit, with exceptions by file or requirement | the tests are green and no copy changes | done 2026-12-31 (`cadfcc9`) |
+| 1 | the fix of the reminders (A) | a task all of whose reminders fall before it was created reminds at its due moment | done 2026-12-31 (`74ee483`); WEB-ALR-010 to be walked by hand |
+| 2 | format and model: the kind `journal`, `NOTED`, the folder and the role in `toml-io.js`; `domain/tasks/journal.js`; the names of the journals in the listing of `repo.js`; `checkJournal` in `model.js`; the example (1, 2, 4 and part of 3 above) | the schemas are those of TABS; a folder with journals opens without a problem | |
+| 3 | repository: `journal`, `changeJournal`, `removeJournal`, `unnoted` and the `note` of `save`, merged by hand (3) | a journal that can't be written never makes a save fail, and is tried again | |
+| Gate A | review of 2 and 3 by a separate agent, without the author's conclusions | each finding fixed or accepted by the owner | |
+| 4 | services: `services/task-journal.js`, `services/tasks.js`, `todo-tasks.js`, the rules of `adapt()` (5 and 6) | a task made from a todo is noted once; a deleted task takes its journal along | |
+| 5 | page: `ui/pages/task-journal.js`, form, views, route, styles, shell; `at` becomes `1698e0d`, `later` is emptied, `STO-0057` renamed (5 and 7) | `npm run tabs-copy` changes nothing; the journals of contracts and tenders look as before | |
+| 6 | audit: security review, SAST and DAST, traceability of all of it | a report that says what was not run | |
+| 7 | the fixes of the audit, each starting with a failing test | no high or medium finding left undecided | |
+| 8 | documents, acceptance tests, version 1.17.0 (8) | one folder opened by both applications in turn: each shows in the journal what the other changed | |
 
-`npm test` is green again only at the end of J2, so J1 and J2 are best merged together.
+| Step | Branch | Model | Effort |
+|---|---|---|---|
+| 0 Pin TABS | `chore/tabs-pin` | Sonnet 5.6 | medium |
+| 1 Reminders | `fix/remind-all-early` | Sonnet 5.6 | medium |
+| 2 Format and model | `feat/task-journal-format` | Opus 5.6 | high |
+| 3 Repository | `feat/task-journal-repo` | Opus 5.6 | high |
+| Gate A | | Fable 5.2 | high |
+| 4 Services | `feat/task-journal-services` | Opus 5.6 | high |
+| 5 Page | `feat/task-journal-pages` | Opus 5.6 | medium |
+| 6 Audit | `docs/task-journal-audit` | Fable 5.2 | high |
+| 7 Fixes | `fix/task-journal-audit` | Opus 5.6 | medium |
+| 8 Documents and release | `docs/task-journal-release` | Sonnet 5.6 | medium |
 
-**If the journal of the tasks is not wanted here**, the short way is to make the tool read TABS at a fixed commit (`git -C ../TABS show 81d6553:<file>`) instead of its working folder. Both failures go away, the fix of the reminders is then taken by hand, and new versions of TABS are followed only when someone changes that commit.
+**If the journal of the tasks is not wanted here after all**, stop: the copies stay at the commit of `at`, and the tests stay green.
 
 ## Until it is done
 
 - **A folder of tasks used by TABS 1.5.0 too** (the same `tasks/`): ContractMgr2 lists the folder `tasks/journal` among its problems, as an error ("is a folder: the application reads no folder inside tasks/ but its own, so what it holds is left out"), and goes on reading and writing the tasks.
 - What is changed in ContractMgr2 is not noted in those journals.
 - A task deleted in ContractMgr2 leaves its journal behind; TABS then warns of a journal without its task.
-- Reminders set earlier than the creation of the task do not fire (A).
 
 ## Verification
 
