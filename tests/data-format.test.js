@@ -26,7 +26,7 @@ test('every file and every field is in Data Format.md', () => {
 
 test('the examples of the tasks in the document are read without an error and are canonical', () => {
   const blocks = [...doc.matchAll(/```toml\n# (tasks\/\S+)\n([\s\S]*?)```/g)];
-  assert.equal(blocks.length, 2);
+  assert.equal(blocks.length, 3);
   for (const [, p, text] of blocks) {
     const r = io.parseFile(p, text);
     assert.deepEqual(r.problems, [], p);

@@ -123,6 +123,13 @@ const SAID = {
   'app/js/alerts.js': [["showNotification('TABS',", "showNotification('ContractMgr',"],
     ["postMessage(!cur ? 'none' : cur.key === d.folder ? 'here' : 'other')", "postMessage(cur ? (cur.key === d.folder ? 'here' : 'other') : !env.folder || !env.folder() ? 'none' : env.folder() === d.folder ? 'closed' : 'other')"],
     ['d.tabs ===', 'd.cm ===']],
+  // one folder: a list is always named; and a copy is told by the words of this application
+  'tests/tabs/journal.test.js': [["test('names: a list of another restricted folder is not named, one of the base or of the same folder is', () => {", "test('names: a list and a person by what they are called, by the id when they are gone', () => {"],
+    [", file('b', lists('2', 'Board')), file('h', lists('3', 'Pay')), io", ', io'], ["],\n    [{ key: 'b', label: 'B' }, { key: 'h', label: 'H' }]);", ']);'],
+    ["  const all = (folder) => ['1', '2', '3', '4'].map(J.namesOf(m, folder).list);\n", ''],
+    ["assert.deepEqual([all(''), all('b'), all('h')], [['Work', '', '', '4'], ['Work', 'Board', '', '4'], ['Work', '', 'Pay', '4']]);", "assert.deepEqual(['1', '4'].map(J.namesOf(m, '').list), ['Work', '4']);"],
+    ["[['list', '', '']], 'that it changed is still said'", "[['list', '3', '']], 'that it changed is still said'"],
+    ['compare it with the task it copies', 'compare it with the record it copies']],
   'tests/tabs/alerts.test.js': [["{ tabs: '", "{ cm: '"]],
   'app/js/ui/pages/alerts.js': [["Save in the data folder</button>`}", "Save in the ${ctx.apart ? 'tasks' : 'data'} folder</button>`}"],
     [": 'the data folder') + '.'", ": ctx.apart ? 'the tasks folder' : 'the data folder') + '.'"], [": 'the data folder'} (${IO.CALENDAR})", ": ctx.apart ? 'the tasks folder' : 'the data folder'} (${IO.CALENDAR})"]]

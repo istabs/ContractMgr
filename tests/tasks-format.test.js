@@ -17,7 +17,7 @@ const warnings = (r) => r.problems.filter((p) => p.level === 'warning').map((p) 
 const PATH = 'tasks/items/9.toml';
 const task = (body) => parse(PATH, 'schema = 1\n' + (/^title = /m.test(body) ? '' : 'title = "x"\n') + body);
 // the kinds a repository of a folder of tasks reads: the files TABS has (INT-0001)
-const ONLY = ['settings', 'people', 'lists', 'task'];
+const ONLY = ['settings', 'people', 'lists', 'task', 'journal'];
 const lists = (body) => parse('tasks/tasks.toml', 'schema = 1\n' + body);
 const written = (body) => io.serialize('task', task(body).data);
 
@@ -239,11 +239,11 @@ test('the rule of each field is a warning and the value is kept: maximum length 
   for (const [kind, schema] of Object.entries(io.SCHEMAS).filter(([k]) => ONLY.includes(k))) { // the others: toml-io.test.js
     const groups = [{ fields: schema.top || [], array: null }].concat((schema.arrays || []).map((a) => ({ fields: a.fields, array: a.name })));
     for (const { fields, array } of groups) {
-      const sample = { id: '"1"', str: '"x"', datetime: '2026-01-01T00:00:00Z' };
+      const sample = { id: '"1"', str: '"x"', datetime: '2026-01-01T00:00:00Z', enum: '"title"' };
       const read = (name, value) => parse(schema.path.replace('<id>', '9'), 'schema = 1\n' + (array && kind === 'task' ? 'title = "x"\n' : '') + (array ? '[[' + array + ']]\n' : '') +
         fields.filter((f) => f.required && f.name !== name).map((f) => f.name + ' = ' + sample[f.type] + '\n').join('') + name + ' = ' + value + '\n');
       for (const f of fields.filter((x) => x.max || x.nonblank)) {
-        const list = f.type === 'strs', value = (s) => (list ? '["' + s + '"]' : '"' + s + '"'), at = (array ? array + '[id 1].' : '') + f.name + (list ? '[1]' : '');
+        const list = f.type === 'strs', value = (s) => (list ? '["' + s + '"]' : '"' + s + '"'), at = (array ? array + (fields[0].name === 'id' ? '[id 1].' : '[#1].') : '') + f.name + (list ? '[1]' : '');
         assert.deepEqual(read(f.name, value('é'.repeat(f.max))).problems, [], kind + ' ' + at + ' at the maximum');
         const over = read(f.name, value('😀'.repeat(f.max + 1)));
         assert.deepEqual(warnings(over), [at + ' is longer than ' + f.max + ' characters']);
@@ -253,7 +253,7 @@ test('the rule of each field is a warning and the value is kept: maximum length 
       }
     }
   }
-  assert.equal(checked, 11, 'every field with a rule');
+  assert.equal(checked, 17, 'every field with a rule');
 });
 
 // @relation(LNK-0001, scope=function)
@@ -276,14 +276,14 @@ test('paths, and what each file of the folder is', () => {
   assert.throws(() => io.serialize('nothing', {}), /Unknown kind/);
   const roles = { 'settings.toml': 'toml', 'people.toml': 'toml', 'tasks/tasks.toml': 'toml', 'tasks/items/a-1.toml': 'toml', 'tasks/items/1 (copy).toml': 'report', 'tasks/items/<id>.toml': 'report',
     'tasks/items/1.TOML': 'report', 'tasks/items/notes.txt': 'report', 'tasks/readme.md': 'report', 'tasks/calendar.ics': 'ignore', 'tasks/calendar (1).ics': 'report', 'tasks/items/.DS_Store': 'ignore',
-    'tasks/.x': 'ignore', 'tasks/items/1.toml.crswap': 'ignore', 'tasks/tasks.toml.crswap': 'ignore', 'tasks/items/crswap': 'report', 'tasks/items/1.crswap.toml': 'report', '.git/config': 'ignore', 'README.md': 'ignore', 'backup/settings.toml': 'ignore', 'backup/tasks/tasks.toml': 'ignore',
+    'tasks/.x': 'ignore', 'tasks/items/1.toml.crswap': 'ignore', 'tasks/tasks.toml.crswap': 'ignore', 'tasks/items/crswap': 'report', 'tasks/journal/1.toml': 'journal', 'tasks/journal/1 (copy).toml': 'report', 'tasks/journal/x.pdf': 'report', 'tasks/journal/x/1.toml': 'ignore', 'tasks/items/1.crswap.toml': 'report', '.git/config': 'ignore', 'README.md': 'ignore', 'backup/settings.toml': 'ignore', 'backup/tasks/tasks.toml': 'ignore',
     '': 'ignore' };
   for (const [path, role] of Object.entries(roles)) for (const only of [undefined, ONLY]) assert.equal(io.roleOf(path, only), role, path);
   // files of the contracts, which a repository of the tasks alone does not look at, as TABS does not
   const contracts = { 'suppliers.toml': 'toml', 'scopes (1).toml': 'report', 'contracts/1.toml': 'toml', 'contracts/a b.toml': 'report', 'images/1.png': 'image', 'random.toml': 'report', 'peoples.toml': 'report', 'wabs-sync.toml': 'toml' };
   for (const [path, role] of Object.entries(contracts)) assert.deepEqual([io.roleOf(path), io.roleOf(path, ONLY)], [role, 'ignore'], path);
   // and the reverse: the kinds of the contracts alone
-  for (const path of ['tasks/tasks.toml', 'tasks/items/1.toml', 'tasks/x.pdf']) assert.equal(io.roleOf(path, ['settings', 'contract']), 'ignore', path);
+  for (const path of ['tasks/tasks.toml', 'tasks/items/1.toml', 'tasks/x.pdf', 'tasks/journal/1.toml', 'tasks/journal/x.pdf']) assert.equal(io.roleOf(path, ['settings', 'contract']), 'ignore', path);
 });
 
 // @relation(STO-0028, scope=function)
@@ -588,7 +588,7 @@ test('Windows line endings: a contract read from such a file is the same record,
 const TABS = require('node:path').join(__dirname, '..', '..', 'TABS');
 const beside = require('node:fs').existsSync(TABS + '/app/js/toml-io.js');
 // (`strict` and `orNull` are how ContractMgr2 says for the files of the tasks alone what TABS does for all of its own.)
-test('settings, people, lists and tasks are declared as TABS declares them; each opens the other\'s example', { skip: beside ? false : 'TABS is not beside this project' }, () => {
+test('settings, people, lists, tasks and journals are declared as TABS declares them; each opens the other\'s example', { skip: beside ? false : 'TABS is not beside this project' }, () => {
   const theirs = require(TABS + '/app/js/toml-io.js'), { texts } = require('./example.js');
   const plain = (schema) => JSON.parse(JSON.stringify(schema, (k, v) => (v instanceof RegExp ? String(v) : typeof v === 'function' ? v.name : k === 'strict' || k === 'orNull' ? undefined : v)));
   for (const kind of ONLY) assert.deepEqual(plain(io.SCHEMAS[kind]), plain(theirs.SCHEMAS[kind]), kind);

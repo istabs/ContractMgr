@@ -48,6 +48,6 @@ test('what is taken is what TABS committed at the commit declared, or at the one
   for (const bad of [later, 'HEAD', '--output=x', '', undefined]) assert.throws(() => copy.source(file, { at: bad }), /whole hash/, String(bad));
   assert.throws(() => copy.source(file, { at: '0'.repeat(40) }), /TABS does not give/);
   assert.throws(() => copy.source('app/js/no-such.js', { at: copy.UIDS.at }), /TABS does not give/);
-  assert.throws(() => copy.build({ ...copy.UIDS, later: { 'app/js/no-such.js': copy.UIDS.at } }), /not copied/);
+  assert.throws(() => copy.build({ ...copy.UIDS, later: { ...copy.UIDS.later, 'app/js/no-such.js': copy.UIDS.at } }), /not copied/);
   assert.throws(() => copy.theirs({ ...copy.UIDS, later: { 'TSK-9999': copy.UIDS.at } }), /not a requirement of TABS/);
 });

@@ -21,6 +21,7 @@ A complete folder that uses every field and relation is in [`example/`](../examp
   images/<id>.<ext>      pictures of journal notes: png, jpg, gif or webp
   tasks/tasks.toml       the lists of the tasks (optional, as all of tasks/)
   tasks/items/<id>.toml  a task with its checklist, reminders and completions
+  tasks/journal/<id>.toml  what happened to that task, once something did (optional; not read with the folder)
   tasks/calendar.ics     the tasks as a calendar, written when asked and never read
 ```
 
@@ -32,7 +33,7 @@ Hidden files (`.DS_Store`), files in other folders and files at the top that are
 2. **Ids.** An id is 1 to 40 lower-case letters, digits and hyphens, not starting with a hyphen (lower case because macOS and Windows do not tell `A1` from `a1` in file names). It never changes and is never reused. It is never derived from a field a person can edit.
    - Records migrated from ContractMgr keep their database key as id (`"12"`), so the journal links `[[tender:12]]`, `[[supplier:4]]` and `[[scope:7]]` keep working (`[[tender:012]]` too, as in ContractMgr). A journal link names any other record by its id as written (`[[tender:n0mbx2k4w1a7f3q]]`, which *Link to…* gives for a record made here; CTR-0019).
    - New records get `n`, then 9 base-36 digits of the moment of creation in milliseconds, then 5 random characters (`"n0mbx2k4w1a7f3q"`, 15 characters). Starting with a letter, they can't equal a migrated key; the random part makes them unique without a counter shared by several people; and they sort in the order the records were made, so lists that ContractMgr shows newest first (by database key) keep that order for new records.
-   - The id of a contract, a tender or a task is its file name and is not written inside the file. The others are written as `id`.
+   - The id of a contract, a tender or a task is its file name and is not written inside the file; the journal of a task has the name of its task. The others are written as `id`.
    - Journal entries and changes of state have ids that are unique among all the contracts, and among all the tenders; pictures have ids unique in `images/`.
 3. **Relations are stored on one side only**, and the other side is derived when the folder is read (`app/js/model.js`):
 
@@ -67,7 +68,7 @@ Hidden files (`.DS_Store`), files in other folders and files at the top that are
 5. **Canonical layout.** The writer always produces the same text for the same content, so that a file changes only where its content changed and synchronisation and `git diff` show exactly that:
    - `schema = 1`, then the fields in the order of the tables below, then the tables (`[phases]`, `[counters]`, `[roles]`), then the lists of tables (`[[charges]]`, `[[journal]]`, `[[events]]`) with a blank line between blocks;
    - empty fields are left out: empty text, no day, no amount, `false`, an empty list, and a choice equal to its default (`forecast_dist = "manual"`, `kind = "note"`);
-   - lists of ids and of texts are sorted and without repeats (days of the week from Monday); lists of tables are sorted (journal entries by day, changes of state by moment, charges by the text of their key, ignoring case, completions of a task by moment, the others by id), except the checklist of a task, which keeps the order of the person. Ids sort numbers by value first, then the others by their characters;
+   - lists of ids and of texts are sorted and without repeats (days of the week from Monday); lists of tables are sorted (journal entries by day, changes of state by moment, charges by the text of their key, ignoring case, completions of a task by moment, entries and changes of its journal by moment, the others by id), except the checklist of a task, which keeps the order of the person. Ids sort numbers by value first, then the others by their characters;
    - a text with a line break is written between `"""` lines, and its last line ends with a backslash (`\`) so that the line break before the closing `"""` is not part of the text. The text is exactly what TOML says it is: nothing is trimmed, so a text that ends with a line break, a carriage return or spaces keeps them. Line feeds and tabs are written as they are; quotes are written as they are except three in a row; the first character of a line that starts like a mark of a git merge (`<<<<<<<`, `>>>>>>>`) is escaped, so that such a line in a file was not written by this version of the application (STO-0052; those before 1.12 did not escape it, and their files are read); backslashes, carriage returns and other control characters are escaped;
    - a required field is always written, even when it is empty, so that the record is never lost on the next read (an empty required text is a warning, not a missing field);
    - the file ends with one line break and uses line feeds only.
@@ -81,7 +82,7 @@ Everything read from the folder is untrusted. The reader never fails on a bad fi
 | Level | When | What happens |
 |---|---|---|
 | error | the file is not UTF-8 text (saved in another encoding: its accents can't be told); has the marks of an unfinished git merge (the three in their order, or any of them when the file is not valid TOML or is one of `tasks/`: STO-0052); has a key of more than 4 parts; is not valid TOML; is empty (a record file with no text at all, as a save interrupted half-way can leave: it is no record); has no `schema` line; has a date that is not a day of the calendar (2026-02-30); has another schema; its name is not an id; is larger than 5 MB (counted in bytes, before the file is read); could not be read (another program holds it); is not a file of the application (in `contracts/`, `tenders/`, `images/` or `tasks/`, or a `.toml` at the top); a folder of the application has its name in other capitals (`Contracts`), or a file is in its place; a required field is missing; a value has the wrong type or format; there is a key that is not a field (including names such as `constructor` or `__proto__`); two entries of a list have the same id | what was not understood is left out (the field, the entry, or the whole file). The file is **blocked**: the application does not write it until it is fixed, because writing it would lose what was left out |
-| warning | a rule is broken (too long, blank, negative, end before start, a name used twice, a scope with sub-scopes where a leaf is needed, a note with an owner, notes that point at an address of the ContractMgr server); a reference names something that does not exist; a cycle of parents; a scope more than 32 levels deep, which is shown at the top level | the value is kept as written and saved again as it is, by every save, the record's own form included: the form offers a reference to a record that does not exist chosen and marked *(not found)*, and a save that does not change it keeps it (STO-0040). A reference that names nothing is left out of the derived relations; it is found again when the missing file arrives, for instance through synchronisation |
+| warning | a rule is broken (too long, blank, negative, end before start, a name used twice, a scope with sub-scopes where a leaf is needed, a note with an owner, notes that point at an address of the ContractMgr server); a reference names something that does not exist; a journal is of a task that is not here (`tasks/journal/`); a cycle of parents; a scope more than 32 levels deep, which is shown at the top level | the value is kept as written and saved again as it is, by every save, the record's own form included: the form offers a reference to a record that does not exist chosen and marked *(not found)*, and a save that does not change it keeps it (STO-0040). A reference that names nothing is left out of the derived relations; it is found again when the missing file arrives, for instance through synchronisation |
 
 Of one file at most 100 errors and 100 warnings are listed, and one more line says how many there are besides.
 
@@ -97,7 +98,8 @@ A file whose problem depends on its name alone is not read, only its size and ti
 |---|---|
 | a record whose name is not an id, `contracts/12 (conflicted copy).toml` | has a name that is not an id: compare it with the record it copies, then remove or rename it |
 | anything else in `contracts/`, `tenders/` or `images/`, `contracts/signed.pdf` | is not a file of the data folder |
-| anything else in `tasks/` or `tasks/items/`, `tasks/plan.pdf` | is not a file of the application and is not read: move it out of this folder |
+| the same of a journal, `tasks/journal/12 (conflicted copy).toml` | has a name that is not an id: compare it with the journal it copies, then remove or rename it |
+| anything else in `tasks/`, `tasks/items/` or `tasks/journal/`, `tasks/plan.pdf` | is not a file of the application and is not read: move it out of this folder |
 | the name of one of the files above in other capitals, `Suppliers.toml` | is suppliers.toml written with other capitals, so it is not read: rename it to suppliers.toml |
 | a `.toml` at the top whose name starts with the name of one of the files above (the longest that fits, ignoring case): the copies Dropbox (`suppliers (Ana's conflicted copy 2026-12-20).toml`), OneDrive (`suppliers-DESKTOP-7Q.toml`), Google Drive (`settings (1).toml`), iCloud (`people 2.toml`) and Syncthing (`scopes.sync-conflict-20261220-101500-ABCDEFG.toml`) leave; the same for `tasks/tasks (1).toml` | looks like a copy of suppliers.toml, such as a synchronisation client leaves when two people change it at once, and is not read: compare it with suppliers.toml, copy into that file what is missing, then remove the copy |
 | any other `.toml` at the top, `backup.toml` | is not a file of the application and is not read: move it out of the data folder |
@@ -557,6 +559,60 @@ before = 1440
 [[completions]]
 at = 2026-12-30T17:20:00Z
 due = 2026-12-31
+```
+
+## tasks/journal/&lt;id&gt;.toml
+
+The journal of the task `<id>` (TSK-0016): what people wrote about it, and what was changed in it, noted by the application. It is another thing than the journal of a contract or a tender, which is in the record's own file. The file is made with the first line, so a task nobody touched has none. It says nothing of the creation of the task, which the task's own file tells.
+
+**This version reads and writes none yet**: it knows them by name, leaves them as they are and notes nothing. They are written by TABS 1.5.0 and later in the same folder.
+
+**It is not read with the folder**, only when its task is shown or changed: thousands of journals do not make a folder slower to open. So what is wrong inside one shows with its task and not among the problems of the folder; what its name alone tells (a name that is not an id, a task that is not here) does. A `tasks/journal` that can't be listed is a problem too, and the rest of the folder is read and written without it.
+
+Each `[[entries]]` is what a person wrote:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | id, required | unique in the journal |
+| `at` | moment, required | when it was written |
+| `by` | id | the person; one since deleted is nobody, without a warning |
+| `by_name` | text, at most 200 | the reference of that person when they wrote it, so that it can still be read then |
+| `text` | text, required, at most 5000, not blank | plain text, with links as in the notes of a task |
+| `edited_at` | moment | when it was last corrected; absent, never |
+| `edited_by` | id | who corrected it last: the person who wrote it, or an administrator. Absent when it was never corrected, and when who corrected it had not said who they are |
+| `edited_by_name` | text, at most 200 | the reference of that person then, as `by_name` |
+
+Each `[[changes]]` is one thing that was changed. The changes of one save have the same moment and person:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `at` | moment, required | when |
+| `by` | id | the person, as above |
+| `by_name` | text, at most 200 | as above |
+| `field` | choice, required | the field of the task: `title`, `list`, `status`, `priority`, `start`, `due`, `due_time`, `repeat`, `assignee`, `tags`, `links`, `archived`, `notes`, `checklist`, `reminders`; an item of the checklist `ticked` or `unticked`; a repeating task `completed`, which went on to its next date, or that `undone`; the task moved to another `folder` (written by TABS alone, which has restricted folders) |
+| `from` | text, at most 300 | what it was, in words: the name of the list, the reference of the person, the day. Of `tags`, `links` and `reminders`, those removed; of `checklist`, the item before (absent: it is new). Always absent for `notes`, `ticked`, `unticked` and `folder` |
+| `to` | text, at most 300 | what it became, in the same way. Of `tags`, `links` and `reminders`, those added; of `checklist`, the item after (absent: it was removed) |
+
+A longer text is cut and ends with `…`. The names are copies, on purpose: they still say what they said when the list is renamed or the person is gone, and nothing in a journal keeps a list or a person from being deleted. A journal is no proof: whoever can write in the folder can edit the file.
+
+```toml
+# tasks/journal/n0mbx2k4w1a7f3q.toml
+schema = 1
+
+[[entries]]
+id = "n0mc1a2b3c4d5e6"
+at = 2027-01-04T15:30:00Z
+by = "1"
+by_name = "CSA"
+text = "The figures of December come only on the 10th."
+
+[[changes]]
+at = 2027-01-04T15:32:00Z
+by = "1"
+by_name = "CSA"
+field = "due"
+from = "2027-01-08"
+to = "2027-01-12"
 ```
 
 ## Positions

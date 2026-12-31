@@ -200,3 +200,13 @@ test('the hour of the reminders is kept as the file gives it too, so that a save
   const m = model({ 'tasks/tasks.toml': 'remind_at = "08:00"\n' });
   assert.deepEqual([m.remind_at_given, m.defaults.remind_at], ['08:00', '08:00']);
 });
+
+// @relation(TSK-0016, scope=function)
+test('a journal is of the task of its name: one without a task is said, one of a task not understood waits for it', () => {
+  const files = [io.parseFile('tasks/items/1.toml', 'schema = 1\ntitle = "x"\n'), io.parseFile('tasks/items/2.toml', 'not TOML'), io.parseFile('tasks/items/3.toml', 'schema = 1\nbogus = 1\ntitle = "x"\n')];
+  const of = (...ids) => said(M.build(files, new Set(ids))).filter((x) => /journal/.test(x));
+  assert.deepEqual([of(), of('1', '2', '3'), said(M.build(files, null)).filter((x) => /journal/.test(x))], [[], [], []]);
+  const lost = of('n9', '10', '9', '1');
+  assert.deepEqual(lost.map((x) => x.split(' ')[1]), ['tasks/journal/9.toml', 'tasks/journal/10.toml', 'tasks/journal/n9.toml']);
+  assert.match(lost[0], /^warning tasks\/journal\/9\.toml {2}is the journal of a task that is not here/);
+});

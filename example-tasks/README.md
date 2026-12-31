@@ -7,5 +7,7 @@ the tasks that go with it: put together, the two are one data folder with contra
 - `tasks/items/`: ten tasks that use every field, every status, priority and unit of repetition, and link to the people
   and contracts of `example/`.
 
+- `tasks/journal/1.toml`: the history of a task, with every field; no page shows it yet.
+
 They are the tasks of TABS's own example, unchanged (`tests/tasks-format.test.js` reads both). The tests read them from
 here (`tests/example.js`, `withTasks`); the demonstration does not show them yet (milestone T3 of [PLAN.md](../PLAN.md)).

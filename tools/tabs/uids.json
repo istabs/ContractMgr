@@ -4,7 +4,15 @@
     "app/js/domain/tasks/alerts-plan.js": "1698e0d98b31e75732d6640749bfc712e027780f",
     "ALR-0003": "1698e0d98b31e75732d6640749bfc712e027780f",
     "tests/alerts-plan.test.js": "1698e0d98b31e75732d6640749bfc712e027780f",
-    "tests/ics.test.js": "1698e0d98b31e75732d6640749bfc712e027780f"
+    "tests/ics.test.js": "1698e0d98b31e75732d6640749bfc712e027780f",
+    "TSK-0016": "1698e0d98b31e75732d6640749bfc712e027780f",
+    "TSK-0017": "1698e0d98b31e75732d6640749bfc712e027780f",
+    "TSK-0018": "1698e0d98b31e75732d6640749bfc712e027780f",
+    "app/js/domain/tasks/journal.js": "1698e0d98b31e75732d6640749bfc712e027780f",
+    "app/js/domain/tasks/demo-dates.js": "1698e0d98b31e75732d6640749bfc712e027780f",
+    "example/tasks/journal/1.toml": "1698e0d98b31e75732d6640749bfc712e027780f",
+    "tests/journal.test.js": "1698e0d98b31e75732d6640749bfc712e027780f",
+    "tests/example.js": "1698e0d98b31e75732d6640749bfc712e027780f"
   },
   "renamed": {
     "STO-0042": "STO-0048",
@@ -73,6 +81,9 @@
     "ALR-0011",
     "ALR-0012",
     "TSK-0015",
+    "TSK-0016",
+    "TSK-0017",
+    "TSK-0018",
     "LNK-0006",
     "UI-0031",
     "UI-0035",
@@ -173,6 +184,14 @@
       "tests/tabs/example/tasks/items/n0mj5d3k0b7x2qa.toml"
     ],
     [
+      "example/tasks/journal/1.toml",
+      "example-tasks/tasks/journal/1.toml"
+    ],
+    [
+      "example/tasks/journal/1.toml",
+      "tests/tabs/example/tasks/journal/1.toml"
+    ],
+    [
       "example/tasks/tasks.toml",
       "example-tasks/tasks/tasks.toml"
     ],
@@ -199,6 +218,10 @@
     [
       "tests/filters.test.js",
       "tests/tabs/filters.test.js"
+    ],
+    [
+      "tests/journal.test.js",
+      "tests/tabs/journal.test.js"
     ],
     [
       "tests/links.test.js",
@@ -251,6 +274,7 @@
     "app/js/domain/tasks/demo-dates.js",
     "app/js/domain/tasks/filters.js",
     "app/js/domain/tasks/ics.js",
+    "app/js/domain/tasks/journal.js",
     "app/js/domain/tasks/links.js",
     "app/js/domain/tasks/quick-add.js",
     "app/js/domain/tasks/recurrence.js",
@@ -324,6 +348,22 @@
       [
         "reminders not shown yet of the folder last open and of the restricted folders attached to it, those\nof a folder detached no longer (ALR-0015). It shall",
         "reminders not shown yet of the folder last open. It shall"
+      ]
+    ],
+    "TSK-0016": [
+      [
+        ", or is in another one. A folder of journals",
+        ". A folder of journals"
+      ],
+      [
+        "\nThe journal of a task of a restricted folder that can't be read shall be refused at once.",
+        ""
+      ]
+    ],
+    "TSK-0018": [
+      [
+        "; those of a task of the base that is found\nin a restricted folder shall follow it there. A journal that can't be written or removed\nshall not change the state of its folder. The reason",
+        ". The reason"
       ]
     ]
   }

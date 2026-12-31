@@ -12,7 +12,7 @@ const example = require('./example.js');
 
 const LISTS = 'schema = 1\n\n[[lists]]\nid = "1"\nname = "Acme"\n';
 const PEOPLE = 'schema = 1\n\n[[people]]\nid = "1"\nref = "CSA"\n';
-const ONLY = ['settings', 'people', 'lists', 'task'];
+const ONLY = ['settings', 'people', 'lists', 'task', 'journal'];
 
 function folder(extra = {}) {
   return new MemoryStorage(Object.assign({ 'tasks/tasks.toml': LISTS, 'people.toml': PEOPLE }, extra));
@@ -331,4 +331,80 @@ test('a problem of the folder found while saving: the folder was read again, and
   s.files['Tasks/items/1.toml'] = { text: 'schema = 1\ntitle = "x"\n', lastModified: ++s.clock };
   await assert.rejects(r.save([{ kind: 'task', id: 'n1', data: { title: 'New' } }]), (e) => e.code === 'blocked' && e.changed === true && require('../app/js/ui/errors.js').describe(e, r.model).reload === true);
   assert.equal(r.model.problems.length, 1);
+});
+
+/* ---------- the journals of the tasks: known by their names (TABS's tests/journal-repo.test.js and gate-d.test.js) ---------- */
+
+const TP = (id) => 'tasks/items/' + id + '.toml', JP = (id) => 'tasks/journal/' + id + '.toml';
+const JOURNAL = 'schema = 1\n\n[[changes]]\nat = 2027-01-05T10:00:00Z\nfield = "title"\nto = "x"\n';
+const TASK = 'schema = 1\ntitle = "x"\n';
+const said = (m) => m.problems.map((p) => p.level + ' ' + p.file);
+
+// @relation(TSK-0016, scope=function)
+test('5 000 journals: the folder opens and is read again without reading one; what their names tell is said', async () => {
+  const files = {};
+  for (let i = 0; i < 5000; i++) { files[TP('n' + i)] = TASK; files[JP('n' + i)] = 'not even TOML'; }
+  Object.assign(files, { [JP('gone')]: JOURNAL, 'tasks/journal/n1 (conflicted copy).toml': 'x', 'tasks/journal/notes.txt': 'x', [TP('bad')]: 'not TOML', [JP('bad')]: JOURNAL });
+  for (const only of [undefined, ONLY]) {
+    const storage = watched(folder(files)), repo = new Repo(storage, { only }), m = await repo.load();
+    assert.deepEqual(await repo.refresh(), { changed: [], added: [], removed: [] });
+    assert.deepEqual(storage.reads.filter((p) => io.roleOf(p) === 'journal'), []);
+    assert.deepEqual(said(m).sort(), ['error tasks/items/bad.toml', 'error tasks/journal/n1 (conflicted copy).toml', 'error tasks/journal/notes.txt', 'warning tasks/journal/gone.toml'], 'the journal of a task not understood waits for it');
+    assert.deepEqual([repo.journals.size, [...repo.files.keys()].filter((p) => io.roleOf(p) === 'journal')], [5002, []]);
+  }
+});
+
+// @relation(TSK-0016, scope=function)
+test('a journal that comes or goes elsewhere: its problem comes and goes with it, and with its task', async () => {
+  const storage = folder({ [TP('a')]: TASK, [JP('a')]: JOURNAL }), repo = new Repo(storage), now = async () => { await repo.refresh(); return said(repo.model); };
+  const put = (p, text) => { storage.files[p] = { text, lastModified: 9 }; };
+  await repo.load();
+  assert.deepEqual([said(repo.model), [...repo.journals]], [[], ['a']]);
+  put(JP('gone'), JOURNAL);
+  assert.deepEqual(await now(), ['warning ' + JP('gone')]);
+  assert.match(repo.model.problems[0].message, /^is the journal of a task that is not here/);
+  put(TP('gone'), TASK);
+  assert.deepEqual(await now(), []);
+  delete storage.files[TP('gone')];
+  assert.deepEqual(await now(), ['warning ' + JP('gone')]);
+  delete storage.files[JP('gone')];
+  assert.deepEqual([await now(), [...repo.journals]], [[], ['a']]);
+});
+
+// @relation(TSK-0016, scope=function)
+// @relation(STO-0048, scope=function)
+test('a tasks/journal that is a file, in capitals or can\'t be listed is a problem, and the tasks are read and saved all the same', async () => {
+  const save = async (storage, why) => {
+    const repo = new Repo(storage), m = await repo.load();
+    assert.deepEqual(m.problems.map((p) => p.level), ['error']);
+    assert.match(m.problems[0].message, why);
+    assert.equal(repo.journals.size, 0);
+    await repo.save([{ kind: 'task', id: 'a', data: Object.assign({}, m.task.get('a'), { title: 'One' }) }]);
+    assert.match(storage.files[TP('a')].text, /"One"/);
+    return repo;
+  };
+  await save(folder({ [TP('a')]: TASK, 'tasks/journal': 'x' }), /is a file, not a folder: no journal of a task can be kept there/);
+  await save(folder({ [TP('a')]: TASK, 'tasks/Journal/a.toml': JOURNAL }), /is the folder tasks\/journal written with other capitals/);
+  const storage = folder({ [TP('a')]: TASK, [JP('gone')]: JOURNAL }), list = storage.list.bind(storage);
+  const fail = (e) => { storage.list = async (d) => { if (d === 'tasks/journal') throw e; return list(d); }; };
+  fail(new Error('permission denied'));
+  const repo = await save(storage, /^could not be listed \(permission denied\): the journals of the tasks are not read or written until it can be$/);
+  storage.list = list;
+  await repo.refresh();
+  assert.deepEqual(said(repo.model), ['warning ' + JP('gone')]);
+  // the whole folder gone is still that, and any other folder that can't be listed still stops the reading
+  fail(Object.assign(new Error('gone'), { code: 'gone' }));
+  await assert.rejects(repo.refresh(), /gone/);
+  storage.list = async (d) => { if (d === 'tasks/items') throw new Error('permission denied'); return list(d); };
+  await assert.rejects(repo.refresh(), /permission denied/);
+  assert.deepEqual([said(repo.model), repo.model.tasks.length], [['warning ' + JP('gone')], 1], 'a reading that failed changes nothing');
+});
+
+// @relation(STO-0037, scope=function)
+test('a folder left with journals alone is one that is gone, not a folder without tasks', async () => {
+  const storage = folder({ [TP('a')]: TASK, [JP('a')]: JOURNAL }), repo = new Repo(storage);
+  await repo.load();
+  for (const p of Object.keys(storage.files)) if (p !== JP('a')) delete storage.files[p];
+  await assert.rejects(repo.refresh(), (e) => e.code === 'gone');
+  assert.equal(repo.model.tasks.length, 1);
 });

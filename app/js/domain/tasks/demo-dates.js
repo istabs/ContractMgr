@@ -33,6 +33,9 @@
     return out;
   }
 
+  // The days written in what a journal says was changed, such as the due date before and after.
+  function days(text, n) { return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, function (d) { return D.year(d) > 0 && D.iso(D.number(d)) === d ? D.add(d, n) : d; }); }
+
   // {path: text} -> {path: text}, with `now` a moment. A file that is not understood stays as it is.
   // @relation(STO-0046, scope=function)
   function shift(files, now) {
@@ -42,10 +45,11 @@
       if (!file || file.blocked || !file.data) { out[path] = files[path]; return; }
       var schema = IO.SCHEMAS[what.kind], t = moved(schema.top || [], file.data, n, zone);
       (schema.arrays || []).forEach(function (a) { t[a.name] = t[a.name].map(function (r) { return moved(a.fields, r, n, zone); }); });
+      if (what.kind === 'journal') t.changes.forEach(function (c) { ['from', 'to'].forEach(function (k) { c[k] = days(c[k], n); }); });
       if (t.repeat && t.repeat.day && t.due) t.repeat.day = Number(t.due.slice(8));
       if (t.repeat && t.repeat.weekdays) {
-        var days = t.repeat.weekdays.map(function (w) { return IO.WEEKDAYS[((IO.WEEKDAYS.indexOf(w) + n) % 7 + 7) % 7]; });
-        t.repeat.weekdays = IO.WEEKDAYS.filter(function (w) { return days.indexOf(w) >= 0; });
+        var weekdays = t.repeat.weekdays.map(function (w) { return IO.WEEKDAYS[((IO.WEEKDAYS.indexOf(w) + n) % 7 + 7) % 7]; });
+        t.repeat.weekdays = IO.WEEKDAYS.filter(function (w) { return weekdays.indexOf(w) >= 0; });
       }
       out[path] = IO.serialize(what.kind, t);
     });

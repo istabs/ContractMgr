@@ -30,7 +30,7 @@
 })(typeof self !== 'undefined' ? self : globalThis, function (root, ST, FOLDERS, REPO, U, C) {
   'use strict';
 
-  var KINDS = ['settings', 'people', 'lists', 'task'];
+  var KINDS = ['settings', 'people', 'lists', 'task', 'journal'];
 
   function storeKey(folderKey) { return 'tasks:' + String(folderKey); }
 
