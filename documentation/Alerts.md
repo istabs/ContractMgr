@@ -38,7 +38,7 @@ This needs ContractMgr opened from an address (`npm start`, or a site with https
 
 With ContractMgr open, a reminder comes at its moment. While its window is hidden it does not read the folder again: what others change meanwhile is known when you go back to it, so a task completed elsewhere may still remind you, and one added elsewhere may not.
 
-A task added after the moment its reminder would have come does not remind: with *Remind before: 1 day*, one added today for tomorrow morning gives no reminder. Give it a reminder of its own.
+A task added after the moment its reminder would have come reminds once, when it is due: with a reminder 1 day before for tasks that have none, one added today at 10:00 for tomorrow at 09:00 reminds tomorrow at 09:00. If only some of its reminders had already passed, the others come as you set them. A task added when its due moment has passed gives no reminder; it shows as overdue. The calendar file does not do this: it has the reminders as they are written.
 
 A reminder at a moment, in a task that repeats, keeps its time of day; if that time does not exist on one of the dates (the night the clock goes forward), it moves one hour later and stays there.
 

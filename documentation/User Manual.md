@@ -234,7 +234,7 @@ A folder can keep **tasks** besides the journals: an administrator presses **Set
 
 **On a contract or a tender**, under the Journal, **Tasks** shows the tasks about it. Tick one when it is done; **+ Task** adds one already linked to the record; **All** opens the whole list. You can also add a task while logging a line: see [The journal](#the-journal).
 
-**Reminders.** A task can remind you: see [Alerts](Alerts.md). The bell in the menubar shows how many wait; its page puts them off or dismisses them, asks the browser for notifications and makes a calendar file.
+**Reminders.** A task can remind you: see [Alerts](Alerts.md). The bell in the menubar shows how many wait; its page puts them off or dismisses them, asks the browser for notifications and makes a calendar file. A task added after the moment its reminder would have come reminds when it is due.
 
 **Todos you already have** stay in their journals and still work. To turn them into tasks, an administrator opens **Settings**, follows the link under *Tasks* that says how many are left, and presses **Move todos to tasks…**. The page lists each todo with the task it becomes; untick those to leave and press **Move the ticked todos**. Each line stays in its journal as a note. This has no Undo.
 
