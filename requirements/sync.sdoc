@@ -158,7 +158,7 @@ TITLE: The demonstration's sync
 STATEMENT: >>>
 The demonstration shall have a wabs-sync.toml and a WABS folder with instances of
 the cprev-template workflow, so that marking a tender, choosing its instance,
-Sync, a conflict and Apply can be tried without a folder.
+Sync, a conflict, Apply and the import of journal entries can be tried without a folder.
 <<<
 
 [REQUIREMENT]
@@ -172,7 +172,7 @@ was last synced or "never synced". Administrators and editors of a folder open f
 writing, in a browser with a WABS folder available, shall have Sync, which shows
 the review (SYN-0007) in place with nothing written: a row per bound field with
 the WABS value, the tender's, the one of the last sync and the verdict, a choice
-for each conflict, and Apply (SYN-0008) when something would change; or the reason
+for each conflict, the journal entries (SYN-0022), and Apply (SYN-0008) when something would change; or the reason
 the tender cannot be compared. The page of a tender not marked is as it was
 before the sync with WABS.
 <<<
@@ -186,7 +186,7 @@ when at least one tender is marked for sync and not archived; with none, the lis
 is as before. The page #/tenders/sync, for administrators and editors, shall have
 Check now, which compares every marked tender that is not archived with its WABS
 instance and writes nothing. It shows the tenders that need sync with their
-rows (as SYN-0014), a tick box each and a choice for each conflict; the tenders
+rows and journal entries (as SYN-0014 and SYN-0022), a tick box each and a choice for each conflict; the tenders
 in sync as a count; and the tenders that could not be compared with the reason.
 With no tender marked it says so. A viewer is refused, and in a folder open for
 reading or a browser without a WABS folder it says why nothing can be synced.
@@ -197,7 +197,8 @@ UID: SYN-0016
 TITLE: Applying the combined review
 STATEMENT: >>>
 Apply shall write the ticked tenders of the review, each as in SYN-0008, with the
-choices made for their conflicts, and say how many were synced. With nothing
+choices made for their conflicts and the journal entries ticked, and say how many
+tenders were synced and entries imported. With nothing
 ticked, or a conflict of a ticked tender without a choice, nothing is written.
 When a tender cannot be saved the ones before it stay written, the message says
 which, and the review is dropped so that Check now shows what is left.
@@ -265,4 +266,26 @@ in the tender every entry imported, so that one edited or deleted afterwards, in
 application, is not offered again; an entry in the tender's journal, or shared
 with the tender, with the same source counts as received. It shall never change or delete an
 entry that exists. An entry not chosen is offered again by the next check.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0022
+TITLE: The journal entries in the review
+STATEMENT: >>>
+The review of a tender, on its page and on the page "Sync with WABS", shall list
+below the dates each journal entry to import (SYN-0021) with its day, the id of its
+activity, its author, its text and its notes, all shown as text, and a tick box,
+ticked at first. Apply shall import only the ticked ones and say how many. When
+nothing is written because no entry was ticked, the message shall say so, and not
+that the tender is in sync. With no entry to import the review is as before.
+<<<
+
+[REQUIREMENT]
+UID: SYN-0023
+TITLE: The mark of an imported entry
+STATEMENT: >>>
+In the journal of a tender, an entry with a source (SYN-0019) shall have the mark
+"WABS", whose hover text names the instance and the activity, for every role. When
+wabs-sync.toml gives a safe address (SYN-0004) the mark is a link to the instance
+in WABS, opened in a new tab. Any other entry has no mark.
 <<<

@@ -181,6 +181,7 @@ Not in the original: a tender can take the real dates of its phases from the WAB
 
 - The WABS folder is a second folder, chosen in the browser and only read; WABS is not changed.
 - The sync is manual: *Sync* on the tender's page shows a review, and the page *Sync with WABS* (a button on the Tenders list, only when a tender is marked) checks all marked tenders at once; *Apply* writes, after a choice for each date changed in both places.
+- Since 1.16.0, when `wabs-sync.toml` asks for it, the same review offers the entries written in the journals of the WABS activities; the ticked ones become notes of the tender's journal, marked *WABS* (SYN-0019 to SYN-0023). Without that binding nothing changes.
 - Version 1.2.0 and earlier report `wabs-sync.toml` as "not a file of the application" and advise moving it out of the data folder. **Do not move it** while anyone uses 1.3.0 or later: their sync stops. A tender marked for sync is shown by 1.2.0 with problems and not written, so nothing is lost.
 
 ## Files changed or saved by another program (T1)

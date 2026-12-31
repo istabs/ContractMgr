@@ -18,3 +18,9 @@ workflow = "cprev-template"
 from = "activities.Activity_0wi6qz0.done"
 to = "phases.tramit.real_on"
 type = "date"
+
+[[bindings]]
+workflow = "cprev-template"
+from = "activities.*.journal"
+to = "journal"
+type = "journal"

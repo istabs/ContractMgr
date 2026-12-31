@@ -61,6 +61,7 @@
 // @relation(UI-0016, scope=file)
 // @relation(UI-0023, scope=file)
 // @relation(SEC-0004, scope=file)
+// @relation(SYN-0022, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var CM = root.CM || {};
@@ -84,7 +85,8 @@
     pages['tenders:detail'] = api.detail;
     (root.CM.parts = root.CM.parts || {}).tenderPlan = { place: api.place }; // for app/js/plan-edit.js
     root.CM.parts.tenderList = { filtersOf: api.filtersOf, selectRows: api.selectRows, optionsOf: api.optionsOf, filterForm: api.filterForm, filterSubmit: api.filterSubmit }; // for tender-dates.js
-    root.CM.parts.tenderSync = { markedCount: api.markedCount, verdictText: api.verdictText, fieldLabel: api.fieldLabel, tenderOf: api.tenderOf, titleOf: api.titleOf }; // for tender-sync.js
+    root.CM.parts.tenderSync = { markedCount: api.markedCount, verdictText: api.verdictText, fieldLabel: api.fieldLabel, tenderOf: api.tenderOf, titleOf: api.titleOf,
+      isEntry: api.isEntry, entriesHtml: api.entriesHtml, entriesPick: api.entriesPick, importedText: api.importedText }; // for tender-sync.js
   }
 })(typeof self !== 'undefined' ? self : globalThis, function (H, R, T, F, DP, LS, LO, N, U, MONEY, W, G, J, P, TS, SC, JP, SS, SY, WF, FMT, TK) {
   'use strict';
@@ -641,6 +643,32 @@ ${w.error ? html`<p class="msg error">${w.error}</p>` : w.items.length ? html`<u
   var VERDICT = { 'in-sync': 'In sync', 'edited-here': 'Changed here; stays as it is', update: 'Takes the WABS date', conflict: 'Changed in both: choose' };
   var fieldLabel = function (r) { return r.phase && own(W.PHASES, r.phase) ? W.PHASES[r.phase] + ' (real date)' : r.to; };
 
+  // The entries of WABS's journal in a review (SYN-0022): a table below the dates, a ticked box each. `prefix` starts the
+  // names of the boxes; an unticked one is not imported and is offered again by the next check.
+  var isEntry = function (r) { return r.kind === 'journal'; };
+  // @relation(SYN-0022, scope=function)
+  function entriesHtml(e, prefix) {
+    var rows = e.rows.filter(isEntry);
+    if (!rows.length) return '';
+    return html`<table class="data sync-entries">
+  <caption>Journal entries from WABS (${rows.length})</caption>
+  <thead><tr><th>Import</th><th>Date</th><th>Activity</th><th>Author</th><th>Description</th></tr></thead>
+  <tbody>${rows.map(function (r) {
+    return html`<tr><td><input type="checkbox" name="${prefix + r.id}" checked aria-label="Import: ${r.wabs}"></td><td class="nowrap">${r.date}</td><td>${r.element}</td><td>${r.by_name || '—'}</td>
+      <td>${r.wabs}${r.body ? html`<details><summary>Notes</summary><div class="journal-body">${linebreaks(r.body)}</div></details>` : ''}</td></tr>`;
+  })}</tbody>
+</table>`;
+  }
+  // The ids of the entries whose box is ticked in the values of the form.
+  function entriesPick(e, values, prefix) {
+    return e.rows.filter(function (r) { return isEntry(r) && own(values || {}, prefix + r.id); }).map(function (r) { return r.id; });
+  }
+  // What the message after Apply adds: how many entries came, over the picks that were written; '' for none.
+  function importedText(picks, written) {
+    var n = picks.reduce(function (sum, p) { return sum + (written.indexOf(p.id) >= 0 ? p.journal.length : 0); }, 0);
+    return n ? ' ' + n + ' journal entr' + (n === 1 ? 'y' : 'ies') + ' imported.' : '';
+  }
+
   // The review of one tender (SYN-0014): why it can't be compared, or a row per bound field with the WABS value, the
   // tender's, the one of the last sync and the verdict; a choice for each conflict; Apply when something would change.
   // @relation(SYN-0014, scope=function)
@@ -653,10 +681,12 @@ ${w.error ? html`<p class="msg error">${w.error}</p>` : w.items.length ? html`<u
       <td>${own(VERDICT, r.verdict) ? VERDICT[r.verdict] : r.verdict}${r.verdict === 'conflict' ? html`
         <label><input type="radio" name="c:${r.to}" value="wabs" required> WABS</label> <label><input type="radio" name="c:${r.to}" value="keep" required> Keep this tender's</label>` : ''}</td></tr>`;
     };
-    var table = html`<table class="data">
+    var dates = e.rows.filter(function (r) { return !isEntry(r); });
+    // a workflow may have only its journal bound: then there is no table of dates
+    var table = html`${dates.length ? html`<table class="data">
   <thead><tr><th>Field</th><th>WABS</th><th>This tender</th><th>Last sync</th><th></th></tr></thead>
-  <tbody>${e.rows.map(row)}</tbody>
-</table>`;
+  <tbody>${dates.map(row)}</tbody>
+</table>` : ''}${entriesHtml(e, 'j:')}`;
     var head = html`<h3>Sync with WABS: ${e.title || e.instance}</h3><p class="muted">${e.path} · checked ${FMT.datetime(rev.at, ctx.model.timeZone)}</p>`;
     if (!e.writes) return html`<div class="sync-review">${head}${table}<p class="muted">In sync with WABS: nothing to change.</p><p>${foot}</p></div>`;
     return html`<div class="sync-review">${head}<form method="post" data-form="wabs-apply">
@@ -719,14 +749,18 @@ ${table}
     if (!rev) { ctx.render(); return; }
     var wabs = await wabsOf(ctx);
     if (!wabs) return;
-    var choices = {};
+    var choices = {}, entry = rev.tenders[0], pick = { id: id, choices: choices, journal: entry ? entriesPick(entry, values, 'j:') : [] };
     (rev.tenders[0] ? rev.tenders[0].rows : []).forEach(function (r) {
       if (r.verdict === 'conflict' && own(values || {}, 'c:' + r.to)) choices[r.to] = values['c:' + r.to];
     });
     reviews.delete(key);
-    var out = await ctx.run(function (repo) { return SS.apply(repo, wabs, ctx.actor, rev, [{ id: id, choices: choices }]); });
+    var out = await ctx.run(function (repo) { return SS.apply(repo, wabs, ctx.actor, rev, [pick]); });
     var t = tenderOf(ctx.repo ? ctx.repo.model : ctx.model, id), name = t ? titleOf(t) : id;
-    if (out) ctx.done(out.written.length ? "Synced '" + name + "' with WABS." : "Nothing to change: '" + name + "' is in sync with WABS.");
+    var left = entry && entry.rows.filter(isEntry).length > pick.journal.length;
+    if (out) {
+      ctx.done(out.written.length ? "Synced '" + name + "' with WABS." + importedText([pick], out.written)
+        : left ? "Nothing changed in '" + name + "': no journal entry was ticked." : "Nothing to change: '" + name + "' is in sync with WABS.");
+    }
     else ctx.render();
   }
 
@@ -871,5 +905,6 @@ ${table}
     listData: listData, detailData: detailData, formFields: formFields, phaseFields: phaseFields, fieldNames: fieldNames, formValues: formValues,
     reviewData: reviewData, place: place, pyFloat: pyFloat, syncShown: syncShown, choicesHtml: choicesHtml, syncReviewHtml: syncReviewHtml,
     reviews: reviews, markedCount: markedCount, verdictText: function (v) { return own(VERDICT, v) ? VERDICT[v] : v; }, fieldLabel: function (r) { return fieldLabel(r); },
+    isEntry: isEntry, entriesHtml: entriesHtml, entriesPick: entriesPick, importedText: importedText,
     tenderOf: tenderOf, titleOf: titleOf, list: list, create: create, edit: edit, detail: detail };
 });

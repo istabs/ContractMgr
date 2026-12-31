@@ -65,7 +65,7 @@ test('a tender marked for sync is written back byte for byte; an unmarked one ha
   assert.deepEqual(r.problems, []);
   assert.equal(io.serialize('tender', r.data), DATA['tenders/s1.toml']);
   assert.deepEqual([r.data.sync, r.data.sync_workflow, r.data.sync_instance, r.data.synced_at], [true, WF, INST, '2026-12-14T10:00:00Z']);
-  assert.deepEqual(Object.assign({}, r.data.synced), { 'journal.jmbx2k4w1': START, 'phases.start.real_on': '2026-12-14' });
+  assert.deepEqual(Object.assign({}, r.data.synced), { 'phases.start.real_on': '2026-12-14' });
   const plain = io.parseFile('tenders/2.toml', 'schema = 1\nstate = "go"\n');
   assert.deepEqual([plain.data.sync, plain.data.sync_workflow, plain.data.sync_instance, plain.data.sync_title, plain.data.synced_at],
     [false, '', '', '', null]);
@@ -593,7 +593,7 @@ test('save_tender: another instance or workflow forgets the last sync; unmarking
   const base = { state: 'modelacao', reference: '12/UMC/2026', aka: 'Fornecimento de mobiliário', real_start: '2026-12-14' };
   const save = (fields) => TS.save_tender(w.repo, EDITOR, 's1', Object.assign({}, base, fields));
   let t = await save({ sync_workflow: WF, sync_instance: INST }); // unmarked: the rest stays
-  assert.deepEqual([t.sync, t.sync_title, t.synced_at, Object.keys(t.synced)], [false, 'Fornecimento de mobiliário', '2026-12-14T10:00:00Z', ['journal.jmbx2k4w1', 'phases.start.real_on']]);
+  assert.deepEqual([t.sync, t.sync_title, t.synced_at, Object.keys(t.synced)], [false, 'Fornecimento de mobiliário', '2026-12-14T10:00:00Z', ['phases.start.real_on']]);
   t = await save({ sync: 'on', sync_workflow: WF, sync_instance: INST });
   assert.equal(w.repo.storage.files['tenders/s1.toml'].text, DATA['tenders/s1.toml']);
   t = await save({ sync: 'on', sync_workflow: WF, sync_instance: 'another' });
@@ -798,6 +798,9 @@ const sync = async (w, pick = {}, ids = ['a']) => SS.apply(w.repo, w.wabs, EDITO
 const journalOf = (w, id = 'a') => w.repo.model.tender.get(id).journal;
 
 test('source: written back byte for byte, left out when empty; one of another form is a warning and stays as it is', () => {
+  const whole = io.parseFile('tenders/s9.toml', DATA['tenders/s9.toml']);
+  assert.deepEqual([whole.problems, io.serialize('tender', whole.data)], [[], DATA['tenders/s9.toml']]);
+  assert.equal(whole.data.journal[0].source, src('jmbx2k4w1'));
   const read = (line) => io.parseFile('tenders/9.toml', 'schema = 1\nstate = "go"\n\n[[journal]]\nid = "1"\ndate = 2026-01-01\n' + line);
   const none = read('');
   assert.equal(none.data.journal[0].source, '');

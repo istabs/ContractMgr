@@ -50,6 +50,7 @@
 // @relation(UI-0016, scope=file)
 // @relation(UI-0023, scope=file)
 // @relation(SEC-0004, scope=file)
+// @relation(SYN-0023, scope=file)
 (function (root, factory) {
   var node = typeof module === 'object' && module.exports;
   var CM = root.CM || {};
@@ -61,7 +62,7 @@
     node ? require('../../services/journal.js') : CM.services.journal, node ? require('../../services/contracts.js') : CM.services.contracts,
     node ? require('../../services/tenders.js') : CM.services.tenders, node ? require('./shell-pages.js') : CM.pages,
     node ? require('../../domain/formats.js') : CM.formats, node ? require('./record-tasks.js') : CM.parts.recordTasks,
-    node ? require('../../services/todo-tasks.js') : CM.services.todoTasks, root);
+    node ? require('../../services/todo-tasks.js') : CM.services.todoTasks, node ? require('../../domain/sync.js') : CM.sync, root);
   if (node) module.exports = api;
   else {
     var pages = (root.CM = root.CM || {}).pages = root.CM.pages || {};
@@ -80,7 +81,7 @@
     parts.linkedText = api.linkedText;
     parts.richNotes = api.richNotes;
   }
-})(typeof self !== 'undefined' ? self : globalThis, function (H, R, F, U, D, N, LO, J, RT, JE, JS, CS, TS, P, FMT, TK, TT, root) {
+})(typeof self !== 'undefined' ? self : globalThis, function (H, R, F, U, D, N, LO, J, RT, JE, JS, CS, TS, P, FMT, TK, TT, SY, root) {
   'use strict';
 
   var html = H.html, attr = H.attr, raw = H.raw;
@@ -249,6 +250,16 @@
     return html`<form method="post" class="inline todo-check" data-form="todo-done"><input type="hidden" name="entry" value="${r.entry.id}"><input type="hidden" name="done" value="${r.done ? '0' : '1'}"><input type="checkbox" data-todo-check id="todo-${r.entry.id}"${attr('checked', r.done)} aria-label="Done"></form>`;
   }
 
+  // The mark of an entry imported from WABS: a link to the instance it came from when wabs-sync.toml gives a safe
+  // address, its activity in the hover text. Nothing for any other entry, nor for a source that is not one.
+  // @relation(SYN-0023, scope=function)
+  function sourceMark(m, entry) {
+    var from = entry ? SY.parseSource(entry.source) : null;
+    if (!from) return '';
+    var link = SY.instanceLink(m.sync ? m.sync.url : '', from.workflow, from.instance), what = 'Imported from WABS: ' + from.instance + ', activity ' + from.element;
+    return link ? html` <a class="muted" href="${link}" target="_blank" rel="noopener noreferrer" title="${what}. Opens ${link}">WABS</a>` : html` <span class="muted" title="${what}">WABS</span>`;
+  }
+
   // The journal of both _detail.html: its lines newest first (`rows`: the service's journal_rows), the "+" for
   // editors, and the controls of each line; a tender's line shared with others says "(also …)".
   // @relation(CTR-0017, scope=function)
@@ -262,7 +273,7 @@
       return html`<tr>
     <td class="nowrap">${r.date}</td>
     <td>${r.author || '—'}</td>
-    <td>${r.todo ? html`${todoBox(ctx, r)}${'\n'}` : ''}${linkedText(r.text, lookup)}${r.shared && r.shared.length ? html` <span class="muted" title="Also in the journal of these tenders">(also ${H.join(r.shared.map(function (t) { return J.tender_title(t); }), ', ')})</span>` : ''}
+    <td>${r.todo ? html`${todoBox(ctx, r)}${'\n'}` : ''}${linkedText(r.text, lookup)}${r.shared && r.shared.length ? html` <span class="muted" title="Also in the journal of these tenders">(also ${H.join(r.shared.map(function (t) { return J.tender_title(t); }), ', ')})</span>` : ''}${sourceMark(m, r.entry)}
       ${r.todo ? html`<br><span class="todo-meta muted todo-${r.status}">Todo · ${r.status} · owner: ${r.owner || '—'}${r.due ? ' · due ' + r.due : ''}${done ? ' · done ' + done : ''}</span>` : ''}
       ${r.body ? html`<details><summary>Notes</summary><div class="journal-body rt-content">${richNotes(r.body, lookup)}</div></details>` : ''}
       ${r.event && ctx.can.admin ? html`<span class="actions-row"><a href="${routeOf(kind, 'event-edit', { id: id, event: r.event.id })}">Edit</a></span>` : ''}
