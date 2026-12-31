@@ -168,8 +168,22 @@
   // The journal of tender `id`, with the entries it shares that are in another tender's file.
   function entriesOf(m, id) { return (m.refs.journalOfTender.get(id) || []).map(function (x) { return x.entry; }); }
 
+  // Why the entries of WABS's journal can't be told from those tender `t` has received, or '': a tender file that is
+  // not fully known (not understood, read with something left out, in use) may hold one of them, shared with it. It
+  // would be imported a second time (SYN-0021), so they wait for the file, as an entry common to the lots does.
+  // @relation(SYN-0021, scope=function)
+  function hidden(repo, m, t) {
+    try {
+      C.waitFor(repo, m, C.blockedFiles(m, ['tender'], IO.pathOf('tender', t.id)), "The journal entries of WABS can't be imported into '" + title(t) + "'", function (n) {
+        return (n === 1 ? 'it' : 'they') + ' may hold one of them, shared with this tender';
+      });
+      return '';
+    } catch (e) { return e.message; }
+  }
+  var isEntry = function (r) { return r.kind === 'journal'; };
+
   // The entry of the review for tender `id`, from the model `m` and what `load` gave (synchronous).
-  function judge(m, id, loaded, now) {
+  function judge(repo, m, id, loaded, now) {
     var t = m.tender.get(id), why = precondition(m, id, t);
     // the instance read is the one the tender names now (a refresh may have come while it was read)
     if (!why && t && loaded.workflow !== undefined && (loaded.workflow !== t.sync_workflow || loaded.instance !== t.sync_instance)) {
@@ -183,11 +197,13 @@
     entry.title = loaded.inst.title;
     var r = S.compare(t, m.sync.byWorkflow.get(t.sync_workflow), loaded.inst, m.timeZone, entriesOf(m, id));
     if (r.error) { entry.reason = loaded.path + ' ' + r.error + '.'; return entry; }
+    var wait = r.rows.some(isEntry) ? hidden(repo, m, t) : '';
+    if (wait) { entry.reason = wait; return entry; }
     entry.rows = r.rows; // a date is a day the tender's form would take: translate refuses any other
     entry.status = S.needsSync(r.rows) ? 'needs-sync' : 'in-sync';
     var keep = {};
     r.rows.forEach(function (x) { if (x.verdict === 'conflict') keep[x.to] = 'keep'; });
-    entry.writes = r.rows.some(function (x) { return x.kind === 'journal'; }) || S.applied(t, r.rows, keep, loaded.inst.title, now).changed;
+    entry.writes = r.rows.some(isEntry) || S.applied(t, r.rows, keep, loaded.inst.title, now).changed;
     return entry;
   }
 
@@ -211,7 +227,7 @@
       var t = m.tender.get(id), l = loaded.get(id);
       // a tender that changed while the instances were read: its instance is read again by the next check
       if (!l && t && !precondition(m, id, t)) l = { error: "'" + title(t) + "' changed while it was being checked. Check again." };
-      return judge(m, id, l || {}, now);
+      return judge(repo, m, id, l || {}, now);
     }) };
   }
 
@@ -275,15 +291,24 @@
     }
     var fresh = new Map();
     now.tenders.forEach(function (e) { fresh.set(e.id, e); });
-    var written = [], unchanged = [];
+    var written = [], unchanged = [], made = new Set();
+    // The id of an imported entry: one that no journal of a tender has and that this Apply has not made. Many are made
+    // in one millisecond, where only the five random letters of an id tell them apart.
+    var entryId = function () {
+      for (var k = 0; k < 50; k++) {
+        var x = repo.newId();
+        if (!made.has(x) && !repo.model.refs.tendersOfEntry.has(x)) { made.add(x); return x; }
+      }
+      throw new Error('no new id could be made for a journal entry');
+    };
     for (var i = 0; i < ids.length; i++) {
       var id = ids[i], e = fresh.get(id), t = repo.model.tender.get(id);
       try {
         // a refresh between two saves may have brought a change of this tender: the file's own conflict check refuses
         // a change made outside, and one seen in the model is refused here
         if (!t) throw new Error('it no longer exists');
-        var rows = rowsNow(repo.model, t, e), signer = C.actorName(repo.model, actor);
-        var after = S.applied(t, rows, choices.get(id), e.title, now.at, { ids: journals.get(id), newId: function () { return repo.newId(); }, author: signer });
+        var rows = rowsNow(repo, t, e), signer = C.actorName(repo.model, actor);
+        var after = S.applied(t, rows, choices.get(id), e.title, now.at, { ids: journals.get(id), newId: entryId, author: signer });
         if (!after.changed) { unchanged.push(id); continue; }
         var line = journalText(t, rows, choices.get(id), e.title), next = after.tender;
         if (line) next = Object.assign({}, next, { events: next.events.concat([{ id: repo.newId(), at: repo.instant(), author: signer,
@@ -333,9 +358,13 @@
   }
 
   // The rows of entry `e` for the tender as it is now; refused when it is no longer marked for that instance, its
-  // values are no longer those compared, or it received one of the journal entries meanwhile.
-  function rowsNow(m, t, e) {
+  // values are no longer those compared, it received one of the journal entries meanwhile, or a tender file that may
+  // hold one of them is no longer fully known.
+  function rowsNow(repo, t, e) {
+    var m = repo.model;
     if (!t.sync || t.sync_workflow !== e.workflow || t.sync_instance !== e.instance) throw new Error("'" + title(t) + "' changed meanwhile; check again");
+    var wait = e.rows.some(isEntry) ? hidden(repo, m, t) : '';
+    if (wait) throw new Error(wait);
     var had = S.imported(t, entriesOf(m, t.id));
     return e.rows.map(function (r) {
       if (r.kind === 'journal') {

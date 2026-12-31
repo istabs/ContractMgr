@@ -1088,3 +1088,98 @@ test('the tender after Apply without a word about the journal imports nothing, a
   const out = S.applied(t, r.rows, {}, '', 'now', { ids: new Set(['j1']), newId: () => 'n1', author: '' });
   assert.deepEqual([out.changed, out.tender.journal.length, t.journal.length, Object.keys(t.synced)], [true, 1, 0, []]);
 });
+
+/* ------------------------------ the final review of the journal (B3) ------------------------------ */
+
+const U = require('../app/js/util.js');
+const SHARED = '\n[[journal]]\nid = "1"\ndate = 2026-12-14\nalso = ["a"]\nsource = "' + src('j1') + '"\n';
+
+test('entries are not offered while another tender file, which may hold one shared with the tender, is not fully known', async () => {
+  const cases = [
+    ['not TOML', 'schema = 1\nstate = [\n', /tenders\/b\.toml is not understood/],
+    ['an entry left out', tenderText() + SHARED.replace('date = 2026-12-14', 'date = "soon"'), /tenders\/b\.toml is only partly understood/],
+    ['its also left out', tenderText() + SHARED.replace('["a"]', '3'), /tenders\/b\.toml is only partly understood/]
+  ];
+  for (const [what, text, re] of cases) {
+    const w = await jworld({ journal: [E1], data: { 'tenders/b.toml': text } });
+    const before = snapshot(w.repo.storage);
+    const e = await one(w.repo, w.wabs);
+    assert.deepEqual([e.status, e.rows, e.writes], ['failed', [], false], what);
+    assert.match(e.reason, re, what);
+    assert.match(e.reason, /^The journal entries of WABS can't be imported into '[^']*' while .*: it may hold one of them, shared with this tender\. /, what);
+    await assert.rejects(SS.apply(w.repo, w.wabs, EDITOR, { at: e.at, tenders: [e] }, [{ id: 'a' }]), /may hold one of them/, what);
+    assert.equal(snapshot(w.repo.storage), before, what);
+    // once the file is whole again the entry it holds counts: nothing to import
+    await w.repo.storage.write('tenders/b.toml', tenderText() + SHARED);
+    assert.equal((await one(w.repo, w.wabs)).status, 'in-sync', what);
+  }
+});
+
+test('a tender file that is not fully known stops no sync without entries to import, nor of a workflow without the journal', async () => {
+  const broken = 'schema = 1\nstate = [\n';
+  // every entry already received: the dates are compared and taken
+  const had = await jworld({ journal: [E1], done: { [START]: '2026-12-14T09:30:00Z' },
+    data: { 'tenders/a.toml': tenderText({ synced: '"journal.j1" = "' + START + '"\n' }), 'tenders/b.toml': broken } });
+  assert.deepEqual((await sync(had)).written, ['a']);
+  assert.equal(had.repo.model.tender.get('a').phases.start.real_on, '2026-12-14');
+  // no entry in the instance
+  const none = await jworld({ journal: [], done: { [START]: '2026-12-14T09:30:00Z' }, data: { 'tenders/b.toml': broken } });
+  assert.equal((await one(none.repo, none.wabs)).status, 'needs-sync');
+  // the journal not bound: as before
+  const plain = await world({ data: { 'tenders/a.toml': tenderText(), 'tenders/b.toml': broken }, wabs: { [FILE]: instance({ done: { [START]: '2026-12-14T09:30:00Z' }, journal: [E1] }) } });
+  assert.deepEqual((await sync(plain)).written, ['a']);
+  // the tender's own file with a problem says what it said
+  const own = await jworld({ journal: [E1], data: { 'tenders/a.toml': tenderText() + SHARED.replace('date = 2026-12-14', 'date = "soon"').replace('also = ["a"]\n', '') } });
+  assert.match((await one(own.repo, own.wabs)).reason, /^tenders\/a\.toml has a problem that must be fixed before it is written/);
+});
+
+test('apply: a tender file that stops being understood between two saves stops the entries of the next tender', async () => {
+  const w = await jworld({ journal: [E1], data: { 'tenders/b.toml': tenderText(), 'tenders/c.toml': tenderText({ sync: false }) } });
+  const rev = await SS.check(w.repo, w.wabs, ['a', 'b']);
+  const save = w.repo.save.bind(w.repo);
+  let n = 0;
+  w.repo.save = async (changes, opts) => {
+    const r = await save(changes, opts);
+    if (++n === 1) { await w.repo.storage.write('tenders/c.toml', 'schema = 1\nstate = [\n'); await w.repo.refresh(); }
+    return r;
+  };
+  await assert.rejects(SS.apply(w.repo, w.wabs, EDITOR, rev, [{ id: 'a' }, { id: 'b' }]),
+    (e) => e.name === 'SyncPartial' && e.written.join() === 'a' && e.failed === 'b' && /tenders\/c\.toml is not understood: it may hold one of them/.test(e.message));
+  assert.equal(journalOf(w, 'b').length, 0);
+});
+
+// A folder whose clock stands still and whose random letters are those of `draws`, in turn (the last one for ever)
+async function stillWorld(draws, { journal = [E1, E2], data = {} } = {}) {
+  let i = 0;
+  const repo = new Repo(new MemoryStorage(Object.assign({ 'wabs-sync.toml': WITH_JOURNAL, 'tenders/a.toml': tenderText() }, data)),
+    { now: () => NOW, random: (n) => new Uint8Array(n).fill(draws[Math.min(i++, draws.length - 1)]) });
+  await repo.load();
+  return { repo, wabs: new MemoryStorage({ [FILE]: instance({ journal }) }, 'wabs') };
+}
+const idOf = (letter) => U.newId((n) => new Uint8Array(n).fill(letter), NOW);
+
+test('apply: the ids of the entries imported are new, even when the clock and the dice repeat', async () => {
+  // two entries made in the same millisecond with the same letters
+  const w = await stillWorld([0, 0, 1, 2]);
+  assert.deepEqual((await sync(w)).written, ['a']);
+  assert.deepEqual(journalOf(w).map((e) => e.id).sort(), [idOf(0), idOf(1)]);
+  assert.deepEqual(w.repo.model.problems, []);
+  // an id another tender's journal has, and one the tender's own journal has
+  const taken = (id) => '\n[[journal]]\nid = "' + id + '"\ndate = 2026-01-01\ndescription = "x"\n';
+  const x = await stillWorld([0, 1, 2, 3], { journal: [E1], data: { 'tenders/a.toml': tenderText() + taken(idOf(1)), 'tenders/z.toml': tenderText({ sync: false }) + taken(idOf(0)) } });
+  assert.deepEqual((await sync(x)).written, ['a']);
+  assert.deepEqual(journalOf(x).map((e) => e.id).sort(), [idOf(1), idOf(2)]);
+  assert.deepEqual(x.repo.model.problems, []);
+  // two tenders in one Apply
+  const two = await stillWorld([0, 0, 1], { journal: [E1], data: { 'tenders/b.toml': tenderText() } });
+  assert.deepEqual((await sync(two, {}, ['a', 'b'])).written, ['a', 'b']);
+  assert.deepEqual([journalOf(two, 'a')[0].id, journalOf(two, 'b')[0].id], [idOf(0), idOf(1)]);
+  assert.deepEqual(two.repo.model.problems, []);
+});
+
+test('apply: dice that never give a new id end in a refusal, with nothing written', async () => {
+  const w = await stillWorld([0]);
+  const before = snapshot(w.repo.storage);
+  await assert.rejects(sync(w), (e) => e.name === 'SyncFailed' && /no new id could be made/.test(e.message));
+  assert.equal(snapshot(w.repo.storage), before);
+});

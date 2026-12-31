@@ -321,7 +321,17 @@ Changed from the plan:
 
 ### B2 done
 
-Done on 2026-12-31, version 1.16.0, SYN-0022 and SYN-0023: the entries in both reviews, the mark *WABS*, the demonstration and the documents. The *Activity* column shows the BPMN id, as the instance file has no names. B3 is left.
+Done on 2026-12-31, version 1.16.0, SYN-0022 and SYN-0023: the entries in both reviews, the mark *WABS*, the demonstration and the documents. The *Activity* column shows the BPMN id, as the instance file has no names. B3 followed.
+
+### B3 done
+
+Done on 2026-12-31, on `fix/sync-journal-review`, still version 1.16.0. `/code-review` (high) of both branches found no write to the WABS folder and no markup changed without the binding, and three things, the first two fixed with a test that failed first:
+
+- an entry shared with the tender in the file of another lot was offered again, and imported a second time, while that file was not fully known: a tender with entries to import now waits for it, as an entry common to the lots does;
+- the ids of many entries imported at once could repeat (one millisecond, five random characters), and Apply then failed, or the copy of a second tender was ignored: Apply draws again;
+- a link written `[[kind:key]]` in WABS works in the tender's journal. Kept, as it leads only to pages of the application and the review shows what was written; now said in WABS Sync and SYN-0021, and tested.
+
+The security review, by a separate agent without the author's conclusions, found nothing: every value of an entry and of `source` is escaped or refused where it is shown, no path is built from an entry or an activity, and the WABS folder is only listed and read.
 
 Two tests fail where `../TABS` is beside this project, and did before B1: the copies are behind TABS 1.5.0. What to do about it is in [PLAN-TABS.md](PLAN-TABS.md).
 
