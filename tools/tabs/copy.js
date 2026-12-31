@@ -1,9 +1,14 @@
 #!/usr/bin/env node
-// The files of TABS (../TABS, only read) that ContractMgr2 holds as copies (npm run tabs-copy), and the requirements of
+// The files of TABS (../TABS, only read, at the commit uids.json declares) that ContractMgr2 holds as copies (npm run tabs-copy), and the requirements of
 // the tasks they implement, requirements/tasks.sdoc.
 //
+// What is read is what TABS has committed at `at`, never its working folder, so that TABS can move on without turning
+// this project's tests red. `later` takes single files (by their path in TABS) or single requirements (by their id in
+// TABS) from another commit, while the rest waits to be brought over.
 // A copy differs from its original only in the ids of requirements: both projects number the areas STO, UI, SEC and
 // SYN, and some of TABS's ids mean something else here. uids.json says:
+//   at            the commit of TABS everything is taken from
+//   later         path or id -> the commit it is taken from instead
 //   renamed       TABS's id -> the id it has here
 //   reviewed      ids with another title here that were read and mean the same
 //   dropped       TABS's ids of behaviour that is not brought over (its restricted folders): their @relation lines are
@@ -20,6 +25,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const TABS = path.join(ROOT, '..', 'TABS');
@@ -36,22 +42,64 @@ function drop(text, uids = UIDS) {
   return gone.length ? text.replace(new RegExp('^[ \\t]*(?://|#|\\*) @relation\\((?:' + gone.join('|') + ')\\b[^\\n]*\\n', 'gm'), '') : text;
 }
 
-// {uid: {title, text}} of the requirements of a project
-function requirements(root) {
+const has = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
+
+// git in TABS, only to read. A commit is a whole hash, so that nothing of uids.json can pass for an option of git.
+function git(commit, args) {
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('Not the whole hash of a commit: ' + commit);
+  try {
+    return execFileSync('git', ['-C', TABS].concat(args), { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    throw new Error('TABS does not give ' + args[args.length - 1] + ' (commit ' + commit + '): ' + String(e.stderr || e.message).trim());
+  }
+}
+
+const show = (commit, file) => git(commit, ['show', commit + ':' + file]);
+const commitOf = (uids, key) => (has(uids.later, key) ? uids.later[key] : uids.at);
+const source = (file, uids = UIDS) => show(commitOf(uids, file), file);
+
+// {uid: {title, text}} of the requirements written in these texts
+function parse(texts) {
   const out = new Map();
-  for (const f of fs.readdirSync(path.join(root, 'requirements')).filter((x) => x.endsWith('.sdoc')).sort()) {
-    for (const block of fs.readFileSync(path.join(root, 'requirements', f), 'utf8').split('[REQUIREMENT]\n').slice(1)) {
+  for (const text of texts) {
+    for (const block of text.split('[REQUIREMENT]\n').slice(1)) {
       out.set(/^UID: (\S+)$/m.exec(block)[1], { title: /^TITLE: (.*)$/m.exec(block)[1], text: '[REQUIREMENT]\n' + block.trim() + '\n' });
     }
   }
   return out;
 }
 
+// The requirements of a project as its folder has them
+function requirements(root) {
+  const dir = path.join(root, 'requirements');
+  return parse(fs.readdirSync(dir).filter((x) => x.endsWith('.sdoc')).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8')));
+}
+
+function requirementsAt(commit) {
+  const files = git(commit, ['ls-tree', '--name-only', commit, 'requirements/']).split('\n').filter((x) => x.endsWith('.sdoc')).sort();
+  return parse(files.map((f) => show(commit, f)));
+}
+
+// The requirements of TABS as they are taken: those of `at`, and those `later` names from their own commit
+function theirs(uids = UIDS) {
+  const out = requirementsAt(uids.at), read = new Map();
+  for (const [key, commit] of Object.entries(uids.later || {})) {
+    if (!/^[A-Z]{2,4}-\d{4}$/.test(key)) {
+      if (!uids.files.some((f) => pair(f)[0] === key)) throw new Error('later names what is not copied: ' + key);
+      continue;
+    }
+    if (!read.has(commit)) read.set(commit, requirementsAt(commit));
+    if (!read.get(commit).has(key)) throw new Error(key + ' is not a requirement of TABS');
+    out.set(key, read.get(commit).get(key));
+  }
+  return out;
+}
+
 function tasks(uids = UIDS) {
-  const theirs = requirements(TABS);
+  const of = theirs(uids);
   return ['[DOCUMENT]\nTITLE: Tasks (from TABS; written by npm run tabs-copy)\n'].concat(uids.requirements.map((id) => {
-    if (!theirs.has(id)) throw new Error(id + ' is not a requirement of TABS');
-    return rename(replaced(theirs.get(id).text, (uids.restated || {})[id], id), uids);
+    if (!of.has(id)) throw new Error(id + ' is not a requirement of TABS');
+    return rename(replaced(of.get(id).text, (uids.restated || {})[id], id), uids);
   })).join('\n');
 }
 
@@ -102,7 +150,7 @@ function build(uids = UIDS) {
   for (const f of uids.files) {
     const [from, to] = pair(f);
     for (const p of [from, to]) if (path.isAbsolute(p) || p.includes('\\') || p.split('/').some((x) => x.startsWith('.'))) throw new Error('Not a path of the project: ' + p);
-    out[to] = adapt(rename(drop(fs.readFileSync(path.join(TABS, from), 'utf8'), uids), uids), to);
+    out[to] = adapt(rename(drop(source(from, uids), uids), uids), to);
   }
   return out;
 }
@@ -110,18 +158,18 @@ function build(uids = UIDS) {
 // The ids the copied files relate to that are not known to mean the same here: neither renamed, nor of the tasks, nor
 // with the same title in both projects, nor reviewed. ["file: id"]
 function unknown(uids = UIDS, texts = null) {
-  const theirs = requirements(TABS), ours = requirements(ROOT), out = [];
-  const known = (id) => id in uids.renamed || uids.requirements.includes(id) || uids.reviewed.includes(id) || (uids.dropped || []).includes(id) || (theirs.has(id) && ours.has(id) && theirs.get(id).title === ours.get(id).title);
-  for (const [f, text] of Object.entries(texts || Object.fromEntries(uids.files.map((f) => [pair(f)[0], fs.readFileSync(path.join(TABS, pair(f)[0]), 'utf8')])))) {
+  const of = theirs(uids), ours = requirements(ROOT), out = [];
+  const known = (id) => id in uids.renamed || uids.requirements.includes(id) || uids.reviewed.includes(id) || (uids.dropped || []).includes(id) || (of.has(id) && ours.has(id) && of.get(id).title === ours.get(id).title);
+  for (const [f, text] of Object.entries(texts || Object.fromEntries(uids.files.map((f) => [pair(f)[0], source(pair(f)[0], uids)])))) {
     for (const [, id] of text.matchAll(/@relation\(([A-Z]+-\d{4})/g)) if (!known(id)) out.push(f + ': ' + id);
   }
   return out;
 }
 
-module.exports = { ROOT, TABS, UIDS, ID, rename, adapt, drop, requirements, build, unknown };
+module.exports = { ROOT, TABS, UIDS, ID, rename, adapt, drop, source, requirements, theirs, build, unknown };
 
 if (require.main === module) {
-  if (!fs.existsSync(TABS)) { console.error('TABS is not at ' + TABS); process.exit(1); }
+  if (!fs.existsSync(path.join(TABS, '.git'))) { console.error('No repository of TABS at ' + TABS); process.exit(1); }
   const wrong = unknown();
   if (wrong.length) { console.error('Not known to mean the same here (tools/tabs/uids.json):\n  ' + wrong.join('\n  ')); process.exit(1); }
   for (const [f, text] of Object.entries(build())) {
