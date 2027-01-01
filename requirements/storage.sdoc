@@ -643,7 +643,8 @@ other capitals, a file where a folder should be, or a folder where a file should
 system shall refuse every save to a file that problem concerns, and say what to correct.
 A file with the name of a file of the application in other capitals shall be reported as
 such, and nothing shall be saved to that name while it is there, overwriting included: a
-disk that ignores capitals would write over it.
+disk that ignores capitals would write over it. The same holds for the journal of a task, which
+is then neither written nor removed.
 <<<
 
 [REQUIREMENT]

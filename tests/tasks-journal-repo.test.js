@@ -457,3 +457,177 @@ test('a repository of the tasks alone writes the journals of its folder', async 
   assert.equal((await repo.journal('a')).data.entries.length, 1);
   assert.deepEqual(await repo.refresh(), { changed: [], added: [], removed: [] });
 });
+
+/* ---------- what the review of the journals here found (Gate A) ---------- */
+
+const add = (id) => (j) => ({ entries: j.entries.concat(entry(id)), changes: j.changes });
+const ids = (s, id) => read(s, id).entries.map((e) => e.id);
+// The write of the task `a` is done and then fails, and its file can't be read back until `back()`
+const lostWrite = (w) => {
+  const write = w.storage.write, rd = w.storage.read;
+  let down = false;
+  w.storage.write = async (p, t) => { const r = await write(p, t); if (p === T('a')) { down = true; throw new Error('lost'); } return r; };
+  w.storage.read = async function (p, n) { if (down && p === T('a')) throw new Error('in use'); return rd.call(this, p, n); };
+  return () => { down = false; w.storage.write = write; };
+};
+
+// @relation(INT-0016, scope=function)
+test('a journal is never saved as a file: not written over, not made and not removed by a save, forced or not', async () => {
+  const theirs = io.serialize('journal', { entries: [entry('theirs')], changes: [] });
+  const only = require('../app/js/ui/tasks-folder.js').KINDS;
+  for (const opts of [undefined, { only }]) {
+    for (const text of [theirs, 'not TOML', null]) {
+      const w = await world({ [JP('a')]: text }, { a: '' }), repo = opts ? new Repo(w.storage, opts) : w.repo;
+      await repo.load();
+      const put = { kind: 'journal', id: 'a', data: { entries: [entry('mine')], changes: [] } };
+      for (const change of [put, { kind: 'journal', id: 'a', remove: true }]) {
+        for (const how of [undefined, { force: true }]) await assert.rejects(repo.save([change], how), code('blocked'));
+        // with a task beside it: nothing of the save is written
+        await assert.rejects(repo.save([{ kind: 'task', id: 'a', data: repo.model.task.get('a') }, change]), code('blocked'));
+      }
+      assert.deepEqual([(w.storage.files[JP('a')] || {}).text, w.writes], [text === null ? undefined : text, []]);
+    }
+  }
+});
+
+// @relation(INT-0016, scope=function)
+test('removeJournal asks the folder: a task that is back keeps its journal, and one that can\'t be asked for too', async () => {
+  const w = await world({}, { a: '' });
+  await rename(w.repo, 'a', 'One');
+  const text = w.text('a');
+  await w.repo.save([{ kind: 'task', id: 'a', remove: true }]);
+  await w.outside(T('a'), text); // brought back by a synchronisation, not read yet
+  await assert.rejects(w.repo.removeJournal('a'), code('folder'));
+  assert.deepEqual(noted(w, 'a'), ['Task a>One']);
+  await w.storage.remove(T('a'));
+  const rd = w.storage.read;
+  w.storage.read = async function (p, n) { if (p === T('a')) throw new Error('in use'); return rd.call(this, p, n); };
+  await assert.rejects(w.repo.removeJournal('a'), (e) => e.code === 'write' && /could not be read to check it.*in use/.test(e.message));
+  assert.deepEqual(noted(w, 'a'), ['Task a>One']);
+  w.storage.read = rd;
+  assert.equal(await w.repo.removeJournal('a'), true);
+  // the lines that wait for a task that is back are kept, and written
+  const k = await world({}, { a: '' });
+  k.storage.fail = (p) => /journal/.test(p);
+  await rename(k.repo, 'a', 'One');
+  const back = k.text('a');
+  await k.repo.save([{ kind: 'task', id: 'a', remove: true }]);
+  k.storage.fail = null;
+  await k.outside(T('a'), back);
+  await assert.rejects(k.repo.removeJournal('a'), code('folder'));
+  await k.repo.refresh();
+  assert.deepEqual([noted(k, 'a'), waiting(k.repo)], [['Task a>One'], []]);
+});
+
+// @relation(STO-0048, scope=function)
+test('a journal whose name another file has in other capitals is not written nor removed', async () => {
+  const theirs = io.serialize('journal', { entries: [entry('theirs')], changes: [] });
+  const w = await world({ 'tasks/journal/A.toml': theirs }, { a: '', b: '' });
+  // a disk that ignores capitals gives that file for this name
+  const s = w.storage, real = (p) => Object.keys(s.files).find((k) => k.toLowerCase() === p.toLowerCase()) || p;
+  for (const op of ['read', 'write', 'remove']) { const f = s[op].bind(s); s[op] = (p, x) => f(real(p), x); }
+  await rename(w.repo, 'a', 'One');
+  assert.match(w.text('a'), /"One"/, 'the task is saved');
+  assert.match(waiting(w.repo)[0][2], /tasks\/journal\/A\.toml is the same file written with other capitals/);
+  await assert.rejects(w.repo.changeJournal('a', add('e')), code('blocked'));
+  await w.repo.save([{ kind: 'task', id: 'a', remove: true }]);
+  await assert.rejects(w.repo.removeJournal('a'), code('blocked'));
+  assert.equal(s.files['tasks/journal/A.toml'].text, theirs);
+  await rename(w.repo, 'b', 'Other');
+  assert.deepEqual(noted(w, 'b'), ['Task b>Other'], 'the journals of other tasks are written');
+});
+
+// @relation(TSK-0018, scope=function)
+test('a note that throws when a lost write is settled: its reason is kept, by a reading and by the next save', async () => {
+  for (const by of ['reading', 'save']) {
+    const w = await world({}, { a: '' }), back = lostWrite(w);
+    let calls = 0;
+    await assert.rejects(w.repo.save([{ kind: 'task', id: 'a', data: Object.assign({}, w.repo.model.task.get('a'), { title: 'One' }), note: () => { calls++; throw new Error('a defect'); } }]), code('write'));
+    back();
+    if (by === 'reading') await w.repo.refresh(); else await w.repo.save([{ kind: 'task', id: 'a', data: Object.assign({}, w.repo.model.task.get('a'), { title: 'Two' }) }], { force: true });
+    assert.deepEqual([calls, waiting(w.repo)], [1, [['a', 0, 'a defect']]], by);
+    await w.repo.refresh();
+    assert.deepEqual(waiting(w.repo), [['a', 0, 'a defect']], by + ', said until the next save');
+    await rename(w.repo, 'a', 'Three');
+    assert.equal(w.repo.unnoted.size, 0, by);
+  }
+});
+
+// @relation(TSK-0018, scope=function)
+test('an older reason stays to be said when the lines of a lost write are settled, by a reading and by the next save', async () => {
+  for (const by of ['reading', 'save']) for (const older of [false, true]) {
+    const w = await world({}, { a: '' }), put = (title, note) => w.repo.save([{ kind: 'task', id: 'a', data: Object.assign({}, w.repo.model.task.get('a'), { title }), note }]);
+    const good = (was, now) => [line(now.title, was.title)];
+    if (older) { w.storage.fail = (p) => /journal/.test(p); await put('Zero', good); w.storage.fail = null; w.storage.fail = (p) => /journal/.test(p); }
+    await put('One', () => { throw new Error('a defect'); });
+    w.storage.fail = null;
+    const back = lostWrite(w);
+    await assert.rejects(put('Two', good), code('write'));
+    back();
+    if (by === 'reading') await w.repo.refresh(); else await w.repo.save([{ kind: 'task', id: 'a', data: Object.assign({}, w.repo.model.task.get('a'), { title: 'Two' }) }], { force: true });
+    const what = by + (older ? ', with older lines waiting' : '');
+    assert.deepEqual([noted(w, 'a'), waiting(w.repo)], [(older ? ['Task a>Zero'] : []).concat('One>Two'), [['a', 0, 'a defect']]], what);
+  }
+});
+
+/* tests of Gate A for what was already right */
+
+// @relation(TSK-0018, scope=function)
+test('two saves with no reading between, after a journal write that was done and failed: nothing twice', async () => {
+  const w = await world({}, { a: '' }), write = w.storage.write;
+  w.storage.write = async (p, t) => { const r = await write(p, t); if (/journal/.test(p)) throw new Error('cut after'); return r; };
+  await rename(w.repo, 'a', 'One');
+  w.storage.write = write;
+  await rename(w.repo, 'a', 'Two');
+  assert.deepEqual([noted(w, 'a'), waiting(w.repo)], [['Task a>One', 'One>Two'], []]);
+});
+
+// @relation(TSK-0018, scope=function)
+test('lines never written are kept when a later write of the task is lost and settled', async () => {
+  const w = await world({}, { a: '' });
+  w.storage.fail = (p) => /journal/.test(p);
+  await rename(w.repo, 'a', 'One');
+  const back = lostWrite(w);
+  await assert.rejects(rename(w.repo, 'a', 'Two'), code('write'));
+  back();
+  w.storage.fail = null;
+  await w.repo.refresh();
+  assert.deepEqual([noted(w, 'a'), waiting(w.repo)], [['Task a>One', 'One>Two'], []]);
+});
+
+// @relation(TSK-0018, scope=function)
+test('a save that removes a task with lines waiting makes no journal of it', async () => {
+  const w = await world({}, { a: '' });
+  w.storage.fail = (p) => /journal/.test(p);
+  await rename(w.repo, 'a', 'One');
+  w.storage.fail = null;
+  await w.repo.save([{ kind: 'task', id: 'a', remove: true }]);
+  assert.equal(w.storage.files[JP('a')], undefined);
+  await w.repo.refresh();
+  assert.deepEqual([w.storage.files[JP('a')], waiting(w.repo)], [undefined, []]);
+});
+
+// @relation(TSK-0016, scope=function)
+test('an entry for a task deleted elsewhere, or that can\'t be asked for, is refused and the journal stays', async () => {
+  const theirs = io.serialize('journal', { entries: [entry('e0')], changes: [] });
+  const w = await world({ [JP('a')]: theirs }, { a: '', b: '' }), rd = w.storage.read;
+  w.storage.read = async function (p, n) { if (p === T('a')) throw new Error('in use'); return rd.call(this, p, n); };
+  await assert.rejects(w.repo.changeJournal('a', add('e1')), (e) => e.code === 'write' && /could not be read to check it.*in use/.test(e.message));
+  w.storage.read = rd;
+  await w.storage.remove(T('a'));
+  await assert.rejects(w.repo.changeJournal('a', add('e1')), code('folder'));
+  assert.deepEqual(ids(w.storage, 'a'), ['e0']);
+});
+
+// @relation(INT-0016, scope=function)
+test('a folder open for reading only: no journal is removed', async () => {
+  const text = old('x'), repo = new Repo(new FileListStorage([{ webkitRelativePath: 'data/' + JP('a'), size: text.length, lastModified: 1, arrayBuffer: async () => new TextEncoder().encode(text).buffer }]));
+  await repo.load();
+  await assert.rejects(repo.removeJournal('a'), code('read-only'));
+});
+
+test('the changes of a journal are written in the order of their moments, equal ones as they came', () => {
+  const at = (moment, to) => Object.assign(line(to), { at: moment });
+  const text = io.serialize('journal', { entries: [], changes: [at('2027-01-07T10:00:00Z', 'c'), at(AT, 'b'), at(AT, 'a')] });
+  assert.deepEqual(io.parseFile(JP('a'), text).data.changes.map((c) => c.to), ['b', 'a', 'c']);
+});

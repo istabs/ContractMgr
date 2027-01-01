@@ -567,6 +567,8 @@ The journal of the task `<id>` (TSK-0016): what people wrote about it, and what 
 
 **No action of this version notes anything yet**: it knows the journals by name and leaves them as they are. They are written by TABS 1.5.0 and later in the same folder.
 
+**It is never written over or thrown away unread.** It is written only by adding to what the file holds at that moment, never as one of the files of a save, and it is removed only when its task is deleted and the task's file is not in the folder, asked at that moment (INT-0016). It is neither written nor removed while another file has its name in other capitals (`A.toml` for `a.toml`, STO-0048).
+
 **It is not read with the folder**, only when its task is shown or changed: thousands of journals do not make a folder slower to open. So what is wrong inside one shows with its task and not among the problems of the folder; what its name alone tells (a name that is not an id, a task that is not here) does. A `tasks/journal` that can't be listed is a problem too, and the rest of the folder is read and written without it.
 
 Each `[[entries]]` is what a person wrote:
