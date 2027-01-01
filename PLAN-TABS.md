@@ -76,7 +76,7 @@ One step at a time, each on its branch, with `npm test` green, `npm run stamp`, 
 | 1 | the fix of the reminders (A) | a task all of whose reminders fall before it was created reminds at its due moment | done 2026-12-31 (`74ee483`); WEB-ALR-010 to be walked by hand |
 | 2 | format and model: the kind `journal`, `NOTED`, the folder and the role in `toml-io.js`; `domain/tasks/journal.js`; the names of the journals in the listing of `repo.js`; `checkJournal` in `model.js`; the example (1, 2, 4 and part of 3 above) | the schemas are those of TABS; a folder with journals opens without a problem | done 2026-12-31 (`feat/task-journal-format`); WEB-INT-019 to be walked by hand. TSK-0017 and TSK-0018 came with `domain/tasks/journal.js`, which names them: their effect is in steps 3 and 4 |
 | 3 | repository: `journal`, `changeJournal`, `removeJournal`, `unnoted` and the `note` of `save`, merged by hand (3) | a journal that can't be written never makes a save fail, and is tried again | done 2026-12-31 (`feat/task-journal-repo`). For step 4: `forcing` of `main.js` must pass `journal`, `changeJournal` and `removeJournal` to the repository itself, as TABS's does, or a forced save would run them on its copy. For step 5: `changeJournal` and `removeJournal` have an error of code `folder`, new to `ui/errors.js` |
-| Gate A | review of 2 and 3 by a separate agent, without the author's conclusions | each finding fixed or accepted by the owner | |
+| Gate A | review of 2 and 3 by a separate agent, without the author's conclusions | each finding fixed or accepted by the owner | done 2027-01-01 (`fix/task-journal-gate-a`): no serious defect; six findings fixed (INT-0016, STO-0048). [Left for later steps](#left-by-gate-a) |
 | 4 | services: `services/task-journal.js`, `services/tasks.js`, `todo-tasks.js`, the rules of `adapt()` (5 and 6) | a task made from a todo is noted once; a deleted task takes its journal along | |
 | 5 | page: `ui/pages/task-journal.js`, form, views, route, styles, shell; `at` becomes `1698e0d`, `later` is emptied, `STO-0057` renamed (5 and 7) | `npm run tabs-copy` changes nothing; the journals of contracts and tenders look as before | |
 | 6 | audit: security review, SAST and DAST, traceability of all of it | a report that says what was not run | |
@@ -95,6 +95,12 @@ One step at a time, each on its branch, with `npm test` green, `npm run stamp`, 
 | 6 Audit | `docs/task-journal-audit` | Fable 5.2 | high |
 | 7 Fixes | `fix/task-journal-audit` | Opus 5.6 | medium |
 | 8 Documents and release | `docs/task-journal-release` | Sonnet 5.6 | medium |
+
+### Left by Gate A
+
+- **Step 4:** `TSK-0012` here is still the old one; that of `1698e0d` says that the journal is deleted with the task: bring it through `later`. `forcing()` of `main.js` passes `journal`, `changeJournal` and `removeJournal` to the repository itself. `changeJournal` also throws a plain `Error`, when the function given to it throws or returns what can't be written.
+- **Step 5:** `repo.journal(id)` of a blocked file gives `blocked: true` with part of the data: the page offers no writing then. `unnoted[id].why` may be `''`. A `refresh` that writes lines that waited changes neither its result nor the model: the page needs a signal of its own. `text`, `by_name`, `edited_by_name`, `from` and `to` are any text, and `where` and `message` of a problem quote the file: all are escaped.
+- **In TABS too** (for a session there): its plain `Repo` saves a journal as a file (only `workspace.js` refuses it), trusts the last reading in `removeJournal`, does not apply its rule of capitals to journals, and loses the kept reason in `_settle`.
 
 **If the journal of the tasks is not wanted here after all**, stop: the copies stay at the commit of `at`, and the tests stay green.
 

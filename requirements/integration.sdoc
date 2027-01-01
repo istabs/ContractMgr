@@ -176,3 +176,13 @@ shall be those of that folder while it is open, the person being the one of INT-
 file saved shall be kept in that folder. When a tasks folder is disconnected, replaced or no longer
 used, what was left for the service worker shall be removed.
 <<<
+
+[REQUIREMENT]
+UID: INT-0016
+TITLE: A journal is no file of a save
+STATEMENT: >>>
+The journal of a task shall be written only by adding to what its file holds: a save that names a
+journal among its files shall be refused and write nothing, overwriting included. A journal shall
+be removed only while the file of its task is not in the folder; when that can't be asked, it shall
+be kept.
+<<<
