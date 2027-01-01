@@ -6,5 +6,5 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else (root.CM = root.CM || {}).build = api;
 })(typeof self !== 'undefined' ? self : globalThis, function () {
-  return '680407bc43bfa04e';
+  return 'b1f240411fbc6384';
 });
